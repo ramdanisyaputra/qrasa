@@ -1,5 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { Download, Plus, QrCode, Table2, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Plus, Table2, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,12 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -35,19 +42,10 @@ type DiningTableItem = {
     status: 'available' | 'occupied' | 'reserved' | 'maintenance';
 };
 
-type TableQrCard = {
-    id: number;
-    branch_name: string | null;
-    code: string;
-    menu_url: string;
-    qr_svg: string;
-};
-
 type Props = {
     branches: BranchOption[];
     selectedBranchId: number | null;
     tables: DiningTableItem[];
-    allTableQrs: TableQrCard[];
     metrics: {
         total: number;
         available: number;
@@ -66,129 +64,84 @@ export default function DiningTablesIndex({
     branches,
     selectedBranchId,
     tables,
-    allTableQrs,
     metrics,
     canManageDiningTables,
 }: Props) {
+    const mobileRowPreviewLimit = 4;
     const { currentTeam } = usePage().props;
-    const activeBranchName = branches.find((branch) => branch.id === selectedBranchId)?.name;
-    const branchNamesById = new Map<number, string>(
-        branches.map((branch) => [branch.id, branch.name]),
+    const [tableSearch, setTableSearch] = useState('');
+    const [editingTable, setEditingTable] = useState<DiningTableItem | null>(null);
+    const [deletingTable, setDeletingTable] = useState<DiningTableItem | null>(null);
+    const [tableSort, setTableSort] = useState<'code' | 'branch' | 'seats' | 'status'>('code');
+    const [tableSortDirection, setTableSortDirection] = useState<'asc' | 'desc'>('asc');
+    const [tableRowsPerPage, setTableRowsPerPage] = useState<10 | 25 | 50>(10);
+    const [tablePage, setTablePage] = useState(1);
+    const [showAllMobileRows, setShowAllMobileRows] = useState(false);
+
+    const branchNamesById = useMemo(
+        () => new Map<number, string>(branches.map((branch) => [branch.id, branch.name])),
+        [branches],
     );
+    const visibleTables = useMemo(() => {
+        const keyword = tableSearch.trim().toLowerCase();
 
-    const escapeHtml = (value: string): string =>
-        value
-            .replaceAll('&', '&amp;')
-            .replaceAll('<', '&lt;')
-            .replaceAll('>', '&gt;')
-            .replaceAll('"', '&quot;')
-            .replaceAll("'", '&#39;');
+        const filtered = keyword === ''
+            ? tables
+            : tables.filter((table) => {
+                  const branchName = branchNamesById.get(table.branch_id) ?? '';
 
-    const printAllQrCodes = () => {
-        if (allTableQrs.length === 0) {
+                  return [table.code, table.status, branchName]
+                      .join(' ')
+                      .toLowerCase()
+                      .includes(keyword);
+              });
+
+        const sorted = [...filtered].sort((first, second) => {
+            if (tableSort === 'branch') {
+                const firstValue = (branchNamesById.get(first.branch_id) ?? '').toLowerCase();
+                const secondValue = (branchNamesById.get(second.branch_id) ?? '').toLowerCase();
+
+                return firstValue.localeCompare(secondValue);
+            }
+
+            if (tableSort === 'seats') {
+                return first.seats - second.seats;
+            }
+
+            if (tableSort === 'status') {
+                return first.status.localeCompare(second.status);
+            }
+
+            return first.code.localeCompare(second.code);
+        });
+
+        if (tableSortDirection === 'desc') {
+            sorted.reverse();
+        }
+
+        return sorted;
+    }, [branchNamesById, tableSearch, tableSort, tableSortDirection, tables]);
+
+    const tableTotalPages = Math.max(1, Math.ceil(visibleTables.length / tableRowsPerPage));
+    const currentTablePage = Math.min(tablePage, tableTotalPages);
+
+    const paginatedTables = useMemo(() => {
+        const start = (currentTablePage - 1) * tableRowsPerPage;
+
+        return visibleTables.slice(start, start + tableRowsPerPage);
+    }, [currentTablePage, tableRowsPerPage, visibleTables]);
+
+    const toggleTableSort = (field: 'code' | 'branch' | 'seats' | 'status') => {
+        setTablePage(1);
+
+        if (tableSort === field) {
+            setTableSortDirection((direction) => (direction === 'asc' ? 'desc' : 'asc'));
+
             return;
         }
 
-        const printWindow = window.open('', '_blank', 'noopener,noreferrer');
-
-        if (!printWindow) {
-            alert('Popup browser diblokir. Izinkan popup untuk print QR.');
-
-            return;
-        }
-
-        const cards = allTableQrs
-            .map((tableQr) => {
-                const branchName = escapeHtml(tableQr.branch_name ?? 'Cabang');
-                const code = escapeHtml(tableQr.code);
-
-                return `
-                    <article class="card">
-                        <h3>${branchName}</h3>
-                        <p class="table-code">Meja ${code}</p>
-                        <div class="qr">${tableQr.qr_svg}</div>
-                        <p class="url">${escapeHtml(tableQr.menu_url)}</p>
-                    </article>
-                `;
-            })
-            .join('');
-
-        printWindow.document.write(`
-            <!doctype html>
-            <html lang="en">
-                <head>
-                    <meta charset="utf-8" />
-                    <title>QRasa - All Table QR Codes</title>
-                    <style>
-                        :root { color-scheme: light; }
-                        body {
-                            margin: 0;
-                            padding: 22px;
-                            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-                            color: #111827;
-                            background: #ffffff;
-                        }
-                        h1 {
-                            margin: 0 0 14px 0;
-                            font-size: 20px;
-                            line-height: 1.2;
-                        }
-                        .grid {
-                            display: grid;
-                            grid-template-columns: repeat(3, minmax(0, 1fr));
-                            gap: 14px;
-                        }
-                        .card {
-                            border: 1px solid #e5e7eb;
-                            border-radius: 14px;
-                            padding: 12px;
-                            page-break-inside: avoid;
-                        }
-                        .card h3 {
-                            margin: 0;
-                            font-size: 13px;
-                            font-weight: 700;
-                        }
-                        .table-code {
-                            margin: 4px 0 10px;
-                            font-size: 12px;
-                            color: #374151;
-                        }
-                        .qr {
-                            width: 100%;
-                            aspect-ratio: 1 / 1;
-                            border: 1px solid #f3f4f6;
-                            border-radius: 10px;
-                            padding: 10px;
-                            box-sizing: border-box;
-                        }
-                        .qr svg {
-                            width: 100%;
-                            height: 100%;
-                            display: block;
-                        }
-                        .url {
-                            margin: 8px 0 0;
-                            font-size: 10px;
-                            color: #6b7280;
-                            word-break: break-all;
-                        }
-                        @media print {
-                            body { padding: 0; }
-                            .grid { gap: 8px; }
-                        }
-                    </style>
-                </head>
-                <body>
-                    <h1>QRasa POS - All Table QR Codes</h1>
-                    <div class="grid">${cards}</div>
-                </body>
-            </html>
-        `);
-
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
+        setTableSort(field);
+        setTableSortDirection('asc');
     };
 
     if (!currentTeam) {
@@ -227,12 +180,40 @@ export default function DiningTablesIndex({
                     </div>
                 </section>
 
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
+
+                        <Form
+                            {...diningTablesIndex.form(currentTeam.slug)}
+                            className="w-full sm:w-auto"
+                        >
+                            <select
+                                id="branch_id"
+                                name="branch_id"
+                                defaultValue={selectedBranchId ?? ''}
+                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            >
+                                {branches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </Form>
+                    </div>
+                </section>
+
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                        <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                            Filter Cabang
-                        </h2>
-                        <div className="flex items-center gap-2">
+                    <div className="mb-4 space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <div className="rounded-lg bg-[#fdeef1] p-2 text-[#b11226]">
+                                    <Table2 className="size-4" />
+                                </div>
+                                <h2 className="text-lg font-semibold text-[#1d1d1d]">Daftar Meja</h2>
+                            </div>
                             {canManageDiningTables ? (
                                 <Dialog>
                                     <DialogTrigger asChild>
@@ -249,26 +230,14 @@ export default function DiningTablesIndex({
                                             </DialogDescription>
                                         </DialogHeader>
 
-                                        <Form
-                                            {...store.form(currentTeam.slug)}
-                                            className="grid gap-4 md:grid-cols-2"
-                                        >
+                                        <Form {...store.form(currentTeam.slug)} className="grid gap-4 md:grid-cols-2">
                                             {({ processing, errors }) => (
                                                 <>
-                                                    <input
-                                                        type="hidden"
-                                                        name="branch_id"
-                                                        value={selectedBranchId ?? ''}
-                                                    />
+                                                    <input type="hidden" name="branch_id" value={selectedBranchId ?? ''} />
 
                                                     <div className="grid gap-2">
                                                         <Label htmlFor="code">Kode meja</Label>
-                                                        <Input
-                                                            id="code"
-                                                            name="code"
-                                                            placeholder="A7"
-                                                            required
-                                                        />
+                                                        <Input id="code" name="code" placeholder="A7" required />
                                                         <InputError message={errors.code} />
                                                     </div>
 
@@ -309,11 +278,7 @@ export default function DiningTablesIndex({
                                                         <Button
                                                             type="submit"
                                                             className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                            disabled={
-                                                                processing ||
-                                                                branches.length === 0 ||
-                                                                selectedBranchId === null
-                                                            }
+                                                            disabled={processing || branches.length === 0 || selectedBranchId === null}
                                                         >
                                                             {processing ? 'Menyimpan...' : 'Simpan meja'}
                                                         </Button>
@@ -324,244 +289,354 @@ export default function DiningTablesIndex({
                                     </DialogContent>
                                 </Dialog>
                             ) : null}
+                        </div>
+                        <hr></hr>
+                        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                            <div className="grid w-full flex-1 gap-2">
+                                <Label htmlFor="table_search">Search</Label>
+                                <Input
+                                    id="table_search"
+                                    value={tableSearch}
+                                    onChange={(event) => {
+                                        setTableSearch(event.target.value);
+                                        setTablePage(1);
+                                    }}
+                                    placeholder="Cari kode meja, status, cabang..."
+                                    className="w-full"
+                                />
+                            </div>
+                            <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
+                                <Label htmlFor="table_rows">Tampil</Label>
+                                <select
+                                    id="table_rows"
+                                    value={tableRowsPerPage}
+                                    onChange={(event) => {
+                                        setTableRowsPerPage(Number(event.target.value) as 10 | 25 | 50);
+                                        setTablePage(1);
+                                    }}
+                                    className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
+                                >
+                                    <option value={10}>10</option>
+                                    <option value={25}>25</option>
+                                    <option value={50}>50</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
 
+                    <p className="mb-3 text-xs text-neutral-500">
+                        Menampilkan {paginatedTables.length} dari {visibleTables.length} data.
+                    </p>
+
+                    {visibleTables.length === 0 ? (
+                        <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
+                            Belum ada meja untuk cabang ini.
+                        </p>
+                    ) : (
+                        <>
+                            <div className="space-y-3 md:hidden">
+                                {(showAllMobileRows
+                                    ? paginatedTables
+                                    : paginatedTables.slice(0, mobileRowPreviewLimit)
+                                ).map((table) => (
+                                    <article key={`mobile-table-${table.id}`} className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-[#1d1d1d]">{table.code}</p>
+                                                <p className="text-xs text-neutral-500">{branchNamesById.get(table.branch_id) ?? 'Cabang'}</p>
+                                            </div>
+                                            <Badge className="bg-[#b11226] text-white">{table.status}</Badge>
+                                        </div>
+
+                                        <div className="mt-3 rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2 text-xs text-neutral-600">
+                                            <p className="text-neutral-500">Seats</p>
+                                            <p className="font-medium text-[#1d1d1d]">{table.seats}</p>
+                                        </div>
+
+                                        <div className="mt-3">
+                                            {canManageDiningTables ? (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" variant="outline" size="sm" className="w-full justify-between">
+                                                            Action
+                                                            <ChevronDown className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setEditingTable(table)}>
+                                                            Edit meja
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={() => setDeletingTable(table)}
+                                                            className="text-rose-700 focus:text-rose-800"
+                                                        >
+                                                            Hapus meja
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            ) : (
+                                                <span className="text-xs text-neutral-500">-</span>
+                                            )}
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+
+                            <div className="hidden overflow-x-auto rounded-xl border border-[#efd3d8] md:block">
+                                <table className="w-full min-w-[920px] text-sm">
+                                <thead className="bg-[#fff6f8]">
+                                    <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleTableSort('code')}
+                                                className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
+                                            >
+                                                Meja
+                                                <ArrowUpDown className="size-3.5" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleTableSort('branch')}
+                                                className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
+                                            >
+                                                Cabang
+                                                <ArrowUpDown className="size-3.5" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleTableSort('seats')}
+                                                className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
+                                            >
+                                                Seats
+                                                <ArrowUpDown className="size-3.5" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleTableSort('status')}
+                                                className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
+                                            >
+                                                Status
+                                                <ArrowUpDown className="size-3.5" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {paginatedTables.map((table) => (
+                                        <tr
+                                            key={table.id}
+                                            className="border-b border-[#f2dee2] align-top last:border-b-0"
+                                        >
+                                            <td className="px-3 py-3 font-medium text-[#1d1d1d]">{table.code}</td>
+                                            <td className="px-3 py-3 text-neutral-700">{branchNamesById.get(table.branch_id) ?? 'Cabang'}</td>
+                                            <td className="px-3 py-3 text-neutral-700">{table.seats}</td>
+                                            <td className="px-3 py-3">
+                                                <Badge className="bg-[#b11226] text-white">{table.status}</Badge>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                {canManageDiningTables ? (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" variant="outline" size="sm">
+                                                                Action
+                                                                <ChevronDown className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem onClick={() => setEditingTable(table)}>
+                                                                Edit meja
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={() => setDeletingTable(table)}
+                                                                className="text-rose-700 focus:text-rose-800"
+                                                            >
+                                                                Hapus meja
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                ) : (
+                                                    <span className="text-xs text-neutral-500">-</span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            </div>
+                        </>
+                    )}
+
+                    {visibleTables.length > 0 && paginatedTables.length > mobileRowPreviewLimit ? (
+                        <div className="mt-3 md:hidden">
                             <Button
                                 type="button"
                                 variant="outline"
-                                onClick={printAllQrCodes}
-                                disabled={allTableQrs.length === 0}
+                                size="sm"
+                                onClick={() => setShowAllMobileRows((previous) => !previous)}
                             >
-                                <Download className="size-4" />
-                                Print QR (PDF)
+                                {showAllMobileRows
+                                    ? 'Tutup daftar'
+                                    : `Lihat ${paginatedTables.length - mobileRowPreviewLimit} data lainnya`}
                             </Button>
                         </div>
-                    </div>
+                    ) : null}
 
-                    <Form
-                        {...diningTablesIndex.form(currentTeam.slug)}
-                        className="flex flex-wrap items-end gap-3"
-                    >
-                        {({ processing }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="branch_id">Cabang</Label>
-                                    <select
-                                        id="branch_id"
-                                        name="branch_id"
-                                        defaultValue={selectedBranchId ?? ''}
-                                        className="h-10 min-w-[240px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                    >
-                                        {branches.map((branch) => (
-                                            <option key={branch.id} value={branch.id}>
-                                                {branch.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <Button type="submit" disabled={processing}>
-                                    Tampilkan
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-
-                    <p className="mt-3 text-xs text-neutral-500">
-                        Cabang aktif saat ini: {activeBranchName ?? 'Belum ada cabang'}.
-                    </p>
-                </section>
-
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                    <div className="mb-4 flex items-center gap-2">
-                        <div className="rounded-lg bg-[#fdeef1] p-2 text-[#b11226]">
-                            <QrCode className="size-4" />
-                        </div>
-                        <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                            Semua QR Meja
-                        </h2>
-                    </div>
-
-                    {allTableQrs.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada QR meja untuk ditampilkan.
-                        </p>
-                    ) : (
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                            {allTableQrs.map((tableQr) => (
-                                <article
-                                    key={tableQr.id}
-                                    className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3"
-                                >
-                                    <p className="text-xs font-medium text-neutral-500">
-                                        {tableQr.branch_name ?? 'Cabang'}
-                                    </p>
-                                    <p className="text-sm font-semibold text-[#1d1d1d]">
-                                        Meja {tableQr.code}
-                                    </p>
-                                    <div
-                                        className="mt-2 aspect-square rounded-lg border border-[#ecd7db] bg-white p-2 [&_svg]:size-full"
-                                        dangerouslySetInnerHTML={{ __html: tableQr.qr_svg }}
-                                    />
-                                    <a
-                                        href={tableQr.menu_url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="mt-2 inline-flex text-xs font-medium text-[#8f1e31] hover:text-[#b11226]"
-                                    >
-                                        Buka URL QR
-                                    </a>
-                                </article>
-                            ))}
-                        </div>
-                    )}
-                </section>
-
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                    <div className="mb-4 flex items-center gap-2">
-                        <div className="rounded-lg bg-[#fdeef1] p-2 text-[#b11226]">
-                            <Table2 className="size-4" />
-                        </div>
-                        <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                            Daftar Meja
-                        </h2>
-                    </div>
-
-                    <div className="space-y-3">
-                        {tables.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                                Belum ada meja untuk cabang ini.
+                    {visibleTables.length > 0 ? (
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                            <p className="text-xs text-neutral-500">
+                                Halaman {currentTablePage} dari {tableTotalPages}
                             </p>
-                        ) : null}
-
-                        {tables.map((table) => (
-                            <div
-                                key={table.id}
-                                className="rounded-xl border border-[#efd3d8] bg-[#fffcfc] p-4"
-                            >
-                                <Form
-                                    {...update.form([currentTeam.slug, table.id])}
-                                    className="grid gap-3 md:grid-cols-2"
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentTablePage <= 1}
+                                    onClick={() => setTablePage((previous) => Math.max(1, previous - 1))}
                                 >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <input
-                                                type="hidden"
-                                                name="branch_id"
-                                                value={table.branch_id}
+                                    Prev
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentTablePage >= tableTotalPages}
+                                    onClick={() => setTablePage((previous) => Math.min(tableTotalPages, previous + 1))}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
+                </section>
+
+                <Dialog
+                    open={editingTable !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setEditingTable(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle>Edit Meja</DialogTitle>
+                            <DialogDescription>Update data meja dari popup.</DialogDescription>
+                        </DialogHeader>
+
+                        {editingTable ? (
+                            <Form
+                                {...update.form([currentTeam.slug, editingTable.id])}
+                                className="grid gap-4 md:grid-cols-2"
+                                onSuccess={() => setEditingTable(null)}
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <input type="hidden" name="branch_id" value={editingTable.branch_id} />
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="edit_table_code">Kode meja</Label>
+                                            <Input id="edit_table_code" name="code" defaultValue={editingTable.code} required />
+                                            <InputError message={errors.code} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="edit_table_seats">Kapasitas kursi</Label>
+                                            <Input
+                                                id="edit_table_seats"
+                                                name="seats"
+                                                type="number"
+                                                min={1}
+                                                max={20}
+                                                defaultValue={editingTable.seats}
+                                                required
                                             />
+                                            <InputError message={errors.seats} />
+                                        </div>
 
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`code-${table.id}`}>
-                                                    Kode meja
-                                                </Label>
-                                                <Input
-                                                    id={`code-${table.id}`}
-                                                    name="code"
-                                                    defaultValue={table.code}
-                                                    required
-                                                />
-                                                <InputError message={errors.code} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`seats-${table.id}`}>
-                                                    Kapasitas kursi
-                                                </Label>
-                                                <Input
-                                                    id={`seats-${table.id}`}
-                                                    name="seats"
-                                                    type="number"
-                                                    min={1}
-                                                    max={20}
-                                                    defaultValue={table.seats}
-                                                    required
-                                                />
-                                                <InputError message={errors.seats} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`status-${table.id}`}>
-                                                    Status
-                                                </Label>
-                                                <select
-                                                    id={`status-${table.id}`}
-                                                    name="status"
-                                                    defaultValue={table.status}
-                                                    className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                    required
-                                                >
-                                                    {statusOptions.map((status) => (
-                                                        <option
-                                                            key={status}
-                                                            value={status}
-                                                        >
-                                                            {status}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <InputError message={errors.status} />
-                                            </div>
-
-                                            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs text-neutral-600">
-                                                    {branchNamesById.get(table.branch_id) ?? 'Cabang'}
-                                                </span>
-
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs text-neutral-600">
-                                                    <QrCode className="size-3" />
-                                                    {table.qr_token.slice(0, 10)}...
-                                                </span>
-
-                                                <div className="flex items-center gap-2">
-                                                    <Badge className="bg-[#b11226] text-white">
-                                                        {table.status}
-                                                    </Badge>
-                                                    {canManageDiningTables ? (
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                            disabled={processing}
-                                                        >
-                                                            Simpan
-                                                        </Button>
-                                                    ) : null}
-                                                </div>
-                                            </div>
-
+                                        <div className="grid gap-2 md:col-span-2">
+                                            <Label htmlFor="edit_table_status">Status</Label>
+                                            <select
+                                                id="edit_table_status"
+                                                name="status"
+                                                defaultValue={editingTable.status}
+                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                required
+                                            >
+                                                {statusOptions.map((status) => (
+                                                    <option key={status} value={status}>
+                                                        {status}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={errors.status} />
                                             <InputError message={errors.branch_id} />
-                                        </>
-                                    )}
-                                </Form>
+                                        </div>
 
-                                {canManageDiningTables ? (
-                                    <Form
-                                        {...destroy.form([currentTeam.slug, table.id])}
-                                        className="mt-3"
-                                        onSubmit={(event) => {
-                                            if (!confirm(`Hapus meja ${table.code}?`)) {
-                                                event.preventDefault();
-                                            }
-                                        }}
-                                    >
-                                        {({ processing }) => (
+                                        <div className="md:col-span-2 flex justify-end gap-2">
+                                            <Button type="button" variant="outline" onClick={() => setEditingTable(null)}>
+                                                Batal
+                                            </Button>
                                             <Button
                                                 type="submit"
-                                                variant="outline"
-                                                size="sm"
+                                                className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                 disabled={processing}
-                                                className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                                             >
-                                                <Trash2 className="size-4" />
-                                                Hapus meja
+                                                {processing ? 'Menyimpan...' : 'Simpan perubahan'}
                                             </Button>
-                                        )}
-                                    </Form>
-                                ) : null}
-                            </div>
-                        ))}
-                    </div>
-                </section>
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        ) : null}
+                    </DialogContent>
+                </Dialog>
+
+                <Dialog
+                    open={deletingTable !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setDeletingTable(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle>Hapus Meja</DialogTitle>
+                            <DialogDescription>
+                                {deletingTable ? `Yakin ingin menghapus meja ${deletingTable.code}?` : 'Yakin ingin menghapus meja ini?'}
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {deletingTable ? (
+                            <Form
+                                {...destroy.form([currentTeam.slug, deletingTable.id])}
+                                onSuccess={() => setDeletingTable(null)}
+                                className="flex justify-end gap-2"
+                            >
+                                {({ processing }) => (
+                                    <>
+                                        <Button type="button" variant="outline" onClick={() => setDeletingTable(null)}>
+                                            Batal
+                                        </Button>
+                                        <Button type="submit" disabled={processing} className="bg-rose-700 text-white hover:bg-rose-800">
+                                            <Trash2 className="size-4" />
+                                            {processing ? 'Menghapus...' : 'Hapus'}
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        ) : null}
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );

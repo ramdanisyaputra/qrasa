@@ -6,6 +6,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import type { NavItem } from '@/types';
 
@@ -16,6 +17,8 @@ export function NavFooter({
 }: ComponentPropsWithoutRef<typeof SidebarGroup> & {
     items: NavItem[];
 }) {
+    const { setOpenMobile } = useSidebar();
+
     return (
         <SidebarGroup
             {...props}
@@ -27,9 +30,13 @@ export function NavFooter({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                className="h-9 rounded-xl text-[#6f6166] hover:bg-[#f8ebef] hover:text-[#8f1e31]"
+                                className="h-9 rounded-xl text-white/85 hover:bg-white hover:text-[#8f1020]"
                             >
-                                <Link href={item.href} prefetch>
+                                <Link
+                                    href={item.href}
+                                    prefetch
+                                    onClick={() => setOpenMobile(false)}
+                                >
                                     {item.icon && (
                                         <item.icon className="h-5 w-5" />
                                     )}

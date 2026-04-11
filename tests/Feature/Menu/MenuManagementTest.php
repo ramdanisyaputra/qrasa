@@ -7,6 +7,8 @@ use App\Models\MenuItem;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -143,6 +145,70 @@ test('owners can create menu items', function () {
         'track_inventory' => true,
         'stock_quantity' => 12,
     ]);
+});
+
+test('owners can save menu item customization options', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+
+    $branch = Branch::factory()->create(['team_id' => $owner->currentTeam->id]);
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->post(route('menu-items.store', ['current_team' => $owner->currentTeam->slug]), [
+            'branch_id' => $branch->id,
+            'menu_category_id' => $category->id,
+            'name' => 'Ramen Custom',
+            'price' => 51000,
+            'customization_options' => "[Pedas][1][2][3][4]\n[Soup][Shoyu][Miso]",
+        ]);
+
+    $response->assertRedirect(route('menu.index', [
+        'current_team' => $owner->currentTeam->slug,
+        'branch_id' => $branch->id,
+    ]));
+
+    $item = MenuItem::query()->where('name', 'Ramen Custom')->firstOrFail();
+
+    expect($item->customization_options)->toBe([
+        ['label' => 'Pedas', 'values' => ['1', '2', '3', '4']],
+        ['label' => 'Soup', 'values' => ['Shoyu', 'Miso']],
+    ]);
+});
+
+test('owners can upload menu item image to public disk', function () {
+    Storage::fake('public');
+
+    /** @var User $owner */
+    $owner = User::factory()->create();
+
+    $branch = Branch::factory()->create(['team_id' => $owner->currentTeam->id]);
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->post(route('menu-items.store', ['current_team' => $owner->currentTeam->slug]), [
+            'branch_id' => $branch->id,
+            'menu_category_id' => $category->id,
+            'name' => 'Ayam Bakar Madu',
+            'price' => 42000,
+            'image' => UploadedFile::fake()->image('ayam-bakar.jpg'),
+        ]);
+
+    $response->assertRedirect(route('menu.index', [
+        'current_team' => $owner->currentTeam->slug,
+        'branch_id' => $branch->id,
+    ]));
+
+    $item = MenuItem::query()->where('name', 'Ayam Bakar Madu')->firstOrFail();
+
+    expect($item->image_url)->not()->toBeNull();
+    expect(Storage::disk('public')->exists($item->image_url))->toBeTrue();
 });
 
 test('members cannot create menu items', function () {

@@ -33,12 +33,12 @@ class StoreQrOrderRequest extends FormRequest
 
         return [
             'customer_name' => ['nullable', 'string', 'max:120'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.menu_item_id' => [
                 'required',
                 'integer',
-                'distinct',
                 Rule::exists('menu_items', 'id')
                     ->where(fn ($query) => $query
                         ->where('branch_id', $branchId)

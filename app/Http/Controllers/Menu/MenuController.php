@@ -12,6 +12,8 @@ use App\Models\MenuItem;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -81,10 +83,11 @@ class MenuController extends Controller
                     'slug' => $item->slug,
                     'description' => $item->description,
                     'price' => (float) $item->price,
-                    'image_url' => $item->image_url,
+                    'image_url' => $this->resolveMenuImageUrl($item->image_url),
                     'is_available' => $item->is_available,
                     'track_inventory' => $item->track_inventory,
                     'stock_quantity' => $item->stock_quantity,
+                    'customization_options' => $this->resolveItemCustomizationOptions($item),
                 ])
                 ->values(),
             'metrics' => [
@@ -188,6 +191,8 @@ class MenuController extends Controller
     {
         $payload = $request->validated();
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
+        $imagePath = $this->storeMenuImage($request->file('image'));
+        $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
 
         MenuItem::query()->create([
             'branch_id' => $payload['branch_id'],
@@ -196,10 +201,11 @@ class MenuController extends Controller
             'slug' => $this->generateItemSlug((int) $payload['branch_id'], $payload['name']),
             'description' => $payload['description'] ?? null,
             'price' => $payload['price'],
-            'image_url' => $payload['image_url'] ?? null,
+            'image_url' => $imagePath,
             'is_available' => $payload['is_available'] ?? true,
             'track_inventory' => $trackInventory,
             'stock_quantity' => $trackInventory ? $payload['stock_quantity'] : null,
+            'customization_options' => $customizationOptions,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item created.')]);
@@ -222,9 +228,15 @@ class MenuController extends Controller
 
         $payload = $request->validated();
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
+        $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
         $shouldRegenerateSlug =
             $menu_item->name !== $payload['name'] ||
             $menu_item->branch_id !== (int) $payload['branch_id'];
+        $newImagePath = $this->storeMenuImage($request->file('image'));
+
+        if ($newImagePath !== null) {
+            $this->deleteMenuImageFromPublicDisk($menu_item->image_url);
+        }
 
         $menu_item->update([
             'branch_id' => $payload['branch_id'],
@@ -235,10 +247,11 @@ class MenuController extends Controller
                 : $menu_item->slug,
             'description' => $payload['description'] ?? null,
             'price' => $payload['price'],
-            'image_url' => $payload['image_url'] ?? null,
+            'image_url' => $newImagePath ?? $menu_item->image_url,
             'is_available' => $payload['is_available'] ?? true,
             'track_inventory' => $trackInventory,
             'stock_quantity' => $trackInventory ? $payload['stock_quantity'] : null,
+            'customization_options' => $customizationOptions,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item updated.')]);
@@ -257,6 +270,7 @@ class MenuController extends Controller
         abort_unless($this->itemBelongsToTeam($menu_item, $current_team), 404);
 
         $branchId = $menu_item->branch_id;
+        $this->deleteMenuImageFromPublicDisk($menu_item->image_url);
 
         $menu_item->delete();
 
@@ -340,5 +354,172 @@ class MenuController extends Controller
         }
 
         return $slug;
+    }
+
+    /**
+     * Parse bracket-style customization input to dynamic label/value groups.
+     *
+     * Example per line: [Pedas][1][2][3][4]
+     *
+     * @return array<int, array{label: string, values: array<int, string>}>
+     */
+    private function parseCustomizationOptions(?string $rawOptions): array
+    {
+        if ($rawOptions === null || trim($rawOptions) === '') {
+            return [];
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $rawOptions) ?: [];
+
+        return collect($lines)
+            ->map(fn (string $line) => trim($line))
+            ->filter(fn (string $line) => $line !== '')
+            ->map(function (string $line): ?array {
+                preg_match_all('/\[([^\]]+)\]/', $line, $matches);
+
+                if (count($matches[1]) >= 2) {
+                    $parts = collect($matches[1])
+                        ->map(fn (string $part) => trim($part))
+                        ->filter(fn (string $part) => $part !== '')
+                        ->values();
+
+                    $label = $parts->first();
+                    $values = $parts->slice(1)->unique()->values()->all();
+
+                    if (! is_string($label) || $label === '' || $values === []) {
+                        return null;
+                    }
+
+                    return [
+                        'label' => $label,
+                        'values' => $values,
+                    ];
+                }
+
+                [$rawLabel, $rawValues] = array_pad(explode(':', $line, 2), 2, '');
+                $label = trim($rawLabel);
+                $values = collect(explode(',', $rawValues))
+                    ->map(fn (string $value) => trim($value))
+                    ->filter(fn (string $value) => $value !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if ($label === '' || $values === []) {
+                    return null;
+                }
+
+                return [
+                    'label' => $label,
+                    'values' => $values,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Resolve item customization options with fallback from legacy columns.
+     *
+     * @return array<int, array{label: string, values: array<int, string>}>
+     */
+    private function resolveItemCustomizationOptions(MenuItem $item): array
+    {
+        $storedOptions = collect($item->customization_options ?? [])
+            ->filter(fn (mixed $option) => is_array($option))
+            ->map(function (array $option): ?array {
+                $label = trim((string) ($option['label'] ?? ''));
+                $values = collect($option['values'] ?? [])
+                    ->map(fn (mixed $value) => trim((string) $value))
+                    ->filter(fn (string $value) => $value !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if ($label === '' || $values === []) {
+                    return null;
+                }
+
+                return [
+                    'label' => $label,
+                    'values' => $values,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($storedOptions !== []) {
+            return $storedOptions;
+        }
+
+        $legacy = [];
+
+        if (is_array($item->spice_level_options) && $item->spice_level_options !== []) {
+            $legacy[] = [
+                'label' => 'Pedas',
+                'values' => $item->spice_level_options,
+            ];
+        }
+
+        if (is_array($item->soup_type_options) && $item->soup_type_options !== []) {
+            $legacy[] = [
+                'label' => 'Soup',
+                'values' => $item->soup_type_options,
+            ];
+        }
+
+        return $legacy;
+    }
+
+    /**
+     * Store a menu item image on the public disk.
+     */
+    private function storeMenuImage(?UploadedFile $image): ?string
+    {
+        if ($image === null) {
+            return null;
+        }
+
+        return $image->store('menu-items', 'public');
+    }
+
+    /**
+     * Resolve a menu image path into a browser-accessible URL.
+     */
+    private function resolveMenuImageUrl(?string $image): ?string
+    {
+        if ($image === null) {
+            return null;
+        }
+
+        if (Str::startsWith($image, ['http://', 'https://', '/storage/'])) {
+            return $image;
+        }
+
+        return '/storage/'.ltrim($image, '/');
+    }
+
+    /**
+     * Delete a managed menu image from the public disk when replacing or removing item.
+     */
+    private function deleteMenuImageFromPublicDisk(?string $image): void
+    {
+        if ($image === null) {
+            return;
+        }
+
+        if (Str::startsWith($image, ['http://', 'https://'])) {
+            return;
+        }
+
+        $path = Str::startsWith($image, '/storage/')
+            ? Str::after($image, '/storage/')
+            : $image;
+
+        if ($path !== '') {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

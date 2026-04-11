@@ -1,5 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { Building2, MapPin, Phone, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Building2, ChevronDown, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +13,12 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { destroy, index as branchesIndex, store, update } from '@/routes/branches';
@@ -31,7 +38,67 @@ export default function BranchesIndex({
     metrics,
     canManageBranches,
 }: Props) {
+    const mobileRowPreviewLimit = 4;
     const { currentTeam } = usePage().props;
+    const [branchSearch, setBranchSearch] = useState('');
+    const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+    const [sortKey, setSortKey] = useState<'name' | 'phone' | 'slug' | 'status'>('name');
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+    const [rowsPerPage, setRowsPerPage] = useState<10 | 25 | 50>(10);
+    const [page, setPage] = useState(1);
+    const [showAllMobileRows, setShowAllMobileRows] = useState(false);
+
+    const toggleSort = (nextKey: 'name' | 'phone' | 'slug' | 'status') => {
+        if (sortKey === nextKey) {
+            setSortDirection((previousDirection) => (previousDirection === 'asc' ? 'desc' : 'asc'));
+
+            return;
+        }
+
+        setSortKey(nextKey);
+        setSortDirection('asc');
+    };
+
+    const visibleBranches = useMemo(() => {
+        const keyword = branchSearch.trim().toLowerCase();
+        const filtered = keyword === ''
+            ? branches
+            : branches.filter((branch) => {
+                  return [branch.name, branch.slug, branch.phone ?? '', branch.address ?? '']
+                      .join(' ')
+                      .toLowerCase()
+                      .includes(keyword);
+              });
+
+        return [...filtered].sort((left, right) => {
+            const leftValue = sortKey === 'status'
+                ? String(left.is_active)
+                : sortKey === 'phone'
+                    ? left.phone ?? ''
+                    : sortKey === 'slug'
+                        ? left.slug
+                        : left.name;
+            const rightValue = sortKey === 'status'
+                ? String(right.is_active)
+                : sortKey === 'phone'
+                    ? right.phone ?? ''
+                    : sortKey === 'slug'
+                        ? right.slug
+                        : right.name;
+            const comparison = leftValue.localeCompare(rightValue, 'id-ID');
+
+            return sortDirection === 'desc' ? comparison * -1 : comparison;
+        });
+    }, [branchSearch, branches, sortDirection, sortKey]);
+
+    const totalPages = Math.max(1, Math.ceil(visibleBranches.length / rowsPerPage));
+    const currentPage = Math.min(page, totalPages);
+
+    const paginatedBranches = useMemo(() => {
+        const start = (currentPage - 1) * rowsPerPage;
+
+        return visibleBranches.slice(start, start + rowsPerPage);
+    }, [currentPage, rowsPerPage, visibleBranches]);
 
     if (!currentTeam) {
         return null;
@@ -180,150 +247,395 @@ export default function BranchesIndex({
                         </h2>
                     </div>
 
-                    <div className="space-y-3">
-                        {branches.length === 0 ? (
-                            <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                                Belum ada cabang. Tambahkan cabang pertama untuk mulai mengatur operasional multi-lokasi.
-                            </p>
-                        ) : null}
+                    <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="grid w-full flex-1 gap-2">
+                            <Label htmlFor="branch_search">Search</Label>
+                            <Input
+                                id="branch_search"
+                                value={branchSearch}
+                                onChange={(event) => {
+                                    setBranchSearch(event.target.value);
+                                    setPage(1);
+                                }}
+                                placeholder="Cari nama, slug, telepon..."
+                                className="w-full"
+                            />
+                        </div>
 
-                        {branches.map((branch) => (
-                            <div
-                                key={branch.id}
-                                className="rounded-xl border border-[#efd3d8] bg-[#fffcfc] p-4"
+                        <div className="grid w-full gap-2 md:w-auto md:shrink-0">
+                            <Label htmlFor="branch_rows">Tampil</Label>
+                            <select
+                                id="branch_rows"
+                                value={rowsPerPage}
+                                onChange={(event) => {
+                                    setRowsPerPage(Number(event.target.value) as 10 | 25 | 50);
+                                    setPage(1);
+                                }}
+                                className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
                             >
-                                <Form
-                                    {...update.form([currentTeam.slug, branch.id])}
-                                    className="grid gap-3 md:grid-cols-2"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`name-${branch.id}`}>
-                                                    Nama cabang
-                                                </Label>
-                                                <Input
-                                                    id={`name-${branch.id}`}
-                                                    name="name"
-                                                    defaultValue={branch.name}
-                                                    required
-                                                />
-                                                <InputError message={errors.name} />
+                                <option value={10}>10</option>
+                                <option value={25}>25</option>
+                                <option value={50}>50</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <p className="mb-3 text-xs text-neutral-500">
+                        Menampilkan {paginatedBranches.length} dari {visibleBranches.length} data.
+                    </p>
+
+                    {visibleBranches.length === 0 ? (
+                        <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
+                            Belum ada cabang. Tambahkan cabang pertama untuk mulai mengatur operasional multi-lokasi.
+                        </p>
+                    ) : (
+                        <>
+                            <div className="space-y-3 md:hidden">
+                                {(showAllMobileRows
+                                    ? paginatedBranches
+                                    : paginatedBranches.slice(0, mobileRowPreviewLimit)
+                                ).map((branch) => (
+                                    <article key={`mobile-branch-${branch.id}`} className="rounded-xl border border-[#e8c6cc] bg-[#fffafb] p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="text-base font-semibold leading-tight text-[#1d1d1d]">{branch.name}</p>
+                                                <p className="text-sm text-neutral-600">{branch.phone ?? '-'}</p>
                                             </div>
+                                            <Badge
+                                                className={
+                                                    branch.is_active
+                                                        ? 'bg-emerald-600 text-white'
+                                                        : 'bg-neutral-400 text-white'
+                                                }
+                                            >
+                                                {branch.is_active ? 'Active' : 'Inactive'}
+                                            </Badge>
+                                        </div>
 
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`phone-${branch.id}`}>
-                                                    Telepon
-                                                </Label>
-                                                <Input
-                                                    id={`phone-${branch.id}`}
-                                                    name="phone"
-                                                    defaultValue={branch.phone ?? ''}
-                                                />
-                                                <InputError message={errors.phone} />
-                                            </div>
+                                        <div className="mt-2 text-sm text-neutral-600">
+                                            {branch.address ?? '-'}
+                                        </div>
 
-                                            <div className="grid gap-2 md:col-span-2">
-                                                <Label htmlFor={`address-${branch.id}`}>
-                                                    Alamat
-                                                </Label>
-                                                <textarea
-                                                    id={`address-${branch.id}`}
-                                                    name="address"
-                                                    defaultValue={branch.address ?? ''}
-                                                    rows={2}
-                                                    className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                />
-                                                <InputError message={errors.address} />
-                                            </div>
+                                        <div className="mt-3 rounded-lg border border-[#e7c3ca] bg-white px-3 py-2 text-xs text-neutral-600">
+                                            <span className="inline-flex items-center gap-1">
+                                                <MapPin className="size-3" />
+                                                {branch.slug}
+                                            </span>
+                                        </div>
 
-                                            <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
-                                                <div className="flex items-center gap-3">
-                                                    <input
-                                                        type="hidden"
-                                                        name="is_active"
-                                                        value="0"
-                                                    />
-                                                    <input
-                                                        id={`active-${branch.id}`}
-                                                        name="is_active"
-                                                        value="1"
-                                                        type="checkbox"
-                                                        defaultChecked={branch.is_active}
-                                                        className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
-                                                    />
-                                                    <Label htmlFor={`active-${branch.id}`}>
-                                                        Aktif
-                                                    </Label>
-                                                    <Badge
-                                                        className={
-                                                            branch.is_active
-                                                                ? 'bg-emerald-600 text-white'
-                                                                : 'bg-neutral-400 text-white'
-                                                        }
-                                                    >
-                                                        {branch.is_active ? 'Active' : 'Inactive'}
-                                                    </Badge>
-                                                </div>
-
-                                                <div className="flex items-center gap-2">
-                                                    {branch.phone ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs text-neutral-600">
-                                                            <Phone className="size-3" />
-                                                            {branch.phone}
-                                                        </span>
-                                                    ) : null}
-                                                    {branch.address ? (
-                                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs text-neutral-600">
-                                                            <MapPin className="size-3" />
-                                                            {branch.slug}
-                                                        </span>
-                                                    ) : null}
-
-                                                    {canManageBranches ? (
-                                                        <Button
-                                                            type="submit"
-                                                            size="sm"
-                                                            className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                            disabled={processing}
-                                                        >
-                                                            Simpan
+                                        {canManageBranches ? (
+                                            <div className="mt-3">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" variant="outline" size="sm" className="w-full justify-between">
+                                                            Action
+                                                            <ChevronDown className="size-4" />
                                                         </Button>
-                                                    ) : null}
-                                                </div>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setEditingBranch(branch)}>
+                                                            <Pencil className="size-4" />
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                        <Form
+                                                            {...destroy.form([currentTeam.slug, branch.id])}
+                                                            onSubmit={(event) => {
+                                                                if (!confirm(`Hapus cabang ${branch.name}?`)) {
+                                                                    event.preventDefault();
+                                                                }
+                                                            }}
+                                                        >
+                                                            {({ processing }) => (
+                                                                <DropdownMenuItem asChild>
+                                                                    <button
+                                                                        type="submit"
+                                                                        disabled={processing}
+                                                                        className="w-full text-left text-rose-700"
+                                                                    >
+                                                                        <Trash2 className="size-4" />
+                                                                        Hapus
+                                                                    </button>
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                        </Form>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
-                                        </>
-                                    )}
-                                </Form>
+                                        ) : null}
+                                    </article>
+                                ))}
+                            </div>
 
-                                {canManageBranches ? (
-                                    <Form
-                                        {...destroy.form([currentTeam.slug, branch.id])}
-                                        className="mt-3"
-                                        onSubmit={(event) => {
-                                            if (!confirm(`Hapus cabang ${branch.name}?`)) {
-                                                event.preventDefault();
-                                            }
-                                        }}
-                                    >
-                                        {({ processing }) => (
+                            <div className="hidden overflow-x-auto rounded-xl border border-[#e8c6cc] bg-white md:block">
+                                <table className="w-full min-w-[980px] text-sm">
+                                <thead className="bg-[#fff7f9]">
+                                    <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSort('name')}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                Nama
+                                                <ArrowUpDown className="size-3" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSort('phone')}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                Telepon
+                                                <ArrowUpDown className="size-3" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">Alamat</th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSort('slug')}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                Slug
+                                                <ArrowUpDown className="size-3" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSort('status')}
+                                                className="inline-flex items-center gap-1"
+                                            >
+                                                Status
+                                                <ArrowUpDown className="size-3" />
+                                            </button>
+                                        </th>
+                                        <th className="px-3 py-2">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {paginatedBranches.map((branch) => (
+                                        <tr
+                                            key={branch.id}
+                                            className="border-b border-[#f2dee2] align-top last:border-b-0 hover:bg-[#fffafb]"
+                                        >
+                                            <td className="px-3 py-3 font-medium text-[#1d1d1d]">
+                                                {branch.name}
+                                            </td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                {branch.phone ? (
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs">
+                                                        <Phone className="size-3" />
+                                                        {branch.phone}
+                                                    </span>
+                                                ) : '-'}
+                                            </td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                {branch.address ?? '-'}
+                                            </td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-[#e7c3ca] bg-white px-2 py-1 text-xs">
+                                                    <MapPin className="size-3" />
+                                                    {branch.slug}
+                                                </span>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <Badge
+                                                    className={
+                                                        branch.is_active
+                                                            ? 'bg-emerald-600 text-white'
+                                                            : 'bg-neutral-400 text-white'
+                                                    }
+                                                >
+                                                    {branch.is_active ? 'Active' : 'Inactive'}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                {canManageBranches ? (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" variant="outline" size="sm">
+                                                                Action
+                                                                <ChevronDown className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem onClick={() => setEditingBranch(branch)}>
+                                                                <Pencil className="size-4" />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                            <Form
+                                                                {...destroy.form([currentTeam.slug, branch.id])}
+                                                                onSubmit={(event) => {
+                                                                    if (!confirm(`Hapus cabang ${branch.name}?`)) {
+                                                                        event.preventDefault();
+                                                                    }
+                                                                }}
+                                                            >
+                                                                {({ processing }) => (
+                                                                    <DropdownMenuItem asChild>
+                                                                        <button
+                                                                            type="submit"
+                                                                            disabled={processing}
+                                                                            className="w-full text-left text-rose-700"
+                                                                        >
+                                                                            <Trash2 className="size-4" />
+                                                                            Hapus
+                                                                        </button>
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                            </Form>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
+
+                    {visibleBranches.length > 0 && paginatedBranches.length > mobileRowPreviewLimit ? (
+                        <div className="mt-3 md:hidden">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setShowAllMobileRows((previous) => !previous)}
+                            >
+                                {showAllMobileRows
+                                    ? 'Tutup daftar'
+                                    : `Lihat ${paginatedBranches.length - mobileRowPreviewLimit} data lainnya`}
+                            </Button>
+                        </div>
+                    ) : null}
+
+                    {visibleBranches.length > 0 ? (
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                            <p className="text-xs text-neutral-500">
+                                Halaman {currentPage} dari {totalPages}
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setPage((previousPage) => Math.max(1, previousPage - 1))}
+                                >
+                                    Prev
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentPage >= totalPages}
+                                    onClick={() => setPage((previousPage) => Math.min(totalPages, previousPage + 1))}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
+                </section>
+
+                <Dialog
+                    open={editingBranch !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setEditingBranch(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle>Edit Cabang</DialogTitle>
+                            <DialogDescription>
+                                Ubah informasi cabang tanpa meninggalkan halaman tabel.
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {editingBranch ? (
+                            <Form
+                                {...update.form([currentTeam.slug, editingBranch.id])}
+                                className="grid gap-4 md:grid-cols-2"
+                                onSuccess={() => setEditingBranch(null)}
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="edit_name">Nama cabang</Label>
+                                            <Input
+                                                id="edit_name"
+                                                name="name"
+                                                defaultValue={editingBranch.name}
+                                                required
+                                            />
+                                            <InputError message={errors.name} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="edit_phone">Nomor telepon</Label>
+                                            <Input
+                                                id="edit_phone"
+                                                name="phone"
+                                                defaultValue={editingBranch.phone ?? ''}
+                                            />
+                                            <InputError message={errors.phone} />
+                                        </div>
+
+                                        <div className="grid gap-2 md:col-span-2">
+                                            <Label htmlFor="edit_address">Alamat</Label>
+                                            <textarea
+                                                id="edit_address"
+                                                name="address"
+                                                defaultValue={editingBranch.address ?? ''}
+                                                rows={3}
+                                                className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                            />
+                                            <InputError message={errors.address} />
+                                        </div>
+
+                                        <div className="md:col-span-2 flex items-center gap-3">
+                                            <input type="hidden" name="is_active" value="0" />
+                                            <input
+                                                id="edit_is_active"
+                                                name="is_active"
+                                                value="1"
+                                                type="checkbox"
+                                                defaultChecked={editingBranch.is_active}
+                                                className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
+                                            />
+                                            <Label htmlFor="edit_is_active" className="text-sm">
+                                                Cabang aktif
+                                            </Label>
+                                        </div>
+
+                                        <div className="md:col-span-2 flex justify-end gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={() => setEditingBranch(null)}
+                                            >
+                                                Batal
+                                            </Button>
                                             <Button
                                                 type="submit"
-                                                variant="outline"
-                                                size="sm"
+                                                className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                 disabled={processing}
-                                                className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                                             >
-                                                <Trash2 className="size-4" />
-                                                Hapus cabang
+                                                {processing ? 'Menyimpan...' : 'Simpan perubahan'}
                                             </Button>
-                                        )}
-                                    </Form>
-                                ) : null}
-                            </div>
-                        ))}
-                    </div>
-                </section>
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        ) : null}
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );

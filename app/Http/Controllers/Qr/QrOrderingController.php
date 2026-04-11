@@ -43,15 +43,36 @@ class QrOrderingController extends Controller
                 'id' => $category->id,
                 'name' => $category->name,
                 'items' => $category->menuItems
-                    ->map(fn (MenuItem $item) => [
-                        'id' => $item->id,
-                        'name' => $item->name,
-                        'description' => $item->description,
-                        'price' => (float) $item->price,
-                        'image_url' => $item->image_url,
-                        'track_inventory' => $item->track_inventory,
-                        'stock_quantity' => $item->stock_quantity,
-                    ])
+                    ->map(function (MenuItem $item): array {
+                        $customizationOptions = $item->customization_options ?? [];
+
+                        if ($customizationOptions === []) {
+                            if (is_array($item->spice_level_options) && $item->spice_level_options !== []) {
+                                $customizationOptions[] = [
+                                    'label' => 'Pedas',
+                                    'values' => $item->spice_level_options,
+                                ];
+                            }
+
+                            if (is_array($item->soup_type_options) && $item->soup_type_options !== []) {
+                                $customizationOptions[] = [
+                                    'label' => 'Soup',
+                                    'values' => $item->soup_type_options,
+                                ];
+                            }
+                        }
+
+                        return [
+                            'id' => $item->id,
+                            'name' => $item->name,
+                            'description' => $item->description,
+                            'price' => (float) $item->price,
+                            'image_url' => $item->image_url,
+                            'track_inventory' => $item->track_inventory,
+                            'stock_quantity' => $item->stock_quantity,
+                            'customization_options' => $customizationOptions,
+                        ];
+                    })
                     ->values(),
             ])
             ->values();
@@ -108,6 +129,7 @@ class QrOrderingController extends Controller
                 'order_number' => $this->generateOrderNumber($branch->id),
                 'channel' => 'qr',
                 'customer_name' => $payload['customer_name'] ?? null,
+                'customer_phone' => $payload['customer_phone'] ?? null,
                 'notes' => $payload['notes'] ?? null,
                 'status' => OrderStatus::New->value,
                 'subtotal' => 0,
@@ -197,6 +219,7 @@ class QrOrderingController extends Controller
                 'status' => $order->status,
                 'status_label' => $status?->label() ?? str($order->status)->headline()->toString(),
                 'customer_name' => $order->customer_name,
+                'customer_phone' => $order->customer_phone,
                 'notes' => $order->notes,
                 'subtotal' => (float) $order->subtotal,
                 'total_amount' => (float) $order->total_amount,

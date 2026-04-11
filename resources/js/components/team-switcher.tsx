@@ -60,7 +60,7 @@ export function TeamSwitcher({ inHeader = false }: TeamSwitcherProps) {
                     className={
                         inHeader
                             ? 'h-8 gap-1 px-2'
-                            : 'w-full justify-start px-2 has-[>svg]:px-2 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+                            : 'w-full justify-start rounded-xl px-2 text-white/90 has-[>svg]:px-2 hover:bg-white hover:text-[#8f1020] data-[state=open]:bg-white data-[state=open]:text-[#8f1020]'
                     }
                 >
                     <Users

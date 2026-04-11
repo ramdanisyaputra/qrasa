@@ -47,7 +47,7 @@ class OrderController extends Controller
             ->with([
                 'branch:id,name',
                 'diningTable:id,code',
-                'items:id,order_id,item_name,quantity',
+                'items:id,order_id,item_name,quantity,notes,line_subtotal',
             ])
             ->latest('id');
 
@@ -64,6 +64,7 @@ class OrderController extends Controller
                     'table_code' => $order->diningTable?->code,
                     'channel' => $order->channel,
                     'customer_name' => $order->customer_name,
+                    'customer_phone' => $order->customer_phone,
                     'status' => $order->status,
                     'status_label' => $status?->label() ?? str($order->status)->headline()->toString(),
                     'subtotal' => (float) $order->subtotal,
@@ -76,6 +77,14 @@ class OrderController extends Controller
                     'items_preview' => $order->items
                         ->take(3)
                         ->map(fn ($item) => sprintf('%s x%d', $item->item_name, $item->quantity))
+                        ->values(),
+                    'items_detail' => $order->items
+                        ->map(fn ($item) => [
+                            'item_name' => $item->item_name,
+                            'quantity' => (int) $item->quantity,
+                            'line_subtotal' => (float) $item->line_subtotal,
+                            'notes' => $item->notes,
+                        ])
                         ->values(),
                 ];
             })

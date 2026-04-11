@@ -1,9 +1,23 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { CreditCard, ReceiptText, Wallet } from 'lucide-react';
+import { ChevronDown, CreditCard, ReceiptText, Wallet } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as paymentsIndex, store as paymentsStore } from '@/routes/payments';
@@ -91,7 +105,62 @@ export default function PaymentsIndex({
     metrics,
     canRecordPayments,
 }: Props) {
+    const mobileRowPreviewLimit = 4;
     const { currentTeam } = usePage().props;
+    const [awaitingSearch, setAwaitingSearch] = useState('');
+    const [awaitingOrder, setAwaitingOrder] = useState<'due_desc' | 'due_asc' | 'latest'>('due_desc');
+    const [historySearch, setHistorySearch] = useState('');
+    const [showAllAwaitingMobileRows, setShowAllAwaitingMobileRows] = useState(false);
+    const [showAllHistoryMobileRows, setShowAllHistoryMobileRows] = useState(false);
+    const [payingOrder, setPayingOrder] = useState<AwaitingOrder | null>(null);
+
+    const visibleAwaiting = useMemo(() => {
+        const keyword = awaitingSearch.trim().toLowerCase();
+        const filtered = keyword === ''
+            ? ordersAwaitingPayment
+            : ordersAwaitingPayment.filter((order) => {
+                  return [order.order_number, order.branch_name ?? '', order.table_code ?? '']
+                      .join(' ')
+                      .toLowerCase()
+                      .includes(keyword);
+              });
+
+        return [...filtered].sort((left, right) => {
+            if (awaitingOrder === 'due_asc') {
+                return left.amount_due - right.amount_due;
+            }
+
+            if (awaitingOrder === 'latest') {
+                const leftTime = left.placed_at ? new Date(left.placed_at).getTime() : 0;
+                const rightTime = right.placed_at ? new Date(right.placed_at).getTime() : 0;
+
+                return rightTime - leftTime;
+            }
+
+            return right.amount_due - left.amount_due;
+        });
+    }, [awaitingOrder, awaitingSearch, ordersAwaitingPayment]);
+
+    const visibleHistory = useMemo(() => {
+        const keyword = historySearch.trim().toLowerCase();
+
+        if (keyword === '') {
+            return paymentHistory;
+        }
+
+        return paymentHistory.filter((payment) => {
+            return [
+                payment.order_number ?? '',
+                payment.branch_name ?? '',
+                payment.method,
+                payment.status,
+                payment.reference ?? '',
+            ]
+                .join(' ')
+                .toLowerCase()
+                .includes(keyword);
+        });
+    }, [historySearch, paymentHistory]);
 
     if (!currentTeam) {
         return null;
@@ -145,58 +214,48 @@ export default function PaymentsIndex({
                     </div>
                 </section>
 
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                    <h2 className="mb-3 text-lg font-semibold text-[#1d1d1d]">Filter Data</h2>
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Data</h2>
 
-                    <Form
-                        {...paymentsIndex.form(currentTeam.slug)}
-                        className="flex flex-wrap items-end gap-3"
-                    >
-                        {({ processing }) => (
-                            <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="branch_id">Cabang</Label>
-                                    <select
-                                        id="branch_id"
-                                        name="branch_id"
-                                        defaultValue={filters.branch_id ?? ''}
-                                        className="h-10 min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                        <Form
+                            {...paymentsIndex.form(currentTeam.slug)}
+                            className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"
+                        >
+                            <select
+                                id="branch_id"
+                                name="branch_id"
+                                defaultValue={filters.branch_id ?? ''}
+                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            >
+                                <option value="">Semua cabang</option>
+                                {branches.map((branch) => (
+                                    <option key={branch.id} value={branch.id}>
+                                        {branch.name}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <select
+                                id="payment_status"
+                                name="payment_status"
+                                defaultValue={filters.payment_status ?? ''}
+                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            >
+                                <option value="">Semua status</option>
+                                {statusOptions.map((statusOption) => (
+                                    <option
+                                        key={statusOption.value}
+                                        value={statusOption.value}
                                     >
-                                        <option value="">Semua cabang</option>
-                                        {branches.map((branch) => (
-                                            <option key={branch.id} value={branch.id}>
-                                                {branch.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="payment_status">Status pembayaran</Label>
-                                    <select
-                                        id="payment_status"
-                                        name="payment_status"
-                                        defaultValue={filters.payment_status ?? ''}
-                                        className="h-10 min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                    >
-                                        <option value="">Semua status</option>
-                                        {statusOptions.map((statusOption) => (
-                                            <option
-                                                key={statusOption.value}
-                                                value={statusOption.value}
-                                            >
-                                                {statusOption.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <Button type="submit" disabled={processing}>
-                                    Tampilkan
-                                </Button>
-                            </>
-                        )}
-                    </Form>
+                                        {statusOption.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </Form>
+                    </div>
                 </section>
 
                 <section className="space-y-3">
@@ -207,147 +266,154 @@ export default function PaymentsIndex({
                         </h2>
                     </div>
 
-                    {ordersAwaitingPayment.length === 0 ? (
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="grid w-full flex-1 gap-2">
+                            <Label htmlFor="awaiting_search">Search</Label>
+                            <Input
+                                id="awaiting_search"
+                                value={awaitingSearch}
+                                onChange={(event) => setAwaitingSearch(event.target.value)}
+                                placeholder="Cari no order, cabang, meja..."
+                                className="w-full"
+                            />
+                        </div>
+
+                        <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
+                            <Label htmlFor="awaiting_order">Order</Label>
+                            <select
+                                id="awaiting_order"
+                                value={awaitingOrder}
+                                onChange={(event) =>
+                                    setAwaitingOrder(event.target.value as 'due_desc' | 'due_asc' | 'latest')
+                                }
+                                className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
+                            >
+                                <option value="due_desc">Sisa terbesar</option>
+                                <option value="due_asc">Sisa terkecil</option>
+                                <option value="latest">Terbaru</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    {visibleAwaiting.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-4 py-6 text-sm text-neutral-600">
                             Semua order sudah dilunasi untuk filter saat ini.
                         </p>
-                    ) : null}
+                    ) : (
+                        <>
+                            <div className="space-y-3 md:hidden">
+                                {(showAllAwaitingMobileRows
+                                    ? visibleAwaiting
+                                    : visibleAwaiting.slice(0, mobileRowPreviewLimit)
+                                ).map((order) => (
+                                    <article key={`mobile-awaiting-${order.id}`} className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-[#1d1d1d]">{order.order_number}</p>
+                                                <p className="text-xs text-neutral-500">{order.branch_name ?? 'Unknown branch'} • Meja {order.table_code ?? '-'}</p>
+                                            </div>
+                                            <Badge className="bg-[#b11226] text-white">Due</Badge>
+                                        </div>
 
-                    {ordersAwaitingPayment.map((order) => (
-                        <article
-                            key={order.id}
-                            className="rounded-2xl border border-[#efd3d8] bg-white p-5"
-                        >
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                    <h3 className="text-lg font-semibold text-[#1d1d1d]">
-                                        {order.order_number}
-                                    </h3>
-                                    <p className="mt-1 text-sm text-neutral-600">
-                                        {order.branch_name ?? 'Unknown branch'}
-                                        {' • '}Meja {order.table_code ?? '-'}
-                                    </p>
-                                </div>
-                                <div className="text-right text-sm">
-                                    <p className="text-neutral-500">
-                                        Due: {currencyFormatter.format(order.amount_due)}
-                                    </p>
-                                    <p className="text-neutral-500">
-                                        Paid: {currencyFormatter.format(order.paid_total)}
-                                    </p>
-                                </div>
+                                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
+                                            <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
+                                                <p className="text-neutral-500">Tagihan</p>
+                                                <p className="font-medium text-[#1d1d1d]">{currencyFormatter.format(order.total_amount)}</p>
+                                            </div>
+                                            <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
+                                                <p className="text-neutral-500">Sisa</p>
+                                                <p className="font-medium text-[#b11226]">{currencyFormatter.format(order.amount_due)}</p>
+                                            </div>
+                                        </div>
+
+                                        <p className="mt-2 text-[11px] text-neutral-500">Paid: {currencyFormatter.format(order.paid_total)}</p>
+
+                                        {canRecordPayments ? (
+                                            <div className="mt-3">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" size="sm" variant="outline" className="w-full justify-between">
+                                                            Action
+                                                            <ChevronDown className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => setPayingOrder(order)}>
+                                                            <CreditCard className="size-4" />
+                                                            Catat Pembayaran
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
+                                        ) : null}
+                                    </article>
+                                ))}
                             </div>
 
-                            {canRecordPayments ? (
-                                <Form
-                                    {...paymentsStore.form(currentTeam.slug)}
-                                    className="mt-4 grid gap-3 md:grid-cols-2"
-                                >
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <input type="hidden" name="order_id" value={order.id} />
+                            <div className="hidden overflow-x-auto rounded-xl border border-[#efd3d8] md:block">
+                                <table className="w-full min-w-[1120px] text-sm">
+                                <thead className="bg-[#fff6f8]">
+                                    <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
+                                        <th className="px-3 py-2">Order</th>
+                                        <th className="px-3 py-2">Cabang/Meja</th>
+                                        <th className="px-3 py-2">Tagihan</th>
+                                        <th className="px-3 py-2">Sisa</th>
+                                        <th className="px-3 py-2">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {visibleAwaiting.map((order) => (
+                                        <tr key={order.id} className="border-b border-[#f2dee2] align-top last:border-b-0">
+                                            <td className="px-3 py-3 font-medium text-[#1d1d1d]">{order.order_number}</td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                {order.branch_name ?? 'Unknown branch'}
+                                                <div className="text-xs text-neutral-500">Meja {order.table_code ?? '-'}</div>
+                                            </td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                <div>Total: {currencyFormatter.format(order.total_amount)}</div>
+                                                <div className="text-xs text-neutral-500">Paid: {currencyFormatter.format(order.paid_total)}</div>
+                                            </td>
+                                            <td className="px-3 py-3 font-semibold text-[#b11226]">{currencyFormatter.format(order.amount_due)}</td>
+                                            <td className="px-3 py-3">
+                                                {canRecordPayments ? (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button type="button" size="sm" variant="outline">
+                                                                Action
+                                                                <ChevronDown className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem onClick={() => setPayingOrder(order)}>
+                                                                <CreditCard className="size-4" />
+                                                                Catat Pembayaran
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                ) : null}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                </table>
+                            </div>
+                        </>
+                    )}
 
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`method-${order.id}`}>
-                                                    Metode
-                                                </Label>
-                                                <select
-                                                    id={`method-${order.id}`}
-                                                    name="method"
-                                                    defaultValue="cash"
-                                                    className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                >
-                                                    {methodOptions.map((methodOption) => (
-                                                        <option
-                                                            key={`${order.id}-${methodOption.value}`}
-                                                            value={methodOption.value}
-                                                        >
-                                                            {methodOption.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <InputError message={errors.method} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`status-${order.id}`}>
-                                                    Status transaksi
-                                                </Label>
-                                                <select
-                                                    id={`status-${order.id}`}
-                                                    name="status"
-                                                    defaultValue="paid"
-                                                    className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                >
-                                                    {statusOptions.map((statusOption) => (
-                                                        <option
-                                                            key={`${order.id}-${statusOption.value}`}
-                                                            value={statusOption.value}
-                                                        >
-                                                            {statusOption.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <InputError message={errors.status} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`amount-${order.id}`}>
-                                                    Nominal
-                                                </Label>
-                                                <Input
-                                                    id={`amount-${order.id}`}
-                                                    name="amount"
-                                                    type="number"
-                                                    min={0.01}
-                                                    step="0.01"
-                                                    defaultValue={order.amount_due}
-                                                />
-                                                <InputError message={errors.amount} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor={`reference-${order.id}`}>
-                                                    Reference (opsional)
-                                                </Label>
-                                                <Input
-                                                    id={`reference-${order.id}`}
-                                                    name="reference"
-                                                    placeholder="TRX-..."
-                                                />
-                                                <InputError message={errors.reference} />
-                                            </div>
-
-                                            <div className="grid gap-2 md:col-span-2">
-                                                <Label htmlFor={`provider-${order.id}`}>
-                                                    Provider (opsional)
-                                                </Label>
-                                                <Input
-                                                    id={`provider-${order.id}`}
-                                                    name="provider"
-                                                    placeholder="Midtrans / Xendit / Manual"
-                                                />
-                                                <InputError message={errors.provider} />
-                                            </div>
-
-                                            <div className="md:col-span-2 flex justify-end">
-                                                <Button
-                                                    type="submit"
-                                                    className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                    disabled={processing}
-                                                >
-                                                    <CreditCard className="size-4" />
-                                                    {processing
-                                                        ? 'Mencatat...'
-                                                        : 'Catat Pembayaran'}
-                                                </Button>
-                                            </div>
-                                        </>
-                                    )}
-                                </Form>
-                            ) : null}
-                        </article>
-                    ))}
+                    {visibleAwaiting.length > mobileRowPreviewLimit ? (
+                        <div className="md:hidden">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setShowAllAwaitingMobileRows((previous) => !previous)}
+                            >
+                                {showAllAwaitingMobileRows
+                                    ? 'Tutup daftar'
+                                    : `Lihat ${visibleAwaiting.length - mobileRowPreviewLimit} data lainnya`}
+                            </Button>
+                        </div>
+                    ) : null}
                 </section>
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
@@ -358,8 +424,68 @@ export default function PaymentsIndex({
                         </h2>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[680px] text-left text-sm">
+                    <div className="mb-3 grid gap-2">
+                        <Label htmlFor="history_search">Search</Label>
+                        <Input
+                            id="history_search"
+                            value={historySearch}
+                            onChange={(event) => setHistorySearch(event.target.value)}
+                            placeholder="Cari order, cabang, method..."
+                            className="w-full"
+                        />
+                    </div>
+
+                    {visibleHistory.length === 0 ? (
+                        <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
+                            Belum ada histori pembayaran untuk filter ini.
+                        </p>
+                    ) : (
+                        <>
+                            <div className="space-y-3 md:hidden">
+                                {(showAllHistoryMobileRows
+                                    ? visibleHistory
+                                    : visibleHistory.slice(0, mobileRowPreviewLimit)
+                                ).map((payment) => (
+                                    <article key={`mobile-history-${payment.id}`} className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div>
+                                                <p className="font-semibold text-[#1d1d1d]">{payment.order_number ?? `#${payment.order_id}`}</p>
+                                                <p className="text-xs text-neutral-500">{payment.branch_name ?? '-'}</p>
+                                            </div>
+                                            <Badge
+                                                className={
+                                                    paymentStatusClasses[payment.status] ??
+                                                    'bg-neutral-500 text-white'
+                                                }
+                                            >
+                                                {payment.status}
+                                            </Badge>
+                                        </div>
+
+                                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
+                                            <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
+                                                <p className="text-neutral-500">Method</p>
+                                                <p className="font-medium text-[#1d1d1d]">{payment.method}</p>
+                                            </div>
+                                            <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
+                                                <p className="text-neutral-500">Amount</p>
+                                                <p className="font-medium text-[#1d1d1d]">{currencyFormatter.format(payment.amount)}</p>
+                                            </div>
+                                        </div>
+
+                                        <p className="mt-2 text-[11px] text-neutral-500">
+                                            {payment.paid_at
+                                                ? new Date(payment.paid_at).toLocaleString('id-ID')
+                                                : payment.created_at
+                                                  ? new Date(payment.created_at).toLocaleString('id-ID')
+                                                  : '-'}
+                                        </p>
+                                    </article>
+                                ))}
+                            </div>
+
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full min-w-[680px] text-left text-sm">
                             <thead>
                                 <tr className="border-b border-[#efd3d8] text-xs uppercase tracking-[0.08em] text-neutral-500">
                                     <th className="px-2 py-2">Order</th>
@@ -371,18 +497,7 @@ export default function PaymentsIndex({
                                 </tr>
                             </thead>
                             <tbody>
-                                {paymentHistory.length === 0 ? (
-                                    <tr>
-                                        <td
-                                            colSpan={6}
-                                            className="px-2 py-6 text-sm text-neutral-600"
-                                        >
-                                            Belum ada histori pembayaran untuk filter ini.
-                                        </td>
-                                    </tr>
-                                ) : null}
-
-                                {paymentHistory.map((payment) => (
+                                {visibleHistory.map((payment) => (
                                     <tr
                                         key={payment.id}
                                         className="border-b border-[#f2dee2] last:border-b-0"
@@ -421,9 +536,133 @@ export default function PaymentsIndex({
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
-                    </div>
+                                </table>
+                            </div>
+                        </>
+                    )}
+
+                    {visibleHistory.length > mobileRowPreviewLimit ? (
+                        <div className="mt-3 md:hidden">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setShowAllHistoryMobileRows((previous) => !previous)}
+                            >
+                                {showAllHistoryMobileRows
+                                    ? 'Tutup daftar'
+                                    : `Lihat ${visibleHistory.length - mobileRowPreviewLimit} data lainnya`}
+                            </Button>
+                        </div>
+                    ) : null}
                 </section>
+
+                <Dialog
+                    open={payingOrder !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setPayingOrder(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle>Catat Pembayaran</DialogTitle>
+                            <DialogDescription>
+                                {payingOrder
+                                    ? `Order ${payingOrder.order_number} - sisa ${currencyFormatter.format(payingOrder.amount_due)}`
+                                    : 'Catat pembayaran order.'}
+                            </DialogDescription>
+                        </DialogHeader>
+
+                        {payingOrder ? (
+                            <Form
+                                {...paymentsStore.form(currentTeam.slug)}
+                                className="grid gap-4 md:grid-cols-2"
+                                onSuccess={() => setPayingOrder(null)}
+                            >
+                                {({ processing, errors }) => (
+                                    <>
+                                        <input type="hidden" name="order_id" value={payingOrder.id} />
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pay_method">Metode</Label>
+                                            <select
+                                                id="pay_method"
+                                                name="method"
+                                                defaultValue="cash"
+                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                            >
+                                                {methodOptions.map((methodOption) => (
+                                                    <option key={`${payingOrder.id}-${methodOption.value}`} value={methodOption.value}>
+                                                        {methodOption.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={errors.method} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pay_status">Status transaksi</Label>
+                                            <select
+                                                id="pay_status"
+                                                name="status"
+                                                defaultValue="paid"
+                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                            >
+                                                {statusOptions.map((statusOption) => (
+                                                    <option key={`${payingOrder.id}-${statusOption.value}`} value={statusOption.value}>
+                                                        {statusOption.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <InputError message={errors.status} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pay_amount">Nominal</Label>
+                                            <Input
+                                                id="pay_amount"
+                                                name="amount"
+                                                type="number"
+                                                min={0.01}
+                                                step="0.01"
+                                                defaultValue={payingOrder.amount_due}
+                                            />
+                                            <InputError message={errors.amount} />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="pay_reference">Reference (opsional)</Label>
+                                            <Input id="pay_reference" name="reference" placeholder="TRX-..." />
+                                            <InputError message={errors.reference} />
+                                        </div>
+
+                                        <div className="grid gap-2 md:col-span-2">
+                                            <Label htmlFor="pay_provider">Provider (opsional)</Label>
+                                            <Input id="pay_provider" name="provider" placeholder="Midtrans / Xendit / Manual" />
+                                            <InputError message={errors.provider} />
+                                        </div>
+
+                                        <div className="md:col-span-2 flex justify-end gap-2">
+                                            <Button type="button" variant="outline" onClick={() => setPayingOrder(null)}>
+                                                Batal
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                className="bg-[#b11226] text-white hover:bg-[#920f1f]"
+                                                disabled={processing}
+                                            >
+                                                <CreditCard className="size-4" />
+                                                {processing ? 'Mencatat...' : 'Catat Pembayaran'}
+                                            </Button>
+                                        </div>
+                                    </>
+                                )}
+                            </Form>
+                        ) : null}
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );

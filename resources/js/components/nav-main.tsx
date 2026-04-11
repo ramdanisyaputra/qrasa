@@ -5,16 +5,18 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
 export function NavMain({ items = [] }: { items: NavItem[] }) {
     const { isCurrentUrl } = useCurrentUrl();
+    const { setOpenMobile } = useSidebar();
 
     return (
         <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-[0.12em] text-[#8f6b72] uppercase">
+            <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-[0.12em] text-white/75 uppercase">
                 Operations
             </SidebarGroupLabel>
             <SidebarMenu>
@@ -24,9 +26,13 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                             asChild
                             isActive={isCurrentUrl(item.href)}
                             tooltip={{ children: item.title }}
-                            className="h-10 rounded-xl px-3 text-[#4f4448] hover:bg-[#f8ebef] hover:text-[#8f1e31] data-[active=true]:bg-[#b11226] data-[active=true]:text-white data-[active=true]:shadow-[0_12px_30px_-18px_rgba(177,18,38,0.95)]"
+                            className="h-10 rounded-xl px-3 text-white/90 hover:bg-white hover:text-[#8f1020] data-[active=true]:bg-white data-[active=true]:text-[#8f1020] data-[active=true]:shadow-[0_12px_30px_-18px_rgba(0,0,0,0.45)]"
                         >
-                            <Link href={item.href} prefetch>
+                            <Link
+                                href={item.href}
+                                prefetch
+                                onClick={() => setOpenMobile(false)}
+                            >
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>

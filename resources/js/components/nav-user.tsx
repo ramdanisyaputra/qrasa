@@ -27,7 +27,7 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="group rounded-xl border border-[#edd8dd] bg-white text-[#4f4448] data-[state=open]:bg-[#f8ebef]"
+                            className="group rounded-xl border border-white/35 bg-white/95 text-[#7d1120] hover:bg-white data-[state=open]:bg-white"
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} team={currentTeam} />

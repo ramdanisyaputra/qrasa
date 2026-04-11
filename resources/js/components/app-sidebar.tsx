@@ -23,6 +23,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
@@ -34,6 +35,7 @@ import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const page = usePage();
+    const { setOpenMobile } = useSidebar();
     const dashboardUrl = page.props.currentTeam
         ? dashboard(page.props.currentTeam.slug)
         : '/';
@@ -105,16 +107,24 @@ export function AppSidebar() {
     ];
 
     return (
-        <Sidebar collapsible="icon" variant="inset" className="border-r-0">
-            <SidebarHeader className="gap-3 border-b border-[#edd5da] p-3">
+        <Sidebar
+            collapsible="icon"
+            variant="inset"
+            className="border-r-0 bg-gradient-to-b from-[#b11226] to-[#8f1020] [&_[data-sidebar=sidebar]]:bg-gradient-to-b [&_[data-sidebar=sidebar]]:from-[#b11226] [&_[data-sidebar=sidebar]]:to-[#8f1020] [&_[data-sidebar=sidebar]]:text-[#fff4f6]"
+        >
+            <SidebarHeader className="gap-3 border-b border-white/25 p-3">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="rounded-xl border border-[#edd8dd] bg-white shadow-sm"
+                            className="rounded-xl border border-white/35 bg-white text-[#7d1120] shadow-sm"
                         >
-                            <Link href={dashboardUrl} prefetch>
+                            <Link
+                                href={dashboardUrl}
+                                prefetch
+                                onClick={() => setOpenMobile(false)}
+                            >
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
@@ -131,7 +141,7 @@ export function AppSidebar() {
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-[#edd5da] p-3">
+            <SidebarFooter className="border-t border-white/25 p-3">
                 <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>

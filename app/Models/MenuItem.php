@@ -20,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'is_available',
     'track_inventory',
     'stock_quantity',
+    'customization_options',
+    'spice_level_options',
+    'soup_type_options',
 ])]
 class MenuItem extends Model
 {
@@ -68,6 +71,9 @@ class MenuItem extends Model
             'is_available' => 'boolean',
             'track_inventory' => 'boolean',
             'stock_quantity' => 'integer',
+            'customization_options' => 'array',
+            'spice_level_options' => 'array',
+            'soup_type_options' => 'array',
         ];
     }
 }

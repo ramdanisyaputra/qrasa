@@ -8,6 +8,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
 
@@ -53,6 +54,23 @@ test('guests can access qr menu page by table token', function () {
     $response->assertSuccessful();
 });
 
+test('qr menu exposes admin-defined customization options', function () {
+    [, , $table, , $item] = createQrMenuSetup();
+
+    $item->update([
+        'customization_options' => [
+            ['label' => 'Pedas', 'values' => ['1', '2', '3']],
+            ['label' => 'Soup', 'values' => ['Shoyu', 'Miso']],
+        ],
+    ]);
+
+    $this->get(route('qr-menu.show', ['dining_table' => $table->qr_token]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('qr/menu')
+            ->where('categories.0.items.0.customization_options.0.label', 'Pedas')
+            ->where('categories.0.items.0.customization_options.1.values', ['Shoyu', 'Miso']));
+});
+
 test('guests can submit qr orders', function () {
     [, , $table, , $item] = createQrMenuSetup();
 
@@ -60,6 +78,7 @@ test('guests can submit qr orders', function () {
         'dining_table' => $table->qr_token,
     ]), [
         'customer_name' => 'Budi',
+        'customer_phone' => '081234567890',
         'notes' => 'Cepat ya',
         'items' => [
             [
@@ -84,6 +103,7 @@ test('guests can submit qr orders', function () {
         'status' => OrderStatus::New->value,
         'channel' => 'qr',
         'customer_name' => 'Budi',
+        'customer_phone' => '081234567890',
         'dining_table_id' => $table->id,
     ]);
 
@@ -103,6 +123,52 @@ test('guests can submit qr orders', function () {
     $this->assertDatabaseHas('dining_tables', [
         'id' => $table->id,
         'status' => 'occupied',
+    ]);
+});
+
+test('guests can submit the same menu item with different options', function () {
+    [, , $table, , $item] = createQrMenuSetup();
+
+    $response = $this->post(route('qr-orders.store', [
+        'dining_table' => $table->qr_token,
+    ]), [
+        'items' => [
+            [
+                'menu_item_id' => $item->id,
+                'quantity' => 1,
+                'notes' => 'Pedas: 1 | Level: Medium',
+            ],
+            [
+                'menu_item_id' => $item->id,
+                'quantity' => 1,
+                'notes' => 'Pedas: 3 | Level: Large',
+            ],
+        ],
+    ]);
+
+    $order = Order::query()->first();
+
+    expect($order)->not->toBeNull();
+
+    $response->assertRedirect(route('qr-orders.show', [
+        'dining_table' => $table->qr_token,
+        'order' => $order?->id,
+    ]));
+
+    $this->assertDatabaseCount('order_items', 2);
+
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $order?->id,
+        'menu_item_id' => $item->id,
+        'quantity' => 1,
+        'notes' => 'Pedas: 1 | Level: Medium',
+    ]);
+
+    $this->assertDatabaseHas('order_items', [
+        'order_id' => $order?->id,
+        'menu_item_id' => $item->id,
+        'quantity' => 1,
+        'notes' => 'Pedas: 3 | Level: Large',
     ]);
 });
 

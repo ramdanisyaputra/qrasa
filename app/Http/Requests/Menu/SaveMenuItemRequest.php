@@ -55,7 +55,7 @@ class SaveMenuItemRequest extends FormRequest
             ],
             'description' => ['nullable', 'string', 'max:1000'],
             'price' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
-            'image_url' => ['nullable', 'url', 'max:500'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_available' => ['nullable', 'boolean'],
             'track_inventory' => ['nullable', 'boolean'],
             'stock_quantity' => [
@@ -64,6 +64,7 @@ class SaveMenuItemRequest extends FormRequest
                 'min:0',
                 'max:999999',
             ],
+            'customization_options' => ['nullable', 'string', 'max:4000'],
         ];
     }
 }

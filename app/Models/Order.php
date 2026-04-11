@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'order_number',
     'channel',
     'customer_name',
+    'customer_phone',
     'notes',
     'status',
     'subtotal',
