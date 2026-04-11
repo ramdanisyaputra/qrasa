@@ -7,25 +7,28 @@ export function UserInfo({
     showEmail = false,
     team = null,
 }: {
-    user: User;
+    user: User | null;
     showEmail?: boolean;
     team?: Team | null;
 }) {
     const getInitials = useInitials();
-    const showAvatar = Boolean(user.avatar && user.avatar !== '');
+    const userName = user?.name ?? 'Guest';
+    const userEmail = user?.email ?? '';
+    const userAvatar = user?.avatar ?? '';
+    const showAvatar = Boolean(userAvatar !== '');
 
     return (
         <>
             <Avatar className="h-8 w-8 overflow-hidden rounded-lg">
                 {showAvatar ? (
-                    <AvatarImage src={user.avatar} alt={user.name} />
+                    <AvatarImage src={userAvatar} alt={userName} />
                 ) : null}
                 <AvatarFallback className="rounded-lg text-black dark:text-white">
-                    {getInitials(user.name)}
+                    {getInitials(userName)}
                 </AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">{user.name}</span>
+                <span className="truncate font-medium">{userName}</span>
                 {team ? (
                     <span className="truncate text-xs text-muted-foreground">
                         {team.name}
@@ -33,7 +36,7 @@ export function UserInfo({
                 ) : null}
                 {!team && showEmail ? (
                     <span className="truncate text-xs text-muted-foreground">
-                        {user.email}
+                        {userEmail}
                     </span>
                 ) : null}
             </div>

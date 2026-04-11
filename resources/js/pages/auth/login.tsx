@@ -24,18 +24,26 @@ export default function Login({
 }: Props) {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk" />
+
+            {status && (
+                <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
+                    {status}
+                </div>
+            )}
 
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-6 text-[#1f1f1f]"
             >
                 {({ processing, errors }) => (
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email" className="text-[#4a4a4a]">
+                                    Email bisnis
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -45,20 +53,23 @@ export default function Login({
                                     tabIndex={1}
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    className="auth-autofill border-[#ebd5d9] bg-white text-[#1f2937] placeholder:text-[#9ca3af] focus-visible:border-[#b11226] focus-visible:ring-[#b11226]/20"
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password" className="text-[#4a4a4a]">
+                                        Password
+                                    </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
+                                            className="ml-auto text-sm text-[#8f1e31] hover:text-[#b11226]"
                                             tabIndex={5}
                                         >
-                                            Forgot password?
+                                            Lupa password?
                                         </TextLink>
                                     )}
                                 </div>
@@ -69,6 +80,7 @@ export default function Login({
                                     tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
+                                    className="auth-autofill border-[#ebd5d9] bg-white text-[#1f2937] placeholder:text-[#9ca3af] focus-visible:border-[#b11226] focus-visible:ring-[#b11226]/20"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -79,43 +91,43 @@ export default function Login({
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
+                                <Label htmlFor="remember" className="text-[#4a4a4a]">
+                                    Ingat saya
+                                </Label>
                             </div>
 
                             <Button
                                 type="submit"
-                                className="mt-4 w-full"
+                                className="mt-2 w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                Masuk ke Dashboard
                             </Button>
                         </div>
 
                         {canRegister && (
-                            <div className="text-center text-sm text-muted-foreground">
-                                Don't have an account?{' '}
-                                <TextLink href={register()} tabIndex={5}>
-                                    Sign up
+                            <div className="text-center text-sm text-[#6b7280]">
+                                Belum punya akun?{' '}
+                                <TextLink
+                                    href={register()}
+                                    tabIndex={5}
+                                    className="text-[#8f1e31] decoration-[#d9a9b1]"
+                                >
+                                    Daftar sekarang
                                 </TextLink>
                             </div>
                         )}
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Masuk ke workspace restoran Anda',
+    description: 'Akses kasir, order board, dan laporan operasional dari satu tempat.',
 };

@@ -82,6 +82,16 @@ class Team extends Model
     }
 
     /**
+     * Get all branches owned by this team.
+     *
+     * @return HasMany<Branch, $this>
+     */
+    public function branches(): HasMany
+    {
+        return $this->hasMany(Branch::class);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

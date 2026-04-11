@@ -1,0 +1,175 @@
+import { Head, Link } from '@inertiajs/react';
+import { CheckCircle2, Clock3, UtensilsCrossed } from 'lucide-react';
+import { show as showQrMenu } from '@/routes/qr-menu';
+
+type OrderLine = {
+    id: number;
+    item_name: string;
+    quantity: number;
+    unit_price: number;
+    line_subtotal: number;
+    notes: string | null;
+};
+
+type StatusTimeline = {
+    from_status: string | null;
+    to_status: string;
+    to_status_label: string;
+    changed_at: string | null;
+    changed_by: string | null;
+};
+
+type Props = {
+    table: {
+        code: string;
+        qr_token: string;
+    };
+    branch: {
+        name: string | null;
+    };
+    order: {
+        id: number;
+        order_number: string;
+        status: string;
+        status_label: string;
+        customer_name: string | null;
+        notes: string | null;
+        subtotal: number;
+        total_amount: number;
+        placed_at: string | null;
+        items: OrderLine[];
+    };
+    statusTimeline: StatusTimeline[];
+};
+
+const currencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+});
+
+export default function QrOrderStatus({ table, branch, order, statusTimeline }: Props) {
+    return (
+        <>
+            <Head title={`Status Order • ${order.order_number}`} />
+
+            <main className="mx-auto min-h-screen w-full max-w-3xl space-y-5 bg-[#fff9fa] p-4 pb-24 md:p-6">
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
+                    <p className="text-xs uppercase tracking-[0.12em] text-[#8f1e31]">
+                        Order Submitted
+                    </p>
+                    <h1 className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
+                        {order.order_number}
+                    </h1>
+                    <p className="mt-1 text-sm text-neutral-600">
+                        {branch.name ?? 'Branch'} • Meja {table.code}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-[#b11226] px-3 py-1 text-xs font-semibold text-white">
+                            {order.status_label}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c6cc] bg-white px-3 py-1 text-xs text-neutral-600">
+                            <Clock3 className="size-3.5" />
+                            {order.placed_at
+                                ? new Date(order.placed_at).toLocaleString('id-ID')
+                                : '-'}
+                        </span>
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
+                    <h2 className="text-lg font-semibold text-[#1d1d1d]">
+                        Rincian Pesanan
+                    </h2>
+
+                    <div className="mt-3 space-y-2">
+                        {order.items.map((item) => (
+                            <article
+                                key={item.id}
+                                className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p className="font-medium text-[#1d1d1d]">
+                                            {item.item_name}
+                                        </p>
+                                        <p className="text-xs text-neutral-600">
+                                            {item.quantity} x {currencyFormatter.format(item.unit_price)}
+                                        </p>
+                                        {item.notes ? (
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                Catatan: {item.notes}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                    <p className="text-sm font-semibold text-[#1d1d1d]">
+                                        {currencyFormatter.format(item.line_subtotal)}
+                                    </p>
+                                </div>
+                            </article>
+                        ))}
+                    </div>
+
+                    {order.notes ? (
+                        <p className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2 text-sm text-neutral-700">
+                            Catatan pesanan: {order.notes}
+                        </p>
+                    ) : null}
+
+                    <div className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
+                        <p className="text-sm text-neutral-600">Total</p>
+                        <p className="text-lg font-semibold text-[#1d1d1d]">
+                            {currencyFormatter.format(order.total_amount)}
+                        </p>
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
+                    <h2 className="text-lg font-semibold text-[#1d1d1d]">
+                        Progress Status
+                    </h2>
+
+                    <div className="mt-3 space-y-3">
+                        {statusTimeline.map((statusLog, index) => (
+                            <article
+                                key={`${statusLog.to_status}-${index}`}
+                                className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <p className="inline-flex items-center gap-1 font-medium text-[#1d1d1d]">
+                                        <CheckCircle2 className="size-4 text-[#0d8f4a]" />
+                                        {statusLog.to_status_label}
+                                    </p>
+                                    <p className="text-xs text-neutral-500">
+                                        {statusLog.changed_at
+                                            ? new Date(statusLog.changed_at).toLocaleString('id-ID')
+                                            : '-'}
+                                    </p>
+                                </div>
+                                {statusLog.changed_by ? (
+                                    <p className="mt-1 text-xs text-neutral-500">
+                                        Updated by: {statusLog.changed_by}
+                                    </p>
+                                ) : null}
+                            </article>
+                        ))}
+                    </div>
+                </section>
+
+                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 text-center">
+                    <p className="mb-3 inline-flex items-center gap-1 text-sm text-neutral-600">
+                        <UtensilsCrossed className="size-4" />
+                        Ingin menambah pesanan baru di meja ini?
+                    </p>
+                    <Link
+                        href={showQrMenu(table.qr_token)}
+                        className="inline-flex rounded-xl bg-[#b11226] px-4 py-2 text-sm font-semibold text-white hover:bg-[#920f1f]"
+                    >
+                        Pesan Lagi
+                    </Link>
+                </section>
+            </main>
+        </>
+    );
+}

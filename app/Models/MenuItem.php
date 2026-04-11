@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\MenuItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'branch_id',
+    'menu_category_id',
+    'name',
+    'slug',
+    'description',
+    'price',
+    'image_url',
+    'is_available',
+    'track_inventory',
+    'stock_quantity',
+])]
+class MenuItem extends Model
+{
+    /** @use HasFactory<MenuItemFactory> */
+    use HasFactory;
+
+    /**
+     * Get the branch that owns this menu item.
+     *
+     * @return BelongsTo<Branch, $this>
+     */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * Get the category this menu item belongs to.
+     *
+     * @return BelongsTo<MenuCategory, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(MenuCategory::class, 'menu_category_id');
+    }
+
+    /**
+     * Get all order items linked to this menu item.
+     *
+     * @return HasMany<OrderItem, $this>
+     */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'price' => 'decimal:2',
+            'is_available' => 'boolean',
+            'track_inventory' => 'boolean',
+            'stock_quantity' => 'integer',
+        ];
+    }
+}

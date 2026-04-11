@@ -1,0 +1,247 @@
+<?php
+
+namespace App\Http\Controllers\Payments;
+
+use App\Enums\OrderStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Payments\StorePaymentRequest;
+use App\Models\Branch;
+use App\Models\Order;
+use App\Models\OrderStatusLog;
+use App\Models\Payment;
+use App\Models\Team;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PaymentController extends Controller
+{
+    /**
+     * Display payment operations for current tenant.
+     */
+    public function index(Request $request, Team $current_team): Response
+    {
+        $branches = Branch::query()
+            ->where('team_id', $current_team->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $selectedBranchId = $request->integer('branch_id');
+        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
+            $selectedBranchId = null;
+        }
+
+        $selectedPaymentStatus = $request->string('payment_status')->toString();
+        if (! in_array($selectedPaymentStatus, ['pending', 'paid', 'failed', 'refunded'], true)) {
+            $selectedPaymentStatus = null;
+        }
+
+        $ordersAwaitingPaymentQuery = Order::query()
+            ->where('team_id', $current_team->id)
+            ->whereNull('paid_at')
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
+            ->with([
+                'branch:id,name',
+                'diningTable:id,code',
+                'payments:id,order_id,status,amount',
+            ])
+            ->latest('id');
+
+        $ordersAwaitingPayment = $ordersAwaitingPaymentQuery
+            ->take(80)
+            ->get()
+            ->map(function (Order $order): array {
+                $paidTotal = (float) $order->payments
+                    ->where('status', 'paid')
+                    ->sum('amount');
+                $totalAmount = (float) $order->total_amount;
+
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'branch_name' => $order->branch?->name,
+                    'table_code' => $order->diningTable?->code,
+                    'status' => $order->status,
+                    'total_amount' => $totalAmount,
+                    'paid_total' => $paidTotal,
+                    'amount_due' => max(round($totalAmount - $paidTotal, 2), 0),
+                    'placed_at' => $order->placed_at?->toIso8601String(),
+                ];
+            })
+            ->values();
+
+        $paymentHistoryQuery = Payment::query()
+            ->where('team_id', $current_team->id)
+            ->when($selectedPaymentStatus !== null, fn ($query) => $query->where('status', $selectedPaymentStatus))
+            ->when(
+                $selectedBranchId !== null,
+                fn ($query) => $query->whereHas('order', fn ($orderQuery) => $orderQuery->where('branch_id', $selectedBranchId)),
+            )
+            ->with([
+                'order:id,branch_id,order_number,total_amount',
+                'order.branch:id,name',
+            ])
+            ->latest('id');
+
+        $paymentHistory = $paymentHistoryQuery
+            ->take(120)
+            ->get()
+            ->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'order_id' => $payment->order_id,
+                'order_number' => $payment->order?->order_number,
+                'branch_name' => $payment->order?->branch?->name,
+                'method' => $payment->method,
+                'provider' => $payment->provider,
+                'status' => $payment->status,
+                'reference' => $payment->reference,
+                'amount' => (float) $payment->amount,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+                'created_at' => $payment->created_at?->toIso8601String(),
+            ])
+            ->values();
+
+        $today = now()->toDateString();
+
+        return Inertia::render('payments/index', [
+            'branches' => $branches
+                ->map(fn (Branch $branch) => [
+                    'id' => $branch->id,
+                    'name' => $branch->name,
+                ])
+                ->values(),
+            'ordersAwaitingPayment' => $ordersAwaitingPayment,
+            'paymentHistory' => $paymentHistory,
+            'filters' => [
+                'branch_id' => $selectedBranchId,
+                'payment_status' => $selectedPaymentStatus,
+            ],
+            'statusOptions' => [
+                ['value' => 'pending', 'label' => 'Pending'],
+                ['value' => 'paid', 'label' => 'Paid'],
+                ['value' => 'failed', 'label' => 'Failed'],
+                ['value' => 'refunded', 'label' => 'Refunded'],
+            ],
+            'methodOptions' => [
+                ['value' => 'cash', 'label' => 'Cash'],
+                ['value' => 'manual_transfer', 'label' => 'Manual Transfer'],
+                ['value' => 'qris', 'label' => 'QRIS'],
+                ['value' => 'card', 'label' => 'Card'],
+                ['value' => 'ewallet', 'label' => 'E-Wallet'],
+            ],
+            'metrics' => [
+                'orders_awaiting_payment' => (clone $ordersAwaitingPaymentQuery)->count(),
+                'pending_payments' => Payment::query()
+                    ->where('team_id', $current_team->id)
+                    ->where('status', 'pending')
+                    ->count(),
+                'paid_count_today' => Payment::query()
+                    ->where('team_id', $current_team->id)
+                    ->where('status', 'paid')
+                    ->whereDate('paid_at', $today)
+                    ->count(),
+                'paid_amount_today' => round((float) Payment::query()
+                    ->where('team_id', $current_team->id)
+                    ->where('status', 'paid')
+                    ->whereDate('paid_at', $today)
+                    ->sum('amount'), 2),
+            ],
+            'canRecordPayments' => $request->user()?->belongsToTeam($current_team) ?? false,
+        ]);
+    }
+
+    /**
+     * Store a new payment record and sync order settlement state.
+     */
+    public function store(StorePaymentRequest $request, Team $current_team): RedirectResponse
+    {
+        $payload = $request->validated();
+
+        /** @var Order $order */
+        $order = Order::query()
+            ->where('team_id', $current_team->id)
+            ->with(['payments', 'diningTable'])
+            ->findOrFail((int) $payload['order_id']);
+
+        $amount = round((float) $payload['amount'], 2);
+
+        DB::transaction(function () use ($request, $payload, $order, $amount): void {
+            $paidTotalBefore = round((float) $order->payments
+                ->where('status', 'paid')
+                ->sum('amount'), 2);
+
+            $orderTotal = round((float) $order->total_amount, 2);
+            $amountDueBefore = max($orderTotal - $paidTotalBefore, 0);
+
+            if ($payload['status'] === 'paid') {
+                if ($amountDueBefore <= 0) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Order ini sudah lunas.',
+                    ]);
+                }
+
+                if ($amount > $amountDueBefore) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Nominal melebihi sisa tagihan order.',
+                    ]);
+                }
+            }
+
+            $payment = Payment::query()->create([
+                'team_id' => $order->team_id,
+                'order_id' => $order->id,
+                'method' => $payload['method'],
+                'provider' => $payload['provider'] ?? null,
+                'status' => $payload['status'],
+                'reference' => $payload['reference'] ?? null,
+                'amount' => $amount,
+                'paid_at' => $payload['status'] === 'paid' ? now() : null,
+                'meta' => $payload['meta'] ?? null,
+            ]);
+
+            if ($payment->status !== 'paid') {
+                return;
+            }
+
+            $paidTotalAfter = round($paidTotalBefore + $amount, 2);
+            if ($paidTotalAfter + 0.001 < $orderTotal) {
+                return;
+            }
+
+            $currentStatus = OrderStatus::tryFrom($order->status);
+
+            $order->update([
+                'paid_at' => now(),
+                'status' => in_array($order->status, [OrderStatus::Completed->value, OrderStatus::Cancelled->value], true)
+                    ? $order->status
+                    : OrderStatus::Completed->value,
+            ]);
+
+            if (
+                $currentStatus !== null &&
+                $currentStatus !== OrderStatus::Completed &&
+                $currentStatus !== OrderStatus::Cancelled
+            ) {
+                OrderStatusLog::query()->create([
+                    'order_id' => $order->id,
+                    'from_status' => $currentStatus->value,
+                    'to_status' => OrderStatus::Completed->value,
+                    'changed_by_user_id' => $request->user()?->id,
+                    'changed_at' => now(),
+                ]);
+            }
+
+            if ($order->diningTable !== null) {
+                $order->diningTable->update(['status' => 'available']);
+            }
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
+
+        return back();
+    }
+}

@@ -11,6 +11,7 @@ Sistem SaaS POS restoran yang menggabungkan:
 1. QR Menu Ordering untuk pelanggan dine-in (scan QR di meja, order via web tanpa login).
 2. Dashboard admin untuk menerima, memproses, dan menutup pembayaran order.
 3. Multi-tenant architecture dari hari pertama (setiap restoran adalah tenant terisolasi).
+4. AI assistant untuk owner/manager agar pengelolaan operasional lebih cepat dan berbasis insight.
 
 Fokus utama MVP:
 1. Mempercepat proses pesan makanan dari meja.
@@ -68,6 +69,7 @@ Tujuan pengguna:
 13. Inventory tracking dasar per menu item.
 14. Receipt printing.
 15. Bahasa Indonesia dan mata uang IDR sebagai default.
+16. AI assistant owner (tenant-aware) untuk insight, rekomendasi tindakan, dan eksekusi task operasional terkontrol.
 
 ### 5.2 Out-of-Scope MVP (Phase 2+)
 1. Delivery management internal.
@@ -146,6 +148,15 @@ FR-070: Kasir dapat cetak receipt fisik.
 FR-071: Sistem menampilkan laporan ringkas harian: total order, revenue, metode bayar.  
 FR-072: Owner dapat melihat ringkasan performa tenant.
 
+### 8.9 AI Assistant untuk Owner (Multi-Tenant)
+FR-080: Owner dapat berinteraksi dengan AI assistant melalui chat dalam dashboard tenant.
+FR-081: AI assistant hanya boleh mengakses data tenant aktif dan tidak boleh mengakses tenant lain.
+FR-082: AI assistant dapat menjawab pertanyaan operasional seperti penjualan harian, menu terlaris, jam ramai, dan meja paling produktif.
+FR-083: AI assistant dapat memberi rekomendasi tindakan seperti restock prioritas, optimasi jam staf, dan kandidat promo.
+FR-084: AI assistant mendukung command terstruktur (contoh: buat promo draft, tandai item low stock) dengan mode konfirmasi sebelum eksekusi.
+FR-085: Sistem menyimpan riwayat percakapan, action yang dijalankan, dan user yang menyetujui action.
+FR-086: AI assistant wajib menampilkan konteks periode data (contoh: hari ini, 7 hari terakhir) agar keputusan owner dapat ditelusuri.
+
 ## 9. Kebutuhan Non-Fungsional
 NFR-001: Waktu load halaman menu QR <= 2.5 detik pada koneksi 4G normal.  
 NFR-002: Dashboard order harus near real-time (target update <= 3 detik).  
@@ -153,23 +164,63 @@ NFR-003: Data tenant wajib terisolasi dan aman.
 NFR-004: Standar keamanan minimum: CSRF protection, rate limit, input validation, audit log.  
 NFR-005: Availability target MVP >= 99.5%.  
 NFR-006: UI mobile-first untuk customer ordering.
+NFR-007: Seluruh query AI harus tenant-scoped dan lolos policy authorization sebelum eksekusi.
+NFR-008: Action dari AI harus idempotent, memiliki audit trail, dan dapat dibatalkan jika business rule mengizinkan.
+NFR-009: Response AI untuk insight operasional target <= 8 detik pada beban normal.
 
 ## 10. UI/UX Direction
-Tema visual wajib: red and white, elegant.
+Tema visual wajib: B2B modern SaaS dengan nuansa terpercaya, intuitif, dan conversion-focused. Gaya utama: Clean UI + Bento Grid + motion ringan ala Framer.
 
-Prinsip desain:
-1. Dominan putih untuk ruang baca yang bersih.
-2. Merah sebagai aksen premium untuk CTA, status penting, dan branding.
-3. Kontras tinggi untuk keterbacaan di kondisi restoran yang ramai.
-4. Tipografi modern dan rapi, dengan hierarchy yang jelas.
-5. Motion halus untuk feedback status order dan aksi pembayaran.
+### 10.1 Design Goals
+1. Trust: bisnis warung/restoran langsung merasa produk stabil dan profesional.
+2. Simplicity: pengguna non-teknis tetap cepat paham alur dan manfaat.
+3. Conversion: CTA daftar/demo tampil jelas di seluruh perjalanan scroll.
 
-Guideline warna awal:
-1. Primary Red: #B11226
-2. Deep Red: #7F0B1A
-3. Soft White: #F9F9F7
-4. Pure White: #FFFFFF
-5. Neutral Text: #1F1F1F
+### 10.2 Visual Style Direction
+1. Modern SaaS look (referensi: Stripe, Notion style clarity).
+2. Layout modular berbasis Bento Grid untuk section fitur singkat.
+3. UI bersih, whitespace lega, minim distraksi visual.
+
+### 10.3 Color System
+1. Background: #F9FAFB atau putih bersih.
+2. Primary/Accent CTA: Electric Orange (default) atau Royal Blue (opsi brand variation).
+3. Text utama: #111827.
+4. Success: #22C55E.
+5. Error: #EF4444.
+
+### 10.4 Typography System
+1. Heading: Plus Jakarta Sans atau Clash Display.
+2. Body: Inter atau Satoshi.
+3. Maksimal 2 keluarga font per halaman.
+4. H1: 48-64px bold.
+5. H2: 32-40px.
+6. H3: 24px.
+7. Body: 16-18px, line-height 1.5-1.7.
+
+### 10.5 Landing Page Information Architecture (Mandatory)
+1. Hero: headline kuat, subheadline 1 kalimat, CTA primary+secondary, mockup HP scan QR + tablet kasir.
+2. Social Proof: teks kepercayaan + logo berjalan (ticker/marquee otomatis).
+3. Cara Kerja: Bento Grid 3 card (Scan & Pesan, Sistem Otomatis, Manajemen Mudah).
+4. Fitur Utama: section scroll panjang, teks berganti dengan visual sticky dan transisi crossfade.
+5. Closing CTA: section penutup dengan headline tegas + tombol daftar/demo.
+
+### 10.6 Motion & Interaction Rules
+1. Initial appear: fade-in + slide-up berurutan.
+2. Hover state: card sedikit terangkat + shadow halus.
+3. CTA hover: scale subtle (sekitar 1.03).
+4. Scroll feature section: sticky visual + scroll transform untuk narasi fitur.
+5. Hindari animasi berlebihan yang menurunkan readability.
+
+### 10.7 Conversion Copy Rules
+1. Gunakan copy singkat, outcome-oriented, mudah dipahami non-tech.
+2. CTA wording prioritas: Coba Gratis, Lihat Demo, Daftar Sekarang.
+3. Highlight value proposition: Tanpa ribet, Langsung pakai, Tingkatkan omzet.
+
+### 10.8 Framer/Implementation Notes
+1. Gunakan stack/auto-layout dan component variants untuk konsistensi.
+2. Terapkan breakpoint desktop/tablet/mobile sejak awal.
+3. Mockup harus menggunakan aset UI real product (bukan placeholder kosong) sebelum launch.
+4. Optimalkan aset visual menggunakan format terkompresi agar cepat diakses mobile.
 
 ## 11. Arsitektur Produk Tingkat Tinggi
 1. Frontend customer web (QR menu ordering).
@@ -178,6 +229,8 @@ Guideline warna awal:
 4. Realtime channel untuk status order.
 5. Payment gateway integration layer.
 6. Printing service bridge untuk receipt.
+7. AI orchestration layer (prompting, tool routing, policy guard, audit logging).
+8. Tenant-aware analytics/query service untuk supply data ke AI assistant.
 
 ## 12. Data Entities Utama
 1. Tenant
@@ -195,6 +248,10 @@ Guideline warna awal:
 13. TaxServiceRule
 14. Receipt
 15. AuditLog
+16. AssistantConversation
+17. AssistantMessage
+18. AssistantActionLog
+19. InsightSnapshot
 
 ## 13. KPI dan Success Metrics
 KPI operasional:
@@ -221,11 +278,13 @@ KPI experience:
 3. Order and kitchen workflow.
 4. Manual payment + online gateway basic.
 5. Table, tax/service, receipt, promo, inventory basic.
+6. AI assistant beta (read-only insight + rekomendasi tanpa auto-eksekusi).
 
 ### Phase 2
 1. Multi-branch advanced analytics.
 2. Loyalty and CRM.
 3. Advanced promotion engine.
+4. AI action mode (dengan approval flow owner/admin).
 
 ## 15. Risiko Utama dan Mitigasi
 1. Risiko: Internet restoran tidak stabil.
@@ -239,6 +298,9 @@ KPI experience:
 
 4. Risiko: Tenant data leakage.
    Mitigasi: strict tenant scoping, policy checks, automated tests for isolation.
+
+5. Risiko: Rekomendasi AI tidak akurat/hallucination.
+   Mitigasi: batasi AI pada data terstruktur internal, tampilkan sumber ringkas, dan wajibkan approval manusia untuk action.
 
 ## 16. Acceptance Criteria MVP (High-Level)
 1. Customer dapat scan QR dan submit order tanpa login pada perangkat mobile.
@@ -260,6 +322,8 @@ KPI experience:
 3. Siapkan event-driven flow untuk status order dan pembayaran.
 4. Gunakan test otomatis untuk skenario kritikal: order flow, payment flow, tenant isolation.
 5. Manfaatkan Laravel Boost MCP saat implementasi untuk guidance Laravel terbaru.
+6. Untuk AI assistant, gunakan arsitektur tool-based dengan guard tenant di setiap tool call (bukan akses data bebas berbasis prompt saja).
+7. Tetapkan daftar action yang boleh dieksekusi AI secara eksplisit (allowlist) dengan approval step per role.
 
 ## 19. Open Product Decisions (Optional for Sprint Planning)
 1. Model pricing SaaS: per outlet, per user, atau per transaksi.

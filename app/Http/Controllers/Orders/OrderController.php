@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Http\Controllers\Orders;
+
+use App\Enums\OrderStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Orders\UpdateOrderStatusRequest;
+use App\Models\Branch;
+use App\Models\Order;
+use App\Models\OrderStatusLog;
+use App\Models\Team;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrderController extends Controller
+{
+    /**
+     * Display a listing of orders for the active tenant.
+     */
+    public function index(Request $request, Team $current_team): Response
+    {
+        $branches = Branch::query()
+            ->where('team_id', $current_team->id)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $selectedBranchId = $request->integer('branch_id');
+
+        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
+            $selectedBranchId = null;
+        }
+
+        $selectedStatus = $request->string('status')->toString();
+
+        if (! in_array($selectedStatus, OrderStatus::values(), true)) {
+            $selectedStatus = null;
+        }
+
+        $ordersQuery = Order::query()
+            ->where('team_id', $current_team->id)
+            ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
+            ->when($selectedStatus !== null, fn ($query) => $query->where('status', $selectedStatus))
+            ->with([
+                'branch:id,name',
+                'diningTable:id,code',
+                'items:id,order_id,item_name,quantity',
+            ])
+            ->latest('id');
+
+        $orders = $ordersQuery
+            ->take(80)
+            ->get()
+            ->map(function (Order $order): array {
+                $status = OrderStatus::tryFrom($order->status);
+
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'branch_name' => $order->branch?->name,
+                    'table_code' => $order->diningTable?->code,
+                    'channel' => $order->channel,
+                    'customer_name' => $order->customer_name,
+                    'status' => $order->status,
+                    'status_label' => $status?->label() ?? str($order->status)->headline()->toString(),
+                    'subtotal' => (float) $order->subtotal,
+                    'total_amount' => (float) $order->total_amount,
+                    'placed_at' => $order->placed_at?->toIso8601String(),
+                    'updated_at' => $order->updated_at?->toIso8601String(),
+                    'notes' => $order->notes,
+                    'items_count' => $order->items->count(),
+                    'items_quantity' => (int) $order->items->sum('quantity'),
+                    'items_preview' => $order->items
+                        ->take(3)
+                        ->map(fn ($item) => sprintf('%s x%d', $item->item_name, $item->quantity))
+                        ->values(),
+                ];
+            })
+            ->values();
+
+        $metricsQuery = Order::query()
+            ->where('team_id', $current_team->id)
+            ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId));
+
+        $today = now()->toDateString();
+        $activeStatusValues = collect(OrderStatus::active())
+            ->map(fn (OrderStatus $status) => $status->value)
+            ->all();
+
+        return Inertia::render('orders/index', [
+            'branches' => $branches
+                ->map(fn (Branch $branch) => [
+                    'id' => $branch->id,
+                    'name' => $branch->name,
+                ])
+                ->values(),
+            'orders' => $orders,
+            'filters' => [
+                'branch_id' => $selectedBranchId,
+                'status' => $selectedStatus,
+            ],
+            'statusOptions' => collect(OrderStatus::cases())
+                ->map(fn (OrderStatus $status) => [
+                    'value' => $status->value,
+                    'label' => $status->label(),
+                ])
+                ->values(),
+            'metrics' => [
+                'today_total' => (clone $metricsQuery)
+                    ->whereDate('created_at', $today)
+                    ->count(),
+                'active_total' => (clone $metricsQuery)
+                    ->whereIn('status', $activeStatusValues)
+                    ->count(),
+                'completed_today' => (clone $metricsQuery)
+                    ->where('status', OrderStatus::Completed->value)
+                    ->whereDate('created_at', $today)
+                    ->count(),
+                'revenue_today' => round((float) (clone $metricsQuery)
+                    ->where('status', OrderStatus::Completed->value)
+                    ->whereDate('created_at', $today)
+                    ->sum('total_amount'), 2),
+            ],
+            'canUpdateOrders' => $request->user()?->belongsToTeam($current_team) ?? false,
+        ]);
+    }
+
+    /**
+     * Update order status based on the operational workflow.
+     */
+    public function updateStatus(
+        UpdateOrderStatusRequest $request,
+        Team $current_team,
+        Order $order,
+    ): RedirectResponse {
+        abort_unless($order->team_id === $current_team->id, 404);
+
+        $currentStatus = OrderStatus::tryFrom($order->status);
+        $nextStatus = OrderStatus::from($request->validated('status'));
+
+        if ($currentStatus === null) {
+            throw ValidationException::withMessages([
+                'status' => 'Status order saat ini tidak valid.',
+            ]);
+        }
+
+        if ($currentStatus === $nextStatus) {
+            return back();
+        }
+
+        if (! $currentStatus->canTransitionTo($nextStatus)) {
+            throw ValidationException::withMessages([
+                'status' => 'Transisi status tidak valid untuk alur order saat ini.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $order, $currentStatus, $nextStatus): void {
+            $order->update([
+                'status' => $nextStatus->value,
+            ]);
+
+            OrderStatusLog::query()->create([
+                'order_id' => $order->id,
+                'from_status' => $currentStatus->value,
+                'to_status' => $nextStatus->value,
+                'changed_by_user_id' => $request->user()?->id,
+                'changed_at' => now(),
+            ]);
+
+            if ($order->diningTable === null) {
+                return;
+            }
+
+            if (in_array($nextStatus, [OrderStatus::Completed, OrderStatus::Cancelled], true)) {
+                $order->diningTable->update(['status' => 'available']);
+
+                return;
+            }
+
+            if (in_array($nextStatus, OrderStatus::active(), true)) {
+                $order->diningTable->update(['status' => 'occupied']);
+            }
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Order status updated.')]);
+
+        return back();
+    }
+}
