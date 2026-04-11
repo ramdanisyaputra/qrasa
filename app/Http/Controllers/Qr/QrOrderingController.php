@@ -11,6 +11,8 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
+use App\Services\PromoService;
+use App\Services\TaxServiceChargeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -107,12 +109,15 @@ class QrOrderingController extends Controller
             ->pluck('menu_item_id')
             ->unique()
             ->values();
+        $requestedQuantitiesByItemId = $itemsPayload
+            ->groupBy('menu_item_id')
+            ->map(fn ($rows) => (int) collect($rows)->sum('quantity'));
 
         $menuItems = MenuItem::query()
             ->where('branch_id', $branch->id)
             ->where('is_available', true)
             ->whereIn('id', $requestedItemIds)
-            ->get(['id', 'name', 'price'])
+            ->get(['id', 'name', 'price', 'track_inventory', 'stock_quantity'])
             ->keyBy('id');
 
         if ($menuItems->count() !== $requestedItemIds->count()) {
@@ -121,7 +126,58 @@ class QrOrderingController extends Controller
             ]);
         }
 
-        $order = DB::transaction(function () use ($branch, $dining_table, $payload, $itemsPayload, $menuItems): Order {
+        foreach ($requestedQuantitiesByItemId as $itemId => $requestedQuantity) {
+            /** @var MenuItem|null $menuItem */
+            $menuItem = $menuItems->get((int) $itemId);
+
+            if ($menuItem === null || ! $menuItem->track_inventory) {
+                continue;
+            }
+
+            $availableStock = (int) ($menuItem->stock_quantity ?? 0);
+            if ($requestedQuantity > $availableStock) {
+                throw ValidationException::withMessages([
+                    'items' => sprintf('Stok %s tidak mencukupi.', $menuItem->name),
+                ]);
+            }
+        }
+
+        $order = DB::transaction(function () use ($branch, $dining_table, $payload, $itemsPayload, $menuItems, $requestedQuantitiesByItemId): Order {
+            $trackedItemIds = $menuItems
+                ->filter(fn (MenuItem $item) => $item->track_inventory)
+                ->keys()
+                ->values();
+
+            if ($trackedItemIds->isNotEmpty()) {
+                $lockedMenuItems = MenuItem::query()
+                    ->whereIn('id', $trackedItemIds)
+                    ->lockForUpdate()
+                    ->get(['id', 'name', 'is_available', 'stock_quantity'])
+                    ->keyBy('id');
+
+                foreach ($requestedQuantitiesByItemId as $itemId => $requestedQuantity) {
+                    /** @var MenuItem|null $lockedMenuItem */
+                    $lockedMenuItem = $lockedMenuItems->get((int) $itemId);
+
+                    if ($lockedMenuItem === null) {
+                        continue;
+                    }
+
+                    $availableStock = (int) ($lockedMenuItem->stock_quantity ?? 0);
+                    if ($requestedQuantity > $availableStock) {
+                        throw ValidationException::withMessages([
+                            'items' => sprintf('Stok %s tidak mencukupi.', $lockedMenuItem->name),
+                        ]);
+                    }
+
+                    $remainingStock = max($availableStock - $requestedQuantity, 0);
+                    $lockedMenuItem->update([
+                        'stock_quantity' => $remainingStock,
+                        'is_available' => $remainingStock === 0 ? false : $lockedMenuItem->is_available,
+                    ]);
+                }
+            }
+
             $order = Order::query()->create([
                 'team_id' => $branch->team_id,
                 'branch_id' => $branch->id,
@@ -162,10 +218,27 @@ class QrOrderingController extends Controller
                 $subtotal += $lineSubtotal;
             });
 
-            $order->update([
-                'subtotal' => $subtotal,
-                'total_amount' => $subtotal,
-            ]);
+            // Calculate discount from promo code if provided
+            $discountAmount = 0.0;
+            if ($payload['promo_code'] ?? null) {
+                $promoService = new PromoService;
+                try {
+                    $discountResult = $promoService->validateAndApply(
+                        $payload['promo_code'],
+                        $branch->team_id,
+                        $subtotal,
+                    );
+                    $discountAmount = (float) $discountResult['discount_amount'];
+                } catch (\Exception) {
+                    // Invalid promo code is silently ignored during order creation
+                }
+            }
+
+            // Apply tax and service charge
+            $taxServiceChargeService = new TaxServiceChargeService;
+            $totals = $taxServiceChargeService->calculateTotals($subtotal, $discountAmount, $branch);
+
+            $order->update($totals);
 
             OrderStatusLog::query()->create([
                 'order_id' => $order->id,

@@ -72,6 +72,16 @@ class Team extends Model
     }
 
     /**
+     * Get all memberships for branches owned by this team.
+     *
+     * @return HasMany<BranchMembership, $this>
+     */
+    public function branchMemberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class);
+    }
+
+    /**
      * Get all invitations for this team.
      *
      * @return HasMany<TeamInvitation, $this>

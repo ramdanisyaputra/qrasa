@@ -1,6 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { ChevronDown, CreditCard, ReceiptText, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -82,6 +82,19 @@ type Props = {
     canRecordPayments: boolean;
 };
 
+type ReceiptDraft = {
+    orderNumber: string;
+    branchName: string;
+    tableCode: string;
+    amount: number;
+    method: string;
+    reference: string;
+    provider: string;
+    paidAt: string;
+    cashierName: string;
+    status: string;
+};
+
 const currencyFormatter = new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
@@ -106,13 +119,89 @@ export default function PaymentsIndex({
     canRecordPayments,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    const { currentTeam } = usePage().props;
+    const page = usePage().props as {
+        currentTeam?: { slug: string; name?: string } | null;
+        auth?: { user?: { name?: string } | null } | null;
+    };
+    const currentTeam = page.currentTeam;
+    const cashierName = page.auth?.user?.name ?? 'Cashier';
     const [awaitingSearch, setAwaitingSearch] = useState('');
     const [awaitingOrder, setAwaitingOrder] = useState<'due_desc' | 'due_asc' | 'latest'>('due_desc');
     const [historySearch, setHistorySearch] = useState('');
     const [showAllAwaitingMobileRows, setShowAllAwaitingMobileRows] = useState(false);
     const [showAllHistoryMobileRows, setShowAllHistoryMobileRows] = useState(false);
     const [payingOrder, setPayingOrder] = useState<AwaitingOrder | null>(null);
+        const receiptDraftRef = useRef<ReceiptDraft | null>(null);
+
+        const openReceiptPopup = (receiptDraft: ReceiptDraft): void => {
+                const receiptWindow = window.open('', '_blank', 'noopener,noreferrer,width=420,height=860');
+                if (!receiptWindow) {
+                        return;
+                }
+
+                const printableAmount = currencyFormatter.format(receiptDraft.amount);
+                const escaped = (value: string): string => value
+                        .replaceAll('&', '&amp;')
+                        .replaceAll('<', '&lt;')
+                        .replaceAll('>', '&gt;')
+                        .replaceAll('"', '&quot;')
+                        .replaceAll("'", '&#39;');
+
+                const html = `<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Receipt ${escaped(receiptDraft.orderNumber)}</title>
+    <style>
+        body { font-family: monospace; margin: 0; padding: 16px; color: #111; }
+        .paper { width: 80mm; margin: 0 auto; }
+        .center { text-align: center; }
+        .line { border-top: 1px dashed #111; margin: 8px 0; }
+        .row { display: flex; justify-content: space-between; gap: 8px; }
+        .muted { color: #444; font-size: 12px; }
+        .bold { font-weight: 700; }
+        .caps { text-transform: uppercase; letter-spacing: 0.06em; }
+        .actions { margin-top: 16px; display: flex; gap: 8px; }
+        button { border: 1px solid #111; background: #fff; padding: 6px 10px; cursor: pointer; }
+        @media print {
+            .actions { display: none; }
+            body { padding: 0; }
+            .paper { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <main class="paper">
+        <div class="center">
+            <div class="bold">${escaped(receiptDraft.branchName)}</div>
+            <div class="muted">CASHIER RECEIPT</div>
+        </div>
+        <div class="line"></div>
+        <div class="row"><span>Order</span><span class="bold">${escaped(receiptDraft.orderNumber)}</span></div>
+        <div class="row"><span>Table</span><span>${escaped(receiptDraft.tableCode)}</span></div>
+        <div class="row"><span>Method</span><span class="caps">${escaped(receiptDraft.method)}</span></div>
+        <div class="row"><span>Status</span><span class="caps">${escaped(receiptDraft.status)}</span></div>
+        <div class="row"><span>Ref</span><span>${escaped(receiptDraft.reference || '-')}</span></div>
+        <div class="row"><span>Provider</span><span>${escaped(receiptDraft.provider || '-')}</span></div>
+        <div class="row"><span>Cashier</span><span>${escaped(receiptDraft.cashierName)}</span></div>
+        <div class="row"><span>Time</span><span>${escaped(receiptDraft.paidAt)}</span></div>
+        <div class="line"></div>
+        <div class="row bold"><span>Total Paid</span><span>${escaped(printableAmount)}</span></div>
+        <div class="line"></div>
+        <p class="center muted">Terima kasih</p>
+        <div class="actions">
+            <button onclick="window.print()">Print</button>
+            <button onclick="window.close()">Close</button>
+        </div>
+    </main>
+    <script>setTimeout(() => window.print(), 120);</script>
+</body>
+</html>`;
+
+                receiptWindow.document.open();
+                receiptWindow.document.write(html);
+                receiptWindow.document.close();
+        };
 
     const visibleAwaiting = useMemo(() => {
         const keyword = awaitingSearch.trim().toLowerCase();
@@ -216,7 +305,7 @@ export default function PaymentsIndex({
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Data</h2>
+                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Pembayaran</h2>
 
                         <Form
                             {...paymentsIndex.form(currentTeam.slug)}
@@ -268,7 +357,7 @@ export default function PaymentsIndex({
 
                     <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="awaiting_search">Search</Label>
+                            <Label htmlFor="awaiting_search">Cari</Label>
                             <Input
                                 id="awaiting_search"
                                 value={awaitingSearch}
@@ -425,7 +514,7 @@ export default function PaymentsIndex({
                     </div>
 
                     <div className="mb-3 grid gap-2">
-                        <Label htmlFor="history_search">Search</Label>
+                        <Label htmlFor="history_search">Cari</Label>
                         <Input
                             id="history_search"
                             value={historySearch}
@@ -579,7 +668,33 @@ export default function PaymentsIndex({
                             <Form
                                 {...paymentsStore.form(currentTeam.slug)}
                                 className="grid gap-4 md:grid-cols-2"
-                                onSuccess={() => setPayingOrder(null)}
+                                onSubmit={(event) => {
+                                    if (!payingOrder) {
+                                        return;
+                                    }
+
+                                    const formData = new FormData(event.currentTarget);
+                                    receiptDraftRef.current = {
+                                        orderNumber: payingOrder.order_number,
+                                        branchName: payingOrder.branch_name ?? 'Unknown branch',
+                                        tableCode: payingOrder.table_code ?? '-',
+                                        amount: Number(formData.get('amount') ?? 0),
+                                        method: String(formData.get('method') ?? 'cash'),
+                                        reference: String(formData.get('reference') ?? ''),
+                                        provider: String(formData.get('provider') ?? ''),
+                                        paidAt: new Date().toLocaleString('id-ID'),
+                                        cashierName,
+                                        status: String(formData.get('status') ?? 'paid'),
+                                    };
+                                }}
+                                onSuccess={() => {
+                                    if (receiptDraftRef.current?.status === 'paid') {
+                                        openReceiptPopup(receiptDraftRef.current);
+                                    }
+
+                                    receiptDraftRef.current = null;
+                                    setPayingOrder(null);
+                                }}
                             >
                                 {({ processing, errors }) => (
                                     <>

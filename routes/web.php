@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Branches\BranchController;
 use App\Http\Controllers\DiningTables\DiningTableController;
+use App\Http\Controllers\Kitchen\KitchenBoardController;
 use App\Http\Controllers\Menu\MenuController;
 use App\Http\Controllers\Orders\OrderController;
 use App\Http\Controllers\OwnerAssistantController;
 use App\Http\Controllers\Payments\PaymentController;
+use App\Http\Controllers\Promos\PromoController;
 use App\Http\Controllers\Qr\QrOrderingController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -31,8 +33,11 @@ Route::prefix('{current_team}')
         Route::get('menu', [MenuController::class, 'index'])->name('menu.index');
         Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.update-status');
+        Route::get('kitchen', [KitchenBoardController::class, 'index'])->name('kitchen.index');
+        Route::patch('kitchen/{order}/status', [KitchenBoardController::class, 'updateStatus'])->name('kitchen.update-status');
         Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
+        Route::get('promos', [PromoController::class, 'index'])->name('promos.index');
 
         Route::middleware(EnsureTeamMembership::class.':admin')->group(function () {
             Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
@@ -50,6 +55,11 @@ Route::prefix('{current_team}')
             Route::post('menu/items', [MenuController::class, 'storeItem'])->name('menu-items.store');
             Route::patch('menu/items/{menu_item}', [MenuController::class, 'updateItem'])->name('menu-items.update');
             Route::delete('menu/items/{menu_item}', [MenuController::class, 'destroyItem'])->name('menu-items.destroy');
+
+            Route::get('promos', [PromoController::class, 'index'])->name('promos.index');
+            Route::post('promos', [PromoController::class, 'store'])->name('promos.store');
+            Route::patch('promos/{promo}', [PromoController::class, 'update'])->name('promos.update');
+            Route::delete('promos/{promo}', [PromoController::class, 'destroy'])->name('promos.destroy');
         });
     });
 

@@ -238,3 +238,63 @@ test('order status page is isolated by table token', function () {
 
     $response->assertNotFound();
 });
+
+test('tracked inventory is deducted when qr order is submitted', function () {
+    [, , $table, , $item] = createQrMenuSetup();
+
+    $item->update([
+        'track_inventory' => true,
+        'stock_quantity' => 10,
+    ]);
+
+    $response = $this->post(route('qr-orders.store', [
+        'dining_table' => $table->qr_token,
+    ]), [
+        'items' => [
+            [
+                'menu_item_id' => $item->id,
+                'quantity' => 3,
+            ],
+        ],
+    ]);
+
+    $response->assertRedirect();
+
+    $this->assertDatabaseHas('menu_items', [
+        'id' => $item->id,
+        'stock_quantity' => 7,
+    ]);
+});
+
+test('qr order is rejected when tracked inventory is insufficient', function () {
+    [, , $table, , $item] = createQrMenuSetup();
+
+    $item->update([
+        'track_inventory' => true,
+        'stock_quantity' => 2,
+    ]);
+
+    $response = $this
+        ->from(route('qr-menu.show', ['dining_table' => $table->qr_token]))
+        ->post(route('qr-orders.store', [
+            'dining_table' => $table->qr_token,
+        ]), [
+            'items' => [
+                [
+                    'menu_item_id' => $item->id,
+                    'quantity' => 3,
+                ],
+            ],
+        ]);
+
+    $response
+        ->assertRedirect(route('qr-menu.show', ['dining_table' => $table->qr_token]))
+        ->assertSessionHasErrors('items');
+
+    $this->assertDatabaseHas('menu_items', [
+        'id' => $item->id,
+        'stock_quantity' => 2,
+    ]);
+
+    $this->assertDatabaseCount('orders', 0);
+});

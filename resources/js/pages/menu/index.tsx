@@ -436,7 +436,7 @@ export default function MenuIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="category_search">Search</Label>
+                            <Label htmlFor="category_search">Cari</Label>
                             <Input
                                 id="category_search"
                                 value={categorySearch}
@@ -974,7 +974,7 @@ export default function MenuIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="item_search">Search</Label>
+                            <Label htmlFor="item_search">Cari</Label>
                             <Input
                                 id="item_search"
                                 value={itemSearch}

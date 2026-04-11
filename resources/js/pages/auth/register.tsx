@@ -24,7 +24,7 @@ export default function Register() {
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="name" className="text-[#4a4a4a]">
-                                    Nama owner
+                                    Nama
                                 </Label>
                                 <Input
                                     id="name"
@@ -45,7 +45,7 @@ export default function Register() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-[#4a4a4a]">
-                                    Email bisnis
+                                    Alamat Email
                                 </Label>
                                 <Input
                                     id="email"
@@ -62,7 +62,7 @@ export default function Register() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password" className="text-[#4a4a4a]">
-                                    Password
+                                    Kata Sandi
                                 </Label>
                                 <PasswordInput
                                     id="password"
@@ -81,7 +81,7 @@ export default function Register() {
                                     htmlFor="password_confirmation"
                                     className="text-[#4a4a4a]"
                                 >
-                                    Konfirmasi password
+                                    Konfirmasi Kata Sandi
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"

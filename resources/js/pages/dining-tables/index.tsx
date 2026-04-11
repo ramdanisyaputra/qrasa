@@ -293,7 +293,7 @@ export default function DiningTablesIndex({
                         <hr></hr>
                         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                             <div className="grid w-full flex-1 gap-2">
-                                <Label htmlFor="table_search">Search</Label>
+                                <Label htmlFor="table_search">Cari</Label>
                                 <Input
                                     id="table_search"
                                     value={tableSearch}

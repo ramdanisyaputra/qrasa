@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
@@ -70,6 +71,29 @@ class Branch extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /**
+     * Get the branch memberships for this branch.
+     *
+     * @return HasMany<BranchMembership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class);
+    }
+
+    /**
+     * Get all members assigned to this branch.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'branch_members', 'branch_id', 'user_id')
+            ->using(BranchMembership::class)
+            ->withPivot(['role'])
+            ->withTimestamps();
     }
 
     /**

@@ -4,10 +4,10 @@ import {
     Building2,
     LayoutGrid,
     NotebookText,
-    Package,
     ScanLine,
     ShieldCheck,
     Table,
+    Users,
     UtensilsCrossed,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -28,9 +28,11 @@ import {
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
 import { index as diningTablesIndex } from '@/routes/dining-tables';
+import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { edit as teamsEdit } from '@/routes/teams';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -41,6 +43,9 @@ export function AppSidebar() {
         : '/';
     const branchesUrl = page.props.currentTeam
         ? branchesIndex(page.props.currentTeam.slug)
+        : dashboardUrl;
+    const teamSettingsUrl = page.props.currentTeam
+        ? teamsEdit(page.props.currentTeam.slug)
         : dashboardUrl;
     const diningTablesUrl = page.props.currentTeam
         ? diningTablesIndex(page.props.currentTeam.slug)
@@ -54,20 +59,28 @@ export function AppSidebar() {
     const paymentsUrl = page.props.currentTeam
         ? paymentsIndex(page.props.currentTeam.slug)
         : dashboardUrl;
+    const kitchenUrl = page.props.currentTeam
+        ? kitchenIndex(page.props.currentTeam.slug)
+        : dashboardUrl;
 
     const mainNavItems: NavItem[] = [
         {
-            title: 'Overview',
+            title: 'Ringkasan',
             href: dashboardUrl,
             icon: LayoutGrid,
         },
         {
-            title: 'Branches',
+            title: 'Pengaturan Tim',
+            href: teamSettingsUrl,
+            icon: Users,
+        },
+        {
+            title: 'Cabang',
             href: branchesUrl,
             icon: Building2,
         },
         {
-            title: 'Tables',
+            title: 'Meja',
             href: diningTablesUrl,
             icon: Table,
         },
@@ -77,30 +90,25 @@ export function AppSidebar() {
             icon: NotebookText,
         },
         {
-            title: 'QR Orders',
+            title: 'Pesanan QR',
             href: ordersUrl,
             icon: ScanLine,
         },
         {
-            title: 'Kitchen Board',
-            href: dashboardUrl,
+            title: 'Papan Dapur',
+            href: kitchenUrl,
             icon: UtensilsCrossed,
         },
         {
-            title: 'Payments',
+            title: 'Pembayaran',
             href: paymentsUrl,
             icon: BadgeDollarSign,
-        },
-        {
-            title: 'Inventory',
-            href: dashboardUrl,
-            icon: Package,
         },
     ];
 
     const footerNavItems: NavItem[] = [
         {
-            title: 'System Status',
+            title: 'Status Sistem',
             href: dashboardUrl,
             icon: ShieldCheck,
         },

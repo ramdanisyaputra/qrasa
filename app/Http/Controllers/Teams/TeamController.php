@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Teams;
 
 use App\Actions\Teams\CreateTeam;
+use App\Enums\BranchRole;
 use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\DeleteTeamRequest;
 use App\Http\Requests\Teams\SaveTeamRequest;
+use App\Models\BranchMembership;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -56,6 +58,14 @@ class TeamController extends Controller
                 'slug' => $team->slug,
                 'isPersonal' => $team->is_personal,
             ],
+            'branches' => $team->branches()
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn ($branch) => [
+                    'id' => $branch->id,
+                    'name' => $branch->name,
+                ])
+                ->values(),
             'members' => $team->members()->get()->map(fn ($member) => [
                 'id' => $member->id,
                 'name' => $member->name,
@@ -64,16 +74,23 @@ class TeamController extends Controller
                 'role' => $member->pivot->role->value,
                 'role_label' => $member->pivot->role?->label(),
             ]),
-            'invitations' => $team->invitations()
-                ->whereNull('accepted_at')
+            'branchMemberships' => BranchMembership::query()
+                ->where('team_id', $team->id)
+                ->with(['branch:id,name', 'user:id,name,email'])
+                ->latest('id')
                 ->get()
-                ->map(fn ($invitation) => [
-                    'code' => $invitation->code,
-                    'email' => $invitation->email,
-                    'role' => $invitation->role->value,
-                    'role_label' => $invitation->role->label(),
-                    'created_at' => $invitation->created_at->toISOString(),
-                ]),
+                ->map(fn (BranchMembership $membership) => [
+                    'id' => $membership->id,
+                    'branch_id' => $membership->branch_id,
+                    'branch_name' => $membership->branch?->name,
+                    'user_id' => $membership->user_id,
+                    'user_name' => $membership->user?->name,
+                    'user_email' => $membership->user?->email,
+                    'role' => $membership->role->value,
+                    'role_label' => $membership->role->label(),
+                ])
+                ->values(),
+            'branchRoles' => BranchRole::assignable(),
             'permissions' => $user->toTeamPermissions($team),
             'availableRoles' => TeamRole::assignable(),
         ]);

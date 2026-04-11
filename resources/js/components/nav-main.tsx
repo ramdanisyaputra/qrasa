@@ -17,7 +17,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
     return (
         <SidebarGroup className="px-2 py-0">
             <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-[0.12em] text-white/75 uppercase">
-                Operations
+                Operasional
             </SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (

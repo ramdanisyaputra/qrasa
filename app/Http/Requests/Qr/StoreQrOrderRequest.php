@@ -35,6 +35,7 @@ class StoreQrOrderRequest extends FormRequest
             'customer_name' => ['nullable', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.menu_item_id' => [
                 'required',

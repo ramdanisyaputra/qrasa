@@ -162,6 +162,7 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                         <UtensilsCrossed className="size-4" />
                         Ingin menambah pesanan baru di meja ini?
                     </p>
+                    <br />
                     <Link
                         href={showQrMenu(table.qr_token)}
                         className="inline-flex rounded-xl bg-[#b11226] px-4 py-2 text-sm font-semibold text-white hover:bg-[#920f1f]"

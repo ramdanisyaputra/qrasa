@@ -42,7 +42,7 @@ export default function Login({
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-[#4a4a4a]">
-                                    Email bisnis
+                                    Alamat Email
                                 </Label>
                                 <Input
                                     id="email"
@@ -61,7 +61,7 @@ export default function Login({
                             <div className="grid gap-2">
                                 <div className="flex items-center">
                                     <Label htmlFor="password" className="text-[#4a4a4a]">
-                                        Password
+                                        Kata Sandi
                                     </Label>
                                     {canResetPassword && (
                                         <TextLink

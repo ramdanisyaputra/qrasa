@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Branches\BranchMemberController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TaxServiceChargeController;
 use App\Http\Controllers\Teams\TeamController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\Teams\TeamMemberController;
@@ -33,10 +35,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('settings/teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
         Route::post('settings/teams/{team}/switch', [TeamController::class, 'switch'])->name('teams.switch');
 
+        Route::post('settings/teams/{team}/members', [TeamMemberController::class, 'store'])->name('teams.members.store');
         Route::patch('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'update'])->name('teams.members.update');
         Route::delete('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
+
+        Route::post('settings/teams/{team}/branches/{branch}/members', [BranchMemberController::class, 'store'])->name('branches.members.store');
+        Route::delete('settings/teams/{team}/branches/{branch}/members/{membership}', [BranchMemberController::class, 'destroy'])->name('branches.members.destroy');
 
         Route::post('settings/teams/{team}/invitations', [TeamInvitationController::class, 'store'])->name('teams.invitations.store');
         Route::delete('settings/teams/{team}/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->name('teams.invitations.destroy');
     });
+
+    Route::prefix('{current_team}')
+        ->middleware([EnsureTeamMembership::class.':admin'])
+        ->group(function () {
+            Route::get('settings/tax-service-charge', [TaxServiceChargeController::class, 'index'])->name('tax-service-charge.index');
+            Route::patch('settings/tax-service-charge', [TaxServiceChargeController::class, 'update'])->name('tax-service-charge.update');
+        });
 });

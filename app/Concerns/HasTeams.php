@@ -2,8 +2,11 @@
 
 namespace App\Concerns;
 
+use App\Enums\BranchRole;
 use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
+use App\Models\Branch;
+use App\Models\BranchMembership;
 use App\Models\Membership;
 use App\Models\Team;
 use App\Support\TeamPermissions;
@@ -54,6 +57,16 @@ trait HasTeams
     public function teamMemberships(): HasMany
     {
         return $this->hasMany(Membership::class, 'user_id');
+    }
+
+    /**
+     * Get all of the branch memberships for the user.
+     *
+     * @return HasMany<BranchMembership, $this>
+     */
+    public function branchMemberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class, 'user_id');
     }
 
     /**
@@ -192,5 +205,51 @@ trait HasTeams
     public function hasTeamPermission(Team $team, TeamPermission $permission): bool
     {
         return $this->teamRole($team)?->hasPermission($permission) ?? false;
+    }
+
+    /**
+     * Determine whether the user belongs to the given branch.
+     */
+    public function belongsToBranch(Branch $branch): bool
+    {
+        return $this->branchMemberships()
+            ->where('branch_id', $branch->id)
+            ->exists();
+    }
+
+    /**
+     * Get all roles the user has on a branch.
+     *
+     * @return Collection<int, BranchRole>
+     */
+    public function branchRoles(Branch $branch): Collection
+    {
+        return $this->branchMemberships()
+            ->where('branch_id', $branch->id)
+            ->get()
+            ->pluck('role')
+            ->filter()
+            ->values();
+    }
+
+    /**
+     * Determine whether the user has a specific branch role.
+     */
+    public function hasBranchRole(Branch $branch, BranchRole $role): bool
+    {
+        return $this->branchMemberships()
+            ->where('branch_id', $branch->id)
+            ->where('role', $role)
+            ->exists();
+    }
+
+    /**
+     * Get the most privileged branch role.
+     */
+    public function branchRole(Branch $branch): ?BranchRole
+    {
+        return $this->branchRoles($branch)
+            ->sortByDesc(fn (BranchRole $role) => $role->level())
+            ->first();
     }
 }

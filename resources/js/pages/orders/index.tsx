@@ -223,7 +223,7 @@ export default function OrdersIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="text-base font-semibold text-[#1d1d1d]">
-                            Filter Queue
+                            Filter Antrian
                         </h2>
 
                         <Form
@@ -266,7 +266,7 @@ export default function OrdersIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="order_search">Search</Label>
+                            <Label htmlFor="order_search">Cari</Label>
                             <input
                                 id="order_search"
                                 value={orderSearch}

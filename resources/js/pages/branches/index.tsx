@@ -249,7 +249,7 @@ export default function BranchesIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="branch_search">Search</Label>
+                            <Label htmlFor="branch_search">Cari</Label>
                             <Input
                                 id="branch_search"
                                 value={branchSearch}
