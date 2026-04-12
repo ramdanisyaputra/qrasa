@@ -1,5 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { ArrowUpDown, Building2, ChevronDown, MapPin, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Building2, ChevronDown, MapPin, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Link } from '@inertiajs/react';
 import { destroy, index as branchesIndex, store, update } from '@/routes/branches';
 import type { Branch } from '@/types';
 
@@ -334,6 +335,12 @@ export default function BranchesIndex({
                                                             <Pencil className="size-4" />
                                                             Edit
                                                         </DropdownMenuItem>
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/branches/${branch.slug}/users`}>
+                                                                <Users className="size-4" />
+                                                                Kelola Anggota
+                                                            </Link>
+                                                        </DropdownMenuItem>
                                                         <Form
                                                             {...destroy.form([branch.id])}
                                                             onSubmit={(event) => {
@@ -461,6 +468,12 @@ export default function BranchesIndex({
                                                             <DropdownMenuItem onClick={() => setEditingBranch(branch)}>
                                                                 <Pencil className="size-4" />
                                                                 Edit
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem asChild>
+                                                                <Link href={`/branches/${branch.slug}/users`}>
+                                                                    <Users className="size-4" />
+                                                                    Kelola Anggota
+                                                                </Link>
                                                             </DropdownMenuItem>
                                                             <Form
                                                                 {...destroy.form([branch.id])}

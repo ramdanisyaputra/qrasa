@@ -9,6 +9,7 @@ use App\Http\Controllers\OwnerAssistantController;
 use App\Http\Controllers\Payments\PaymentController;
 use App\Http\Controllers\Promos\PromoController;
 use App\Http\Controllers\Qr\QrOrderingController;
+use App\Http\Controllers\Users\BranchUserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -30,6 +31,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
     Route::patch('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
     Route::delete('branches/{branch}', [BranchController::class, 'destroy'])->name('branches.destroy');
+
+    // Branch user management
+    Route::get('branches/{branch}/users', [BranchUserController::class, 'index'])->name('branch-users.index');
+    Route::post('branches/{branch}/users', [BranchUserController::class, 'store'])->name('branch-users.store');
+    Route::patch('branches/{branch}/users/{user}', [BranchUserController::class, 'updatePermissions'])->name('branch-users.update');
+    Route::delete('branches/{branch}/users/{user}', [BranchUserController::class, 'destroy'])->name('branch-users.destroy');
 
     // Branch operations (filtering by branch through UI)
     Route::get('dining-tables', [DiningTableController::class, 'index'])->name('dining-tables.index');

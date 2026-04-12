@@ -45,6 +45,7 @@ class BranchController extends Controller
                 'total' => $branches->count(),
                 'active' => $branches->where('is_active', true)->count(),
             ],
+            'canManageBranches' => true, // Authenticated users can manage their own branches
         ]);
     }
 
