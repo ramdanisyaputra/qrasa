@@ -4,17 +4,17 @@ import { dashboard, login, register } from '@/routes';
 
 const bentoFeatures = [
     {
-        icon: 'QR',
+        icon: '🔍',
         title: 'Scan & Pesan',
         description: 'Pelanggan duduk, scan QR, lalu langsung pesan dari HP.',
     },
     {
-        icon: 'KT',
+        icon: '⚡',
         title: 'Sistem Otomatis',
         description: 'Order masuk ke kasir dan dapur secara realtime.',
     },
     {
-        icon: 'RP',
+        icon: '📊',
         title: 'Manajemen Mudah',
         description: 'Pantau penjualan, performa meja, dan status order.',
     },
@@ -32,6 +32,111 @@ const stickyFeatures = [
     {
         title: 'Pembayaran Terpusat',
         description: 'Terima QRIS, cash, dan kartu dari satu sistem kasir.',
+    },
+];
+
+const extraFeatures = [
+    {
+        icon: '📊',
+        title: 'Laporan & Analitik',
+        description: 'Bukan sekadar kasir. Pantau produk terlaris, jam sibuk, dan laporan laba-rugi langsung dari dashboard.',
+    },
+    {
+        icon: '📦',
+        title: 'Manajemen Stok Bahan',
+        description: 'Otomatis potong stok bahan baku setiap ada pesanan masuk. Tidak ada lagi kehabisan bahan mendadak.',
+    },
+    {
+        icon: '📱',
+        title: 'Kompatibel Berbagai Perangkat',
+        description: 'Gunakan tablet Android, iPad, atau HP yang sudah Anda miliki. Hubungkan ke printer thermal bluetooth dalam hitungan detik.',
+    },
+    {
+        icon: '🤖',
+        title: 'AI Assistant untuk Owner',
+        description: 'Chat dengan AI untuk mendapat insight penjualan, menu terlaris, rekomendasi stok, dan optimasi operasional otomatis.',
+    },
+];
+
+const pricingTiers = [
+    {
+        name: 'Starter',
+        price: 'Gratis',
+        period: '/ selamanya',
+        highlighted: false,
+        features: [
+            'Cocok untuk warung tenda',
+            '1 Akun Kasir',
+            'Max 50 Menu',
+            'Laporan Harian',
+        ],
+    },
+    {
+        name: 'Pro',
+        price: 'Rp 149.000',
+        period: '/ bulan',
+        highlighted: true,
+        badge: 'Paling Laris',
+        features: [
+            'Cocok untuk restoran / kafe',
+            'Kasir tak terbatas',
+            'QR Menu meja tak terbatas',
+            'Manajemen Stok',
+            'Laporan Bulanan',
+        ],
+    },
+    {
+        name: 'Enterprise',
+        price: 'Custom',
+        period: '/ sesuai kebutuhan',
+        highlighted: false,
+        features: [
+            'Cocok untuk multi-cabang',
+            'Fitur custom development',
+            'Support dedikasi',
+            'API & integrasi',
+            'Training staff',
+        ],
+    },
+];
+
+const testimonials = [
+    {
+        quote: 'Semenjak pakai sistem ini, saya tidak perlu lagi nambah pelayan saat weekend. Pelanggan senang karena tidak perlu antri teriak-teriak panggil pelayan.',
+        author: 'Budi',
+        role: 'Owner Ayam Makmur',
+        avatar: '👨‍💼',
+    },
+    {
+        quote: 'Proses order jadi lebih cepat dan akurat. Pelanggan bisa lihat status pesanan real-time mereka masing-masing.',
+        author: 'Siti',
+        role: 'Owner Warung Kopi Sudut',
+        avatar: '👩‍💼',
+    },
+    {
+        quote: 'Laporan penjualan otomatis membantu saya membuat keputusan bisnis lebih cepat. Tidak perlu lagi manual hitung setiap hari.',
+        author: 'Bambang',
+        role: 'Manajer Cafe Bintang',
+        avatar: '👨‍💼',
+    },
+];
+
+const faqs = [
+    {
+        question: 'Apakah pelanggan harus download aplikasi untuk pesan?',
+        answer: 'Tidak. Pelanggan cukup scan QR dari kamera HP, menu langsung terbuka di browser. Tidak perlu install apapun.',
+    },
+    {
+        question: 'Perangkat kasir apa yang harus saya beli?',
+        answer: 'Sistem kami berbasis web/cloud. Anda bisa pakai tablet Android, iPad, atau laptop apapun. Asal ada browser dan koneksi internet.',
+    },
+    {
+        question: 'Bagaimana cara cetak struk ke dapur?',
+        answer: 'Sistem kami mendukung koneksi ke printer thermal Bluetooth atau LAN standar. Setup super mudah, hanya perlu koneksi ke printer.',
+    },
+    {
+        question: 'Apakah ada biaya setup atau instalasi?',
+        answer: 'Tidak ada biaya setup. Semua gratis, langsung pakai. Yang bayar hanya paket bulanan jika memilih tier Pro atau lebih.',
     },
 ];
 
@@ -214,23 +319,28 @@ export default function Welcome({
                     </section>
 
                     <section className="space-y-6" data-reveal>
-                        <h2 className="font-[Plus_Jakarta_Sans] text-4xl font-bold tracking-tight lg:text-[40px]">
-                            Cara Kerja Super Sederhana
-                        </h2>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
+                                Cara Kerja Super Sederhana
+                            </h2>
+                            <p className="text-base text-[#6b7280]">
+                                Tiga langkah mudah untuk mulai melayani pelanggan lebih efisien
+                            </p>
+                        </div>
                         <div className="grid gap-4 md:grid-cols-3">
                             {bentoFeatures.map((feature) => (
                                 <article
                                     key={feature.title}
-                                    className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.05)] transition hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(0,0,0,0.08)]"
+                                    className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition duration-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)]"
                                     data-reveal
                                 >
-                                    <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#b11226]/10 text-sm font-bold text-[#b11226]">
+                                    <div className="mb-4 text-3xl">
                                         {feature.icon}
                                     </div>
-                                    <h3 className="font-[Plus_Jakarta_Sans] text-xl font-semibold">
+                                    <h3 className="font-[Plus_Jakarta_Sans] text-lg font-semibold text-[#111827]">
                                         {feature.title}
                                     </h3>
-                                    <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
+                                    <p className="mt-3 text-sm leading-relaxed text-[#6b7280]">
                                         {feature.description}
                                     </p>
                                 </article>
@@ -238,38 +348,193 @@ export default function Welcome({
                         </div>
                     </section>
 
-                    <section id="fitur" className="grid gap-10 lg:grid-cols-[1fr,1fr]">
-                        <div className="space-y-6" data-reveal>
-                            <h2 className="font-[Plus_Jakarta_Sans] text-4xl font-bold tracking-tight lg:text-[40px]">
+                    <section id="fitur" className="space-y-6" data-reveal>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
                                 Fitur Utama untuk Operasional Harian
                             </h2>
-                            <div className="space-y-4">
-                                {stickyFeatures.map((feature) => (
-                                    <article
-                                        key={feature.title}
-                                        className="rounded-2xl border border-[#e5e7eb] bg-white p-5"
-                                        data-reveal
-                                    >
-                                        <h3 className="font-[Plus_Jakarta_Sans] text-2xl font-semibold">
-                                            {feature.title}
-                                        </h3>
-                                        <p className="mt-2 text-sm text-[#6b7280]">
-                                            {feature.description}
-                                        </p>
-                                    </article>
-                                ))}
-                            </div>
+                            <p className="text-base text-[#6b7280]">
+                                Solusi lengkap untuk mengelola menu, meja, dan pembayaran dalam satu platform
+                            </p>
                         </div>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            {stickyFeatures.map((feature) => (
+                                <article
+                                    key={feature.title}
+                                    className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition duration-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)]"
+                                    data-reveal
+                                >
+                                    <h3 className="font-[Plus_Jakarta_Sans] text-lg font-semibold text-[#111827]">
+                                        {feature.title}
+                                    </h3>
+                                    <p className="mt-3 text-sm leading-relaxed text-[#6b7280]">
+                                        {feature.description}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
 
-                        <div className="lg:sticky lg:top-24 lg:h-fit" data-reveal>
-                            <div className="framer-float rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-[0_12px_30px_rgba(0,0,0,0.06)] [animation-delay:0.8s]">
-                                <p className="text-sm font-semibold text-[#6b7280]">
-                                    Preview UI Kasir / Meja / Pembayaran
-                                </p>
-                                <div className="mt-4 rounded-xl border border-[#edf2f7] bg-[#F8FAFC] p-8 text-center text-sm text-[#6b7280]">
-                                    Area sticky visual untuk transisi mockup per fitur.
-                                </div>
-                            </div>
+                    <section className="space-y-6" data-reveal>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
+                                Fitur Ekstra untuk Operasional Sempurna
+                            </h2>
+                            <p className="text-base text-[#6b7280]">
+                                Fitur tambahan untuk mengoptimalkan stok, laporan, dan keputusan bisnis
+                            </p>
+                        </div>
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                            {extraFeatures.map((feature) => (
+                                <article
+                                    key={feature.title}
+                                    className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition duration-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)]"
+                                    data-reveal
+                                >
+                                    <div className="mb-4 text-3xl">
+                                        {feature.icon}
+                                    </div>
+                                    <h3 className="font-[Plus_Jakarta_Sans] text-sm font-semibold text-[#111827]">
+                                        {feature.title}
+                                    </h3>
+                                    <p className="mt-3 text-xs leading-relaxed text-[#6b7280]">
+                                        {feature.description}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="space-y-6" data-reveal>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
+                                Paket Harga Fleksibel
+                            </h2>
+                            <p className="text-base text-[#6b7280]">
+                                Pilih paket yang sesuai dengan kebutuhan bisnis Anda
+                            </p>
+                        </div>
+                        <div className="grid gap-6 md:grid-cols-3">
+                            {pricingTiers.map((tier) => (
+                                <article
+                                    key={tier.name}
+                                    className={`relative rounded-2xl border p-8 transition duration-300 ${
+                                        tier.highlighted
+                                            ? 'border-[#b11226] bg-white shadow-[0_12px_32px_rgba(177,18,38,0.16)] md:-translate-y-4 hover:shadow-[0_16px_40px_rgba(177,18,38,0.2)]'
+                                            : 'border-[#e5e7eb] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)]'
+                                    }`}
+                                    data-reveal
+                                >
+                                    {tier.highlighted && tier.badge && (
+                                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                            <span className="inline-block rounded-full bg-[#b11226] px-4 py-1 text-xs font-semibold text-white shadow-md">
+                                                ⭐ {tier.badge}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <div className="mb-6">
+                                        <h3 className="font-[Plus_Jakarta_Sans] text-xl font-bold text-[#111827]">
+                                            {tier.name}
+                                        </h3>
+                                        <div className="mt-4 flex items-baseline gap-1">
+                                            <span className={`text-3xl font-extrabold ${tier.highlighted ? 'text-[#b11226]' : 'text-[#111827]'}`}>
+                                                {tier.price}
+                                            </span>
+                                            <span className="text-sm text-[#6b7280]">
+                                                {tier.period}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <ul className="mb-8 space-y-2.5">
+                                        {tier.features.map((feature) => (
+                                            <li
+                                                key={feature}
+                                                className="flex items-start gap-3 text-sm text-[#6b7280]"
+                                            >
+                                                <span className={`mt-0.5 ${tier.highlighted ? 'text-[#b11226]' : 'text-[#16a34a]'}`}>✓</span>
+                                                <span>{feature}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <button
+                                        className={`w-full rounded-xl px-4 py-3 text-sm font-semibold transition duration-300 ${
+                                            tier.highlighted
+                                                ? 'bg-[#b11226] text-white hover:bg-[#920f1f] shadow-[0_4px_12px_rgba(177,18,38,0.3)]'
+                                                : 'border border-[#e5e7eb] text-[#111827] hover:border-[#b11226] hover:text-[#b11226]'
+                                        }`}
+                                    >
+                                        Coba Sekarang
+                                    </button>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="space-y-8" data-reveal>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
+                                Kisah Sukses Pemilik Bisnis
+                            </h2>
+                            <p className="text-lg text-[#6b7280]">
+                                Dengarkan cerita mereka yang telah merasakan manfaatnya
+                            </p>
+                        </div>
+                        <div className="grid gap-6 md:grid-cols-3">
+                            {testimonials.map((testimonial) => (
+                                <article
+                                    key={testimonial.author}
+                                    className="rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition duration-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.12)]"
+                                    data-reveal
+                                >
+                                    <div className="mb-4 flex items-start gap-3">
+                                        <span className="text-3xl">{testimonial.avatar}</span>
+                                        <div>
+                                            <p className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
+                                                {testimonial.author}
+                                            </p>
+                                            <p className="text-xs text-[#6b7280]">
+                                                {testimonial.role}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <blockquote className="text-sm leading-relaxed text-[#6b7280]">
+                                        "{testimonial.quote}"
+                                    </blockquote>
+                                    <div className="mt-4 flex gap-1">
+                                        {Array.from({ length: 5 }).map((_, i) => (
+                                            <span key={i} className="text-sm text-yellow-400">★</span>
+                                        ))}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="space-y-6" data-reveal>
+                        <div className="space-y-2 text-center">
+                            <h2 className="font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight lg:text-3xl">
+                                Pertanyaan yang Sering Diajukan
+                            </h2>
+                            <p className="text-lg text-[#6b7280]">
+                                Jawaban untuk pertanyaan umum dari calon pengguna
+                            </p>
+                        </div>
+                        <div className="space-y-3">
+                            {faqs.map((faq, idx) => (
+                                <details
+                                    key={idx}
+                                    className="group rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition duration-300 hover:shadow-[0_8px_16px_rgba(0,0,0,0.1)]"
+                                    data-reveal
+                                >
+                                    <summary className="flex cursor-pointer items-center justify-between px-6 py-4 font-[Plus_Jakarta_Sans] font-semibold text-[#111827] transition hover:text-[#b11226]">
+                                        <span>{faq.question}</span>
+                                        <span className="transition duration-300 group-open:rotate-180">▼</span>
+                                    </summary>
+                                    <div className="border-t border-[#e5e7eb] px-6 py-4 text-sm leading-relaxed text-[#6b7280]">
+                                        {faq.answer}
+                                    </div>
+                                </details>
+                            ))}
                         </div>
                     </section>
 
@@ -280,7 +545,7 @@ export default function Welcome({
                         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#f9a7b3]">
                             Siap Modernisasi Restoran Anda?
                         </p>
-                        <h2 className="mt-3 max-w-3xl font-[Plus_Jakarta_Sans] text-4xl leading-tight font-bold lg:text-5xl">
+                        <h2 className="mt-3 max-w-3xl font-[Plus_Jakarta_Sans] text-3xl leading-tight font-bold lg:text-4xl">
                             Mulai dari QR menu, lanjutkan ke kasir otomatis
                         </h2>
                         <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300">
@@ -305,6 +570,142 @@ export default function Welcome({
                         </div>
                     </section>
                 </main>
+
+                <footer className="border-t border-[#e5e7eb] bg-white">
+                    <div className="mx-auto w-full max-w-7xl px-6 py-12 lg:px-10">
+                        <div className="grid gap-8 md:grid-cols-4 lg:gap-12">
+                            {/* Company Info */}
+                            <div className="space-y-4">
+                                <div className="flex items-center gap-2">
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b11226] text-base font-bold text-white">
+                                        Q
+                                    </div>
+                                    <div>
+                                        <p className="font-[Plus_Jakarta_Sans] text-sm font-bold tracking-tight text-[#111827]">
+                                            QRasa POS
+                                        </p>
+                                        <p className="text-xs text-[#6b7280]">
+                                            Sistem kasir restoran modern
+                                        </p>
+                                    </div>
+                                </div>
+                                <p className="text-sm leading-relaxed text-[#6b7280]">
+                                    Solusi POS dan QR ordering yang dirancang khusus untuk restoran Indonesia.
+                                </p>
+                            </div>
+
+                            {/* Product */}
+                            <div className="space-y-4">
+                                <h4 className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
+                                    Produk
+                                </h4>
+                                <ul className="space-y-2.5 text-sm">
+                                    <li>
+                                        <a href="#fitur" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Fitur
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Harga
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Dokumentasi
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Blog
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            {/* Company */}
+                            <div className="space-y-4">
+                                <h4 className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
+                                    Perusahaan
+                                </h4>
+                                <ul className="space-y-2.5 text-sm">
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Tentang Kami
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Karir
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Berita
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="mailto:info@qrasa.app" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Hubungi Kami
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            {/* Legal */}
+                            <div className="space-y-4">
+                                <h4 className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
+                                    Legal
+                                </h4>
+                                <ul className="space-y-2.5 text-sm">
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Kebijakan Privasi
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Syarat & Ketentuan
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Kebijakan Cookie
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]">
+                                            Status Sistem
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        {/* Footer Bottom */}
+                        <div className="mt-12 border-t border-[#e5e7eb] pt-8">
+                            <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
+                                <p className="text-sm text-[#6b7280]">
+                                    © 2024 QRasa POS. Semua hak dilindungi. Dibuat dengan ❤️ untuk restoran Indonesia.
+                                </p>
+                                <div className="flex gap-4">
+                                    <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]" title="Facebook">
+                                        <span className="text-lg">f</span>
+                                    </a>
+                                    <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]" title="Twitter">
+                                        <span className="text-lg">𝕏</span>
+                                    </a>
+                                    <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]" title="Instagram">
+                                        <span className="text-lg">📷</span>
+                                    </a>
+                                    <a href="mailto:info@qrasa.app" className="text-[#6b7280] transition hover:text-[#b11226]" title="Email">
+                                        <span className="text-lg">✉️</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
             </div>
         </>
     );

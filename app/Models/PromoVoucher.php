@@ -11,7 +11,7 @@ class PromoVoucher extends Model
     use HasFactory;
 
     protected $fillable = [
-        'team_id',
+        'user_id',
         'code',
         'name',
         'description',
@@ -36,9 +36,9 @@ class PromoVoucher extends Model
         'is_active' => 'boolean',
     ];
 
-    public function team(): BelongsTo
+    public function owner(): BelongsTo
     {
-        return $this->belongsTo(Team::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**

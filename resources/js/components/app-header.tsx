@@ -10,7 +10,6 @@ import {
 import AppLogo from '@/components/app-logo';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
-import { TeamSwitcher } from '@/components/team-switcher';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,14 +54,12 @@ const activeItemStyles =
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
-    const { auth, currentTeam } = page.props;
+    const { auth } = page.props;
     const getInitials = useInitials();
     const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
-    const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
-    const ordersUrl = currentTeam ? ordersIndex(currentTeam.slug) : dashboardUrl;
-    const paymentsUrl = currentTeam
-        ? paymentsIndex(currentTeam.slug)
-        : dashboardUrl;
+    const dashboardUrl = dashboard();
+    const ordersUrl = ordersIndex();
+    const paymentsUrl = paymentsIndex();
 
     const rightNavItems: NavItem[] = [
         {
@@ -253,8 +250,6 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 <UserMenuContent user={auth.user} />
                             </DropdownMenuContent>
                         </DropdownMenu>
-
-                        <TeamSwitcher inHeader />
                     </div>
                 </div>
             </div>

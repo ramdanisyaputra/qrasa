@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Orders;
 
 use App\Enums\OrderStatus;
-use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,10 +14,7 @@ class UpdateOrderStatusRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-        $team = $this->route('current_team');
-
-        return $user !== null && $team instanceof Team && $user->belongsToTeam($team);
+        return $this->user() !== null;
     }
 
     /**

@@ -11,18 +11,19 @@ return new class extends Migration
         Schema::create('branch_members', function (Blueprint $table) {
             $table->id();
             $table->foreignId('branch_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('role');
             $table->timestamps();
 
-            $table->unique(['branch_id', 'user_id', 'role']);
-            $table->index(['team_id', 'branch_id']);
+            $table->unique(['branch_id', 'user_id']);
+            $table->index(['branch_id']);
         });
     }
 
     public function down(): void
     {
+        // Disable foreign key constraints for SQLite rollback
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('branch_members');
+        Schema::enableForeignKeyConstraints();
     }
 };

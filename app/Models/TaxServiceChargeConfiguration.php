@@ -12,7 +12,6 @@ class TaxServiceChargeConfiguration extends Model
 
     protected $fillable = [
         'branch_id',
-        'team_id',
         'tax_type',
         'tax_rate',
         'service_charge_type',
@@ -31,11 +30,6 @@ class TaxServiceChargeConfiguration extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
-    }
-
-    public function team(): BelongsTo
-    {
-        return $this->belongsTo(Team::class);
     }
 
     /**

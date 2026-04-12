@@ -1,5 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { ChevronDown, CreditCard, ReceiptText, Wallet } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, CreditCard, ReceiptText, Wallet } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -21,6 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as paymentsIndex, store as paymentsStore } from '@/routes/payments';
+import { index as ordersIndex } from '@/routes/orders';
 
 type BranchOption = {
     id: number;
@@ -120,14 +121,18 @@ export default function PaymentsIndex({
 }: Props) {
     const mobileRowPreviewLimit = 4;
     const page = usePage().props as {
-        currentTeam?: { slug: string; name?: string } | null;
+        
         auth?: { user?: { name?: string } | null } | null;
     };
-    const currentTeam = page.currentTeam;
+    
     const cashierName = page.auth?.user?.name ?? 'Cashier';
     const [awaitingSearch, setAwaitingSearch] = useState('');
     const [awaitingOrder, setAwaitingOrder] = useState<'due_desc' | 'due_asc' | 'latest'>('due_desc');
     const [historySearch, setHistorySearch] = useState('');
+    const [historySortKey, setHistorySortKey] = useState<'order_number' | 'amount' | 'paid_at' | 'status'>('paid_at');
+    const [historySortDirection, setHistorySortDirection] = useState<'asc' | 'desc'>('desc');
+    const [historyRowsPerPage, setHistoryRowsPerPage] = useState<10 | 25 | 50>(10);
+    const [historyPage, setHistoryPage] = useState(1);
     const [showAllAwaitingMobileRows, setShowAllAwaitingMobileRows] = useState(false);
     const [showAllHistoryMobileRows, setShowAllHistoryMobileRows] = useState(false);
     const [payingOrder, setPayingOrder] = useState<AwaitingOrder | null>(null);
@@ -135,6 +140,7 @@ export default function PaymentsIndex({
 
         const openReceiptPopup = (receiptDraft: ReceiptDraft): void => {
                 const receiptWindow = window.open('', '_blank', 'noopener,noreferrer,width=420,height=860');
+
                 if (!receiptWindow) {
                         return;
                 }
@@ -203,6 +209,27 @@ export default function PaymentsIndex({
                 receiptWindow.document.close();
         };
 
+    const toggleHistorySort = (nextKey: 'order_number' | 'amount' | 'paid_at' | 'status') => {
+        if (historySortKey === nextKey) {
+            setHistorySortDirection((previousDirection) => (previousDirection === 'asc' ? 'desc' : 'asc'));
+            setHistoryPage(1);
+            setShowAllHistoryMobileRows(false);
+
+            return;
+        }
+
+        setHistorySortKey(nextKey);
+        setHistorySortDirection(nextKey === 'paid_at' ? 'desc' : 'asc');
+        setHistoryPage(1);
+        setShowAllHistoryMobileRows(false);
+    };
+
+    const getPaymentHistoryTimestamp = (payment: PaymentHistoryItem): number => {
+        const rawTimestamp = payment.paid_at ?? payment.created_at;
+
+        return rawTimestamp ? new Date(rawTimestamp).getTime() : 0;
+    };
+
     const visibleAwaiting = useMemo(() => {
         const keyword = awaitingSearch.trim().toLowerCase();
         const filtered = keyword === ''
@@ -230,7 +257,7 @@ export default function PaymentsIndex({
         });
     }, [awaitingOrder, awaitingSearch, ordersAwaitingPayment]);
 
-    const visibleHistory = useMemo(() => {
+    const filteredHistory = useMemo(() => {
         const keyword = historySearch.trim().toLowerCase();
 
         if (keyword === '') {
@@ -251,9 +278,42 @@ export default function PaymentsIndex({
         });
     }, [historySearch, paymentHistory]);
 
-    if (!currentTeam) {
-        return null;
-    }
+    const sortedHistory = useMemo(() => {
+        return [...filteredHistory].sort((left, right) => {
+            if (historySortKey === 'amount') {
+                return historySortDirection === 'asc'
+                    ? left.amount - right.amount
+                    : right.amount - left.amount;
+            }
+
+            if (historySortKey === 'paid_at') {
+                const leftTime = getPaymentHistoryTimestamp(left);
+                const rightTime = getPaymentHistoryTimestamp(right);
+
+                return historySortDirection === 'asc' ? leftTime - rightTime : rightTime - leftTime;
+            }
+
+            const leftValue = historySortKey === 'order_number'
+                ? (left.order_number ?? `#${left.order_id}`)
+                : left.status;
+            const rightValue = historySortKey === 'order_number'
+                ? (right.order_number ?? `#${right.order_id}`)
+                : right.status;
+            const comparison = leftValue.localeCompare(rightValue, 'id-ID');
+
+            return historySortDirection === 'asc' ? comparison : comparison * -1;
+        });
+    }, [filteredHistory, historySortDirection, historySortKey]);
+
+    const totalHistoryPages = Math.max(1, Math.ceil(sortedHistory.length / historyRowsPerPage));
+    const currentHistoryPage = Math.min(historyPage, totalHistoryPages);
+
+    const paginatedHistory = useMemo(() => {
+        const start = (currentHistoryPage - 1) * historyRowsPerPage;
+
+        return sortedHistory.slice(start, start + historyRowsPerPage);
+    }, [currentHistoryPage, historyRowsPerPage, sortedHistory]);
+
 
     return (
         <>
@@ -308,7 +368,7 @@ export default function PaymentsIndex({
                         <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Pembayaran</h2>
 
                         <Form
-                            {...paymentsIndex.form(currentTeam.slug)}
+                            {...paymentsIndex.form()}
                             className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"
                         >
                             <select
@@ -513,18 +573,46 @@ export default function PaymentsIndex({
                         </h2>
                     </div>
 
-                    <div className="mb-3 grid gap-2">
-                        <Label htmlFor="history_search">Cari</Label>
-                        <Input
-                            id="history_search"
-                            value={historySearch}
-                            onChange={(event) => setHistorySearch(event.target.value)}
-                            placeholder="Cari order, cabang, method..."
-                            className="w-full"
-                        />
+                    <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+                        <div className="grid w-full flex-1 gap-2">
+                            <Label htmlFor="history_search">Cari</Label>
+                            <Input
+                                id="history_search"
+                                value={historySearch}
+                                onChange={(event) => {
+                                    setHistorySearch(event.target.value);
+                                    setHistoryPage(1);
+                                    setShowAllHistoryMobileRows(false);
+                                }}
+                                placeholder="Cari order, cabang, method..."
+                                className="w-full"
+                            />
+                        </div>
+
+                        <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
+                            <Label htmlFor="history_rows">Tampil</Label>
+                            <select
+                                id="history_rows"
+                                value={historyRowsPerPage}
+                                onChange={(event) => {
+                                    setHistoryRowsPerPage(Number(event.target.value) as 10 | 25 | 50);
+                                    setHistoryPage(1);
+                                    setShowAllHistoryMobileRows(false);
+                                }}
+                                className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
+                            >
+                                <option value={10}>10</option>
+                                <option value={25}>25</option>
+                                <option value={50}>50</option>
+                            </select>
+                        </div>
                     </div>
 
-                    {visibleHistory.length === 0 ? (
+                    <p className="mb-3 text-xs text-neutral-500">
+                        Menampilkan {paginatedHistory.length} dari {sortedHistory.length} data.
+                    </p>
+
+                    {sortedHistory.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
                             Belum ada histori pembayaran untuk filter ini.
                         </p>
@@ -532,8 +620,8 @@ export default function PaymentsIndex({
                         <>
                             <div className="space-y-3 md:hidden">
                                 {(showAllHistoryMobileRows
-                                    ? visibleHistory
-                                    : visibleHistory.slice(0, mobileRowPreviewLimit)
+                                    ? paginatedHistory
+                                    : paginatedHistory.slice(0, mobileRowPreviewLimit)
                                 ).map((payment) => (
                                     <article key={`mobile-history-${payment.id}`} className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
                                         <div className="flex items-start justify-between gap-3">
@@ -573,64 +661,98 @@ export default function PaymentsIndex({
                                 ))}
                             </div>
 
-                            <div className="hidden overflow-x-auto md:block">
-                                <table className="w-full min-w-[680px] text-left text-sm">
-                            <thead>
-                                <tr className="border-b border-[#efd3d8] text-xs uppercase tracking-[0.08em] text-neutral-500">
-                                    <th className="px-2 py-2">Order</th>
-                                    <th className="px-2 py-2">Branch</th>
-                                    <th className="px-2 py-2">Method</th>
-                                    <th className="px-2 py-2">Status</th>
-                                    <th className="px-2 py-2">Amount</th>
-                                    <th className="px-2 py-2">Time</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {visibleHistory.map((payment) => (
-                                    <tr
-                                        key={payment.id}
-                                        className="border-b border-[#f2dee2] last:border-b-0"
-                                    >
-                                        <td className="px-2 py-2 font-medium text-[#1d1d1d]">
-                                            {payment.order_number ?? `#${payment.order_id}`}
-                                        </td>
-                                        <td className="px-2 py-2 text-neutral-600">
-                                            {payment.branch_name ?? '-'}
-                                        </td>
-                                        <td className="px-2 py-2 text-neutral-600">
-                                            {payment.method}
-                                        </td>
-                                        <td className="px-2 py-2">
-                                            <Badge
-                                                className={
-                                                    paymentStatusClasses[payment.status] ??
-                                                    'bg-neutral-500 text-white'
-                                                }
+                            <div className="hidden overflow-x-auto rounded-xl border border-[#efd3d8] md:block">
+                                <table className="w-full min-w-[860px] text-left text-sm">
+                                    <thead className="bg-[#fff6f8]">
+                                        <tr className="border-b border-[#efd3d8] text-xs uppercase tracking-[0.08em] text-neutral-500">
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    className="inline-flex items-center gap-1 hover:text-[#8f1e31]"
+                                                    onClick={() => toggleHistorySort('order_number')}
+                                                >
+                                                    Order
+                                                    <ArrowUpDown className="size-3.5" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">Cabang</th>
+                                            <th className="px-3 py-2">Method</th>
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    className="inline-flex items-center gap-1 hover:text-[#8f1e31]"
+                                                    onClick={() => toggleHistorySort('status')}
+                                                >
+                                                    Status
+                                                    <ArrowUpDown className="size-3.5" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    className="inline-flex items-center gap-1 hover:text-[#8f1e31]"
+                                                    onClick={() => toggleHistorySort('amount')}
+                                                >
+                                                    Amount
+                                                    <ArrowUpDown className="size-3.5" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    className="inline-flex items-center gap-1 hover:text-[#8f1e31]"
+                                                    onClick={() => toggleHistorySort('paid_at')}
+                                                >
+                                                    Time
+                                                    <ArrowUpDown className="size-3.5" />
+                                                </button>
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {paginatedHistory.map((payment) => (
+                                            <tr
+                                                key={payment.id}
+                                                className="border-b border-[#f2dee2] align-top last:border-b-0"
                                             >
-                                                {payment.status}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-2 py-2 text-neutral-700">
-                                            {currencyFormatter.format(payment.amount)}
-                                        </td>
-                                        <td className="px-2 py-2 text-neutral-600">
-                                            {payment.paid_at
-                                                ? new Date(payment.paid_at).toLocaleString('id-ID')
-                                                : payment.created_at
-                                                  ? new Date(payment.created_at).toLocaleString(
-                                                        'id-ID',
-                                                    )
-                                                  : '-'}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
+                                                <td className="px-3 py-3 font-medium text-[#1d1d1d]">
+                                                    {payment.order_number ?? `#${payment.order_id}`}
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-700">
+                                                    {payment.branch_name ?? '-'}
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-700">
+                                                    {payment.method}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    <Badge
+                                                        className={
+                                                            paymentStatusClasses[payment.status] ??
+                                                            'bg-neutral-500 text-white'
+                                                        }
+                                                    >
+                                                        {payment.status}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-700">
+                                                    {currencyFormatter.format(payment.amount)}
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-600">
+                                                    {payment.paid_at
+                                                        ? new Date(payment.paid_at).toLocaleString('id-ID')
+                                                        : payment.created_at
+                                                          ? new Date(payment.created_at).toLocaleString('id-ID')
+                                                          : '-'}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
                                 </table>
                             </div>
                         </>
                     )}
 
-                    {visibleHistory.length > mobileRowPreviewLimit ? (
+                    {sortedHistory.length > 0 && paginatedHistory.length > mobileRowPreviewLimit ? (
                         <div className="mt-3 md:hidden">
                             <Button
                                 type="button"
@@ -640,8 +762,42 @@ export default function PaymentsIndex({
                             >
                                 {showAllHistoryMobileRows
                                     ? 'Tutup daftar'
-                                    : `Lihat ${visibleHistory.length - mobileRowPreviewLimit} data lainnya`}
+                                    : `Lihat ${paginatedHistory.length - mobileRowPreviewLimit} data lainnya`}
                             </Button>
+                        </div>
+                    ) : null}
+
+                    {sortedHistory.length > 0 ? (
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                            <p className="text-xs text-neutral-500">
+                                Halaman {currentHistoryPage} dari {totalHistoryPages}
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentHistoryPage <= 1}
+                                    onClick={() => {
+                                        setHistoryPage((previousPage) => Math.max(1, previousPage - 1));
+                                        setShowAllHistoryMobileRows(false);
+                                    }}
+                                >
+                                    Prev
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={currentHistoryPage >= totalHistoryPages}
+                                    onClick={() => {
+                                        setHistoryPage((previousPage) => Math.min(totalHistoryPages, previousPage + 1));
+                                        setShowAllHistoryMobileRows(false);
+                                    }}
+                                >
+                                    Next
+                                </Button>
+                            </div>
                         </div>
                     ) : null}
                 </section>
@@ -666,7 +822,7 @@ export default function PaymentsIndex({
 
                         {payingOrder ? (
                             <Form
-                                {...paymentsStore.form(currentTeam.slug)}
+                                {...paymentsStore.form()}
                                 className="grid gap-4 md:grid-cols-2"
                                 onSubmit={(event) => {
                                     if (!payingOrder) {
@@ -783,11 +939,11 @@ export default function PaymentsIndex({
     );
 }
 
-PaymentsIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+PaymentsIndex.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'Payment Operations',
-            href: props.currentTeam ? paymentsIndex(props.currentTeam.slug) : '/',
+            href: ordersIndex(),
         },
     ],
 });

@@ -2,22 +2,18 @@
 
 namespace App\Actions\Fortify;
 
-use App\Actions\Teams\CreateTeam;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
-
-    public function __construct(private CreateTeam $createTeam)
-    {
-        //
-    }
 
     /**
      * Validate and create a newly registered user.
@@ -38,7 +34,15 @@ class CreateNewUser implements CreatesNewUsers
                 'password' => $input['password'],
             ]);
 
-            $this->createTeam->handle($user, $user->name."'s Team", isPersonal: true);
+            // Create a default branch for the new user
+            Branch::create([
+                'user_id' => $user->id,
+                'name' => $input['name']."'s Branch",
+                'slug' => str($input['name'])->slug().'-'.Str::random(6),
+                'phone' => null,
+                'address' => null,
+                'is_active' => true,
+            ]);
 
             return $user;
         });

@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import {
     BadgeDollarSign,
     Building2,
@@ -7,14 +7,12 @@ import {
     ScanLine,
     ShieldCheck,
     Table,
-    Users,
     UtensilsCrossed,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
-import { TeamSwitcher } from '@/components/team-switcher';
 import {
     Sidebar,
     SidebarContent,
@@ -32,76 +30,45 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
-import { edit as teamsEdit } from '@/routes/teams';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
-    const page = usePage();
     const { setOpenMobile } = useSidebar();
-    const dashboardUrl = page.props.currentTeam
-        ? dashboard(page.props.currentTeam.slug)
-        : '/';
-    const branchesUrl = page.props.currentTeam
-        ? branchesIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const teamSettingsUrl = page.props.currentTeam
-        ? teamsEdit(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const diningTablesUrl = page.props.currentTeam
-        ? diningTablesIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const menuUrl = page.props.currentTeam
-        ? menuIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const ordersUrl = page.props.currentTeam
-        ? ordersIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const paymentsUrl = page.props.currentTeam
-        ? paymentsIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
-    const kitchenUrl = page.props.currentTeam
-        ? kitchenIndex(page.props.currentTeam.slug)
-        : dashboardUrl;
 
     const mainNavItems: NavItem[] = [
         {
             title: 'Ringkasan',
-            href: dashboardUrl,
+            href: dashboard(),
             icon: LayoutGrid,
         },
         {
-            title: 'Pengaturan Tim',
-            href: teamSettingsUrl,
-            icon: Users,
-        },
-        {
             title: 'Cabang',
-            href: branchesUrl,
+            href: branchesIndex(),
             icon: Building2,
         },
         {
             title: 'Meja',
-            href: diningTablesUrl,
+            href: diningTablesIndex(),
             icon: Table,
         },
         {
             title: 'Menu',
-            href: menuUrl,
+            href: menuIndex(),
             icon: NotebookText,
         },
         {
             title: 'Pesanan QR',
-            href: ordersUrl,
+            href: ordersIndex(),
             icon: ScanLine,
         },
         {
             title: 'Papan Dapur',
-            href: kitchenUrl,
+            href: kitchenIndex(),
             icon: UtensilsCrossed,
         },
         {
             title: 'Pembayaran',
-            href: paymentsUrl,
+            href: paymentsIndex(),
             icon: BadgeDollarSign,
         },
     ];
@@ -109,7 +76,7 @@ export function AppSidebar() {
     const footerNavItems: NavItem[] = [
         {
             title: 'Status Sistem',
-            href: dashboardUrl,
+            href: dashboard(),
             icon: ShieldCheck,
         },
     ];
@@ -129,18 +96,13 @@ export function AppSidebar() {
                             className="rounded-xl border border-white/35 bg-white text-[#7d1120] shadow-sm"
                         >
                             <Link
-                                href={dashboardUrl}
+                                href={dashboard()}
                                 prefetch
                                 onClick={() => setOpenMobile(false)}
                             >
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <TeamSwitcher />
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>

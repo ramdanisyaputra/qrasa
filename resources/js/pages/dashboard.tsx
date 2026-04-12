@@ -5,7 +5,7 @@ import { dashboard } from '@/routes';
 import { ask } from '@/routes/assistant';
 
 export default function Dashboard() {
-    const { currentTeam } = usePage().props;
+    
 
     const [assistantPrompt, setAssistantPrompt] = useState('');
     const [assistantReply, setAssistantReply] = useState('');
@@ -18,7 +18,7 @@ export default function Dashboard() {
 
         const prompt = assistantPrompt.trim();
 
-        if (!prompt || !currentTeam) {
+        if (!prompt) {
             return;
         }
 
@@ -31,7 +31,7 @@ export default function Dashboard() {
                     .querySelector('meta[name="csrf-token"]')
                     ?.getAttribute('content') ?? '';
 
-            const response = await fetch(ask.url(currentTeam.slug), {
+            const response = await fetch(ask.url(), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -177,7 +177,7 @@ export default function Dashboard() {
                         <div className="flex flex-wrap items-center gap-3">
                             <button
                                 type="submit"
-                                disabled={isAskingAssistant || !currentTeam}
+                                disabled={isAskingAssistant}
                                 className="rounded-xl bg-[#b11226] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#920f1f] disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {isAskingAssistant
@@ -272,11 +272,11 @@ export default function Dashboard() {
     );
 }
 
-Dashboard.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+Dashboard.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'POS Dashboard',
-            href: props.currentTeam ? dashboard(props.currentTeam.slug) : '/',
+            href: dashboard(),
         },
     ],
 });

@@ -99,7 +99,7 @@ export default function OrdersIndex({
     canUpdateOrders,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    const { currentTeam } = usePage().props;
+    
     const [orderSearch, setOrderSearch] = useState('');
     const [sortKey, setSortKey] = useState<'order_number' | 'total_amount' | 'placed_at' | 'status_label'>('placed_at');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -168,9 +168,6 @@ export default function OrdersIndex({
         return visibleOrders.slice(start, start + rowsPerPage);
     }, [currentPage, rowsPerPage, visibleOrders]);
 
-    if (!currentTeam) {
-        return null;
-    }
 
     return (
         <>
@@ -227,7 +224,7 @@ export default function OrdersIndex({
                         </h2>
 
                         <Form
-                            {...ordersIndex.form(currentTeam.slug)}
+                            {...ordersIndex.form()}
                             className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"
                         >
                             <select
@@ -631,7 +628,7 @@ export default function OrdersIndex({
 
                         {editingOrder ? (
                             <Form
-                                {...updateStatus.form([currentTeam.slug, editingOrder.id])}
+                                {...updateStatus.form([editingOrder.id])}
                                 className="space-y-4"
                                 onSuccess={() => setEditingOrder(null)}
                             >
@@ -678,11 +675,11 @@ export default function OrdersIndex({
     );
 }
 
-OrdersIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+OrdersIndex.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'Order Operations',
-            href: props.currentTeam ? ordersIndex(props.currentTeam.slug) : '/',
+            href: ordersIndex(),
         },
     ],
 });

@@ -8,7 +8,6 @@ use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
-use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,16 +18,28 @@ use Inertia\Response;
 class KitchenBoardController extends Controller
 {
     /**
-     * Display kitchen board with orders grouped by status.
+     * Get branches accessible by the current user.
      */
-    public function index(Request $request, Team $current_team): Response
+    private function getAccessibleBranches(): \Illuminate\Database\Eloquent\Collection
     {
-        $selectedBranchId = $request->integer('branch_id');
+        $user = auth()->user();
 
-        $branches = Branch::query()
-            ->where('team_id', $current_team->id)
+        return Branch::query()
+            ->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
+            })
             ->orderBy('name')
             ->get(['id', 'name']);
+    }
+
+    /**
+     * Display kitchen board with orders grouped by status.
+     */
+    public function index(Request $request): Response
+    {
+        $branches = $this->getAccessibleBranches();
+        $selectedBranchId = $request->integer('branch_id');
 
         if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
             $selectedBranchId = null;
@@ -66,7 +77,7 @@ class KitchenBoardController extends Controller
 
         // Get incoming orders (New, Confirmed) - ordered by time
         $incomingOrders = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branches->pluck('id'))
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
             ->whereIn('status', $incomingStatusValues)
             ->with([
@@ -82,7 +93,7 @@ class KitchenBoardController extends Controller
 
         // Get preparing orders ordered by time started
         $preparingOrders = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branches->pluck('id'))
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
             ->whereIn('status', $preparingStatusValues)
             ->with([
@@ -98,7 +109,7 @@ class KitchenBoardController extends Controller
 
         // Get ready orders ordered by time
         $readyOrders = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branches->pluck('id'))
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
             ->whereIn('status', $readyStatusValues)
             ->with([
@@ -147,7 +158,7 @@ class KitchenBoardController extends Controller
                 'preparing_count' => count($preparingOrders),
                 'ready_count' => count($readyOrders),
             ],
-            'canUpdateOrders' => $request->user()?->belongsToTeam($current_team) ?? false,
+            'canUpdateOrders' => $request->user()?->hasPermissionTo('manage_branches') ?? false,
         ]);
     }
 
@@ -156,10 +167,10 @@ class KitchenBoardController extends Controller
      */
     public function updateStatus(
         UpdateOrderStatusRequest $request,
-        Team $current_team,
         Order $order,
     ): RedirectResponse {
-        abort_unless($order->team_id === $current_team->id, 404);
+        $branches = $this->getAccessibleBranches();
+        abort_unless($branches->contains('id', $order->branch_id), 403);
 
         $currentStatus = OrderStatus::tryFrom($order->status);
         $nextStatus = OrderStatus::from($request->validated('status'));

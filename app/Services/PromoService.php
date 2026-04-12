@@ -3,17 +3,17 @@
 namespace App\Services;
 
 use App\Models\PromoVoucher;
-use App\Models\Team;
+use App\Models\User;
 
 class PromoService
 {
     /**
      * Validate and apply promo code for checkout context.
      */
-    public function validateAndApply(Team $team, string $code, int $subtotalCents): ?array
+    public function validateAndApply(User $user, string $code, int $subtotalCents): ?array
     {
         $promo = PromoVoucher::query()
-            ->where('team_id', $team->id)
+            ->where('user_id', $user->id)
             ->where('code', strtoupper($code))
             ->first();
 

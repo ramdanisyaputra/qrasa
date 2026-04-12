@@ -1,15 +1,13 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
-import type { Team, User } from '@/types';
+import type { User } from '@/types';
 
 export function UserInfo({
     user,
     showEmail = false,
-    team = null,
 }: {
     user: User | null;
     showEmail?: boolean;
-    team?: Team | null;
 }) {
     const getInitials = useInitials();
     const userName = user?.name ?? 'Guest';
@@ -29,12 +27,7 @@ export function UserInfo({
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">{userName}</span>
-                {team ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                        {team.name}
-                    </span>
-                ) : null}
-                {!team && showEmail ? (
+                {showEmail ? (
                     <span className="truncate text-xs text-muted-foreground">
                         {userEmail}
                     </span>

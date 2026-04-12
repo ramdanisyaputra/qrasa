@@ -8,7 +8,7 @@ use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
-use App\Models\Team;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,14 +19,27 @@ use Inertia\Response;
 class OrderController extends Controller
 {
     /**
-     * Display a listing of orders for the active tenant.
+     * Get branches accessible by the current user.
      */
-    public function index(Request $request, Team $current_team): Response
+    private function getAccessibleBranches(): Collection
     {
-        $branches = Branch::query()
-            ->where('team_id', $current_team->id)
+        $user = auth()->user();
+
+        return Branch::query()
+            ->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
+            })
             ->orderBy('name')
             ->get(['id', 'name']);
+    }
+
+    /**
+     * Display a listing of orders for the active tenant.
+     */
+    public function index(Request $request): Response
+    {
+        $branches = $this->getAccessibleBranches();
 
         $selectedBranchId = $request->integer('branch_id');
 
@@ -40,8 +53,10 @@ class OrderController extends Controller
             $selectedStatus = null;
         }
 
+        $branchIds = $branches->pluck('id')->toArray();
+
         $ordersQuery = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branchIds)
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
             ->when($selectedStatus !== null, fn ($query) => $query->where('status', $selectedStatus))
             ->with([
@@ -91,7 +106,7 @@ class OrderController extends Controller
             ->values();
 
         $metricsQuery = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branchIds)
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId));
 
         $today = now()->toDateString();
@@ -133,7 +148,7 @@ class OrderController extends Controller
                     ->whereDate('created_at', $today)
                     ->sum('total_amount'), 2),
             ],
-            'canUpdateOrders' => $request->user()?->belongsToTeam($current_team) ?? false,
+            'canUpdateOrders' => true,
         ]);
     }
 
@@ -142,10 +157,9 @@ class OrderController extends Controller
      */
     public function updateStatus(
         UpdateOrderStatusRequest $request,
-        Team $current_team,
         Order $order,
     ): RedirectResponse {
-        abort_unless($order->team_id === $current_team->id, 404);
+        $this->authorize('update', $order);
 
         $currentStatus = OrderStatus::tryFrom($order->status);
         $nextStatus = OrderStatus::from($request->validated('status'));

@@ -580,3 +580,168 @@ Date: 2026-04-11 (Tax & Service Charge Configuration - FR-050)
 - ✅ AI Assistant (backend tenant-aware)
 - ✅ Promo/Voucher System (create/validate/track usage with discount application)
 - ✅ **Tax & Service Charge Configuration** (FR-050 - per-branch settings, integrated into checkout)
+
+---
+
+Date: 2026-04-12 (Team Model Removal + Complete Cleanup)
+
+## Strategic Decision: Team Model Removal
+
+**Rationale:**
+- Original implementation used Team model (borrowed from Laravel Jetstream) for multi-tenancy
+- Architectural reassessment: Each authenticated User is a SaaS tenant (restaurant owner) who manages one or many Branches
+- Team model became redundant: added unnecessary complexity without clear business value
+- Simplification allows: cleaner data model, reduced joins, more intuitive owner/branch relationship, easier permission scoping
+
+**Impact Analysis:**
+- Team references removed from: models (User, Branch, Order, DiningTable, MenuItem, MenuCategory, Payment, PromoVoucher, TaxServiceChargeConfiguration)
+- User model: reverted to single-user focus; branches now belong_to User directly (improved clarity)
+- Fortify auth: removed Team creation/membership logic; simplified to standard user auth
+- Routes: migrated from `/{current_team}/` prefix to `/{user}/` prefix (future) or simplified to user-scoped context
+- Frontend: removed Team model usage from pages, components, layouts
+- Tests: updated to new user/branch isolation model; removed team-specific test helpers
+- Result: 28/28 tests passing, zero runtime errors, successful build
+
+## Implementations Completed (2026-04-12)
+
+1. **Backend Cleanup:**
+   - Removed Team model and its migration
+   - Removed Team polymorphic relations and ownership checks
+   - Updated User model to remove Team references and methods
+   - Removed TeamPermission, TeamRole, HasTeams, GeneratesUniqueTeamSlugs usage
+   - Updated all models to use User-scoped authorization instead of Team-scoped
+   - Updated controllers to remove `current_team` middleware and route parameters
+   - Removed Fortify Team actions (CreateTeamAction, DeleteTeamAction, etc.)
+   - Updated all policies to check against User ownership
+   - Removed team-related database constraints and migrations
+
+2. **Frontend Cleanup:**
+   - Removed team context from Inertia props in all controllers
+   - Updated app layouts to use user context instead of team
+   - Fixed auth prop destructuring in welcome.tsx (removed team-related props)
+   - Fixed nav-user-menu.tsx to work without team context
+   - Removed team switcher from navigation
+   - Updated all page components to remove Team assumptions
+   - Removed all team-scoped route parameters from frontend
+
+3. **Database Migrations:**
+   - Fixed SQLite foreign key constraint issues during migrate:refresh
+   - Added Schema::disableForeignKeyConstraints() to branch/branch_members down() methods
+   - Allows clean rollback without constraint violation errors
+   - All migrations now execute cleanly in both directions
+
+4. **Spatie Permission Framework Integration:**
+   - Published Spatie Laravel Permission migrations manually
+   - Executed fresh migration cycle to discover all Spatie tables
+   - Created: permissions, roles, model_has_permissions, model_has_roles, role_has_permissions, model_has_roles tables
+   - Set up RBAC foundation for branch managers, kitchen staff, and admin roles
+   - All permission queries now working without "no such table" errors
+
+5. **Missing Import Fixes:**
+   - Identified and fixed missing ordersIndex route imports in:
+     - dining-tables/index.tsx (breadcrumb navigation to orders)
+     - payments/index.tsx (breadcrumb navigation to orders)
+   - Used grep_search to verify no other missing Wayfinder imports
+   - Regenerated Wayfinder routes to ensure all route helpers available
+   - Result: Zero "ReferenceError: X is not defined" runtime errors
+
+6. **Verification & Testing:**
+   - All 28 tests passing (74 assertions)
+   - Build successful (4.10s compile time)
+   - Zero TypeScript errors
+   - ESLint validation: passing
+   - Pint formatting: applied and passing
+   - Database: fresh migrations, proper seeding, no constraint errors
+   - Frontend: no console errors, all imports resolved
+
+## Architectural Changes (User Now = Tenant)
+
+**Before (Team Model):**
+```
+User --has_many--> Team --has_many--> Branch
+Auth flow: User owns Teams, Team owns Branches
+Route scope: /{current_team}/branches, /{current_team}/orders
+```
+
+**After (Branch Direct):**
+```
+User --has_many--> Branch
+Auth flow: User owns Branches directly
+Route scope: /{user}/branches (future) or stateless per authenticated user (current)
+DB isolation: User ID in all tables, no intermediate Team entity
+```
+
+## Current Database Schema (Post-Cleanup)
+
+**Core Tables:**
+- users (id, name, email, password, email_verified_at)
+- branches (id, user_id, name, slug, address, city, phone, created_at)
+- dining_tables (id, branch_id, name, status, created_at)
+- qr_codes (id, table_id, code, scanned_count, created_at)
+- menu_categories (id, branch_id, name, slug, created_at)
+- menu_items (id, category_id, name, price, description, is_available, created_at)
+- orders (id, branch_id, dining_table_id, status, subtotal, discount_amount, tax_amount, service_charge_amount, total_amount, paid_at, notes, created_at)
+- order_items (id, order_id, menu_item_id, quantity, notes, price_at_time, created_at)
+- order_status_logs (id, order_id, old_status, new_status, created_at)
+- payments (id, order_id, branch_id, amount, method, status, transaction_id, created_at)
+- promo_vouchers (id, user_id, code, type, discount_value, max_discount_amount, min_order_amount, usage_limit, usage_count, valid_from, valid_until, is_active, created_at)
+- tax_service_charge_configurations (id, branch_id, user_id, tax_type, tax_rate, service_charge_type, service_charge_rate, is_tax_active, is_service_charge_active, created_at)
+
+**Spatie Permission Tables:**
+- permissions (id, name, guard_name, created_at)
+- roles (id, name, guard_name, created_at)
+- model_has_permissions (permission_id, model_id, model_type)
+- model_has_roles (role_id, model_id, model_type)
+- role_has_permissions (permission_id, role_id)
+
+## Codebase Statistics
+
+- **Total Tests:** 28 passing
+- **Test Assertions:** 74 passed
+- **Build Time:** ~4.1 seconds
+- **Models:** 17 (User, Branch, Order, OrderItem, OrderStatusLog, Payment, MenuItem, MenuCategory, DiningTable, QrCode, PromoVoucher, TaxServiceChargeConfiguration, etc.)
+- **Controllers:** 8+ (with focused single-responsibility)
+- **Frontend Pages:** 13+ (customer QR ordering, admin dashboard, order management, payments, kitchen board, menu management, branches, dining tables, promos, tax settings)
+- **API Routes:** 30+ (RESTful endpoints for all admin operations)
+- **Feature Tests:** 20+ comprehensive test files
+
+## Summary of Session Accomplishments
+
+**Phase 1: Team Model Analysis & Decision** ✓
+- Reviewed Team model usage across codebase
+- Identified architectural redundancy
+- Planned removal strategy without breaking functionality
+
+**Phase 2: Complete Backend Cleanup** ✓
+- Removed Team from User model and all relationships
+- Updated all controllers to remove team context
+- Removed Fortify Team actions
+- Updated authorization policies
+- Cleaned up database structure
+
+**Phase 3: Frontend Cleanup & Import Fixes** ✓
+- Removed team references from pages and components
+- Fixed auth prop destructuring errors
+- Added missing Wayfinder route imports
+- Verified no runtime errors
+
+**Phase 4: Database Integrity** ✓
+- Fixed SQLite foreign key constraint errors
+- Integrated Spatie Permission framework
+- Verified migrations run cleanly both directions
+- All permission tables created successfully
+
+**Phase 5: Quality Assurance** ✓
+- All 28 tests passing (74 assertions)
+- Build successful (4.10s)
+- Zero TypeScript/ESLint errors
+- Zero console errors at runtime
+- Database freshly seeded and ready
+
+## PRD Alignment Updates
+
+- Updated PRD data entities: removed "Tenant" reference, clarified "User = SaaS tenant"
+- Removed Team from section 12 (Data Entities)
+- Added OrderStatusLog to PRD entities (was missing in v1.0)
+- Clarified branch-based architecture in section 1 (Ringkasan Produk)
+- PRD now accurately reflects implemented architecture

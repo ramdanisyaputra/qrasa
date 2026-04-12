@@ -4,10 +4,6 @@ use App\Http\Controllers\Branches\BranchMemberController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TaxServiceChargeController;
-use App\Http\Controllers\Teams\TeamController;
-use App\Http\Controllers\Teams\TeamInvitationController;
-use App\Http\Controllers\Teams\TeamMemberController;
-use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -26,28 +22,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:6,1')
         ->name('user-password.update');
 
-    Route::get('settings/teams', [TeamController::class, 'index'])->name('teams.index');
-    Route::post('settings/teams', [TeamController::class, 'store'])->name('teams.store');
+    Route::post('settings/branches/{branch}/members', [BranchMemberController::class, 'store'])->name('branches.members.store');
+    Route::delete('settings/branches/{branch}/members/{membership}', [BranchMemberController::class, 'destroy'])->name('branches.members.destroy');
 
-    Route::middleware(EnsureTeamMembership::class)->group(function () {
-        Route::get('settings/teams/{team}', [TeamController::class, 'edit'])->name('teams.edit');
-        Route::patch('settings/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
-        Route::delete('settings/teams/{team}', [TeamController::class, 'destroy'])->name('teams.destroy');
-        Route::post('settings/teams/{team}/switch', [TeamController::class, 'switch'])->name('teams.switch');
-
-        Route::post('settings/teams/{team}/members', [TeamMemberController::class, 'store'])->name('teams.members.store');
-        Route::patch('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'update'])->name('teams.members.update');
-        Route::delete('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
-
-        Route::post('settings/teams/{team}/branches/{branch}/members', [BranchMemberController::class, 'store'])->name('branches.members.store');
-        Route::delete('settings/teams/{team}/branches/{branch}/members/{membership}', [BranchMemberController::class, 'destroy'])->name('branches.members.destroy');
-
-        Route::post('settings/teams/{team}/invitations', [TeamInvitationController::class, 'store'])->name('teams.invitations.store');
-        Route::delete('settings/teams/{team}/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->name('teams.invitations.destroy');
-    });
-
-    Route::prefix('{current_team}')
-        ->middleware([EnsureTeamMembership::class.':admin'])
+    Route::prefix('{branch:slug}')
         ->group(function () {
             Route::get('settings/tax-service-charge', [TaxServiceChargeController::class, 'index'])->name('tax-service-charge.index');
             Route::patch('settings/tax-service-charge', [TaxServiceChargeController::class, 'update'])->name('tax-service-charge.update');

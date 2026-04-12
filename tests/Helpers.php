@@ -5,14 +5,11 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
-use App\Models\Team;
 
-function createOrderForTeam(Team $team, string $status = 'new', ?Branch $branch = null): Order
+function createOrder(string $status = 'new', ?Branch $branch = null): Order
 {
     if (! $branch) {
-        $branch = Branch::factory()->create([
-            'team_id' => $team->id,
-        ]);
+        $branch = Branch::factory()->create();
     }
 
     $table = DiningTable::factory()->create([
@@ -21,7 +18,6 @@ function createOrderForTeam(Team $team, string $status = 'new', ?Branch $branch 
     ]);
 
     $order = Order::query()->create([
-        'team_id' => $team->id,
         'branch_id' => $branch->id,
         'dining_table_id' => $table->id,
         'order_number' => 'ORD-'.now()->format('Ymd').'-'.str_pad(Order::count() + 1, 4, '0', STR_PAD_LEFT),

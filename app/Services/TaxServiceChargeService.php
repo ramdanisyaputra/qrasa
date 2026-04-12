@@ -14,12 +14,10 @@ class TaxServiceChargeService
     {
         $config = TaxServiceChargeConfiguration::query()
             ->where('branch_id', $branch->id)
-            ->where('team_id', $branch->team_id)
             ->first();
 
         if (! $config) {
             $config = TaxServiceChargeConfiguration::create([
-                'team_id' => $branch->team_id,
                 'branch_id' => $branch->id,
                 'tax_type' => 'percent',
                 'tax_rate' => 10.00,

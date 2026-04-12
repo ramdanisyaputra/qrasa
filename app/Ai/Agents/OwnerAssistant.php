@@ -2,7 +2,6 @@
 
 namespace App\Ai\Agents;
 
-use App\Models\Team;
 use App\Models\User;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
@@ -18,7 +17,6 @@ class OwnerAssistant implements Agent, Conversational, HasTools
     use RemembersConversations;
 
     public function __construct(
-        public Team $team,
         public User $user,
     ) {}
 

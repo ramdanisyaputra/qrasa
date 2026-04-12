@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('branches', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('slug');
             $table->string('phone')->nullable();
@@ -21,8 +21,8 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
 
-            $table->unique(['team_id', 'slug']);
-            $table->index(['team_id', 'is_active']);
+            $table->unique(['user_id', 'slug']);
+            $table->index(['user_id', 'is_active']);
         });
     }
 
@@ -31,6 +31,9 @@ return new class extends Migration
      */
     public function down(): void
     {
+        // Disable foreign key constraints for SQLite rollback
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('branches');
+        Schema::enableForeignKeyConstraints();
     }
 };

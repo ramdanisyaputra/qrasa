@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'team_id',
+    'user_id',
     'name',
     'slug',
     'phone',
@@ -24,13 +24,13 @@ class Branch extends Model
     use HasFactory;
 
     /**
-     * Get the team that owns the branch.
+     * Get the owner of the branch.
      *
-     * @return BelongsTo<Team, $this>
+     * @return BelongsTo<User, $this>
      */
-    public function team(): BelongsTo
+    public function owner(): BelongsTo
     {
-        return $this->belongsTo(Team::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     /**
@@ -74,16 +74,6 @@ class Branch extends Model
     }
 
     /**
-     * Get the branch memberships for this branch.
-     *
-     * @return HasMany<BranchMembership, $this>
-     */
-    public function memberships(): HasMany
-    {
-        return $this->hasMany(BranchMembership::class);
-    }
-
-    /**
      * Get all members assigned to this branch.
      *
      * @return BelongsToMany<User, $this>
@@ -91,9 +81,17 @@ class Branch extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'branch_members', 'branch_id', 'user_id')
-            ->using(BranchMembership::class)
-            ->withPivot(['role'])
             ->withTimestamps();
+    }
+
+    /**
+     * Get all payments for this branch.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     /**
@@ -106,5 +104,13 @@ class Branch extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Get the route key for the model.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
     }
 }

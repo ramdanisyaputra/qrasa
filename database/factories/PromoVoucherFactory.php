@@ -20,7 +20,6 @@ class PromoVoucherFactory extends Factory
         $type = $this->faker->randomElement(['nominal', 'percent']);
 
         return [
-            'team_id' => null,
             'code' => strtoupper($this->faker->unique()->bothify('PROMO##')),
             'name' => $this->faker->sentence(3),
             'description' => $this->faker->optional()->sentence(),

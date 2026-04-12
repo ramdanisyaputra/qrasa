@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Payments;
 
-use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,10 +13,7 @@ class StorePaymentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-        $team = $this->route('current_team');
-
-        return $user !== null && $team instanceof Team && $user->belongsToTeam($team);
+        return $this->user() !== null;
     }
 
     /**
@@ -27,15 +23,11 @@ class StorePaymentRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Team|null $team */
-        $team = $this->route('current_team');
-
         return [
             'order_id' => [
                 'required',
                 'integer',
-                Rule::exists('orders', 'id')
-                    ->where(fn ($query) => $query->where('team_id', $team?->id)),
+                'exists:orders,id',
             ],
             'method' => ['required', 'string', Rule::in(['cash', 'manual_transfer', 'qris', 'card', 'ewallet'])],
             'provider' => ['nullable', 'string', 'max:100'],

@@ -54,23 +54,23 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
             <Head title={`Status Order • ${order.order_number}`} />
 
             <main className="mx-auto min-h-screen w-full max-w-3xl space-y-5 bg-[#fff9fa] p-4 pb-24 md:p-6">
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#8f1e31]">
+                <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
+                    <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-white/80">
                         Order Submitted
                     </p>
-                    <h1 className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
+                    <h1 className="mt-1 font-sans text-3xl font-semibold leading-tight text-white md:text-[2.1rem]">
                         {order.order_number}
                     </h1>
-                    <p className="mt-1 text-sm text-neutral-600">
+                    <p className="mt-1 text-sm text-white/90">
                         {branch.name ?? 'Branch'} • Meja {table.code}
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-[#b11226] px-3 py-1 text-xs font-semibold text-white">
+                        <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#b11226]">
                             {order.status_label}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#e8c6cc] bg-white px-3 py-1 text-xs text-neutral-600">
-                            <Clock3 className="size-3.5" />
+                        <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-white/12 px-3 py-1 text-xs text-white/90">
+                            <Clock3 className="size-3.5 text-white/90" />
                             {order.placed_at
                                 ? new Date(order.placed_at).toLocaleString('id-ID')
                                 : '-'}

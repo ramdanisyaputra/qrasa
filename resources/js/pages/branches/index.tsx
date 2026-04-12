@@ -39,7 +39,7 @@ export default function BranchesIndex({
     canManageBranches,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    const { currentTeam } = usePage().props;
+    
     const [branchSearch, setBranchSearch] = useState('');
     const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
     const [sortKey, setSortKey] = useState<'name' | 'phone' | 'slug' | 'status'>('name');
@@ -100,9 +100,6 @@ export default function BranchesIndex({
         return visibleBranches.slice(start, start + rowsPerPage);
     }, [currentPage, rowsPerPage, visibleBranches]);
 
-    if (!currentTeam) {
-        return null;
-    }
 
     return (
         <>
@@ -165,7 +162,7 @@ export default function BranchesIndex({
                                     </DialogHeader>
 
                                     <Form
-                                        {...store.form(currentTeam.slug)}
+                                        {...store.form()}
                                         resetOnSuccess={['name', 'phone', 'address']}
                                         className="grid gap-4 md:grid-cols-2"
                                     >
@@ -338,7 +335,7 @@ export default function BranchesIndex({
                                                             Edit
                                                         </DropdownMenuItem>
                                                         <Form
-                                                            {...destroy.form([currentTeam.slug, branch.id])}
+                                                            {...destroy.form([branch.id])}
                                                             onSubmit={(event) => {
                                                                 if (!confirm(`Hapus cabang ${branch.name}?`)) {
                                                                     event.preventDefault();
@@ -466,7 +463,7 @@ export default function BranchesIndex({
                                                                 Edit
                                                             </DropdownMenuItem>
                                                             <Form
-                                                                {...destroy.form([currentTeam.slug, branch.id])}
+                                                                {...destroy.form([branch.id])}
                                                                 onSubmit={(event) => {
                                                                     if (!confirm(`Hapus cabang ${branch.name}?`)) {
                                                                         event.preventDefault();
@@ -560,7 +557,7 @@ export default function BranchesIndex({
 
                         {editingBranch ? (
                             <Form
-                                {...update.form([currentTeam.slug, editingBranch.id])}
+                                {...update.form([editingBranch.id])}
                                 className="grid gap-4 md:grid-cols-2"
                                 onSuccess={() => setEditingBranch(null)}
                             >
@@ -641,11 +638,11 @@ export default function BranchesIndex({
     );
 }
 
-BranchesIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+BranchesIndex.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'Branch Management',
-            href: props.currentTeam ? branchesIndex(props.currentTeam.slug) : '/',
+            href: branchesIndex(),
         },
     ],
 });

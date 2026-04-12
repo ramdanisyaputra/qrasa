@@ -27,6 +27,7 @@ import {
     store,
     update,
 } from '@/routes/dining-tables';
+import { index as ordersIndex } from '@/routes/orders';
 
 type BranchOption = {
     id: number;
@@ -68,7 +69,7 @@ export default function DiningTablesIndex({
     canManageDiningTables,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    const { currentTeam } = usePage().props;
+    
     const [tableSearch, setTableSearch] = useState('');
     const [editingTable, setEditingTable] = useState<DiningTableItem | null>(null);
     const [deletingTable, setDeletingTable] = useState<DiningTableItem | null>(null);
@@ -144,9 +145,6 @@ export default function DiningTablesIndex({
         setTableSortDirection('asc');
     };
 
-    if (!currentTeam) {
-        return null;
-    }
 
     return (
         <>
@@ -185,7 +183,7 @@ export default function DiningTablesIndex({
                         <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
 
                         <Form
-                            {...diningTablesIndex.form(currentTeam.slug)}
+                            {...diningTablesIndex.form()}
                             className="w-full sm:w-auto"
                         >
                             <select
@@ -230,7 +228,7 @@ export default function DiningTablesIndex({
                                             </DialogDescription>
                                         </DialogHeader>
 
-                                        <Form {...store.form(currentTeam.slug)} className="grid gap-4 md:grid-cols-2">
+                                        <Form {...store.form()} className="grid gap-4 md:grid-cols-2">
                                             {({ processing, errors }) => (
                                                 <>
                                                     <input type="hidden" name="branch_id" value={selectedBranchId ?? ''} />
@@ -534,7 +532,7 @@ export default function DiningTablesIndex({
 
                         {editingTable ? (
                             <Form
-                                {...update.form([currentTeam.slug, editingTable.id])}
+                                {...update.form([editingTable.id])}
                                 className="grid gap-4 md:grid-cols-2"
                                 onSuccess={() => setEditingTable(null)}
                             >
@@ -618,7 +616,7 @@ export default function DiningTablesIndex({
 
                         {deletingTable ? (
                             <Form
-                                {...destroy.form([currentTeam.slug, deletingTable.id])}
+                                {...destroy.form([deletingTable.id])}
                                 onSuccess={() => setDeletingTable(null)}
                                 className="flex justify-end gap-2"
                             >
@@ -642,11 +640,11 @@ export default function DiningTablesIndex({
     );
 }
 
-DiningTablesIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+DiningTablesIndex.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'Dining Tables',
-            href: props.currentTeam ? diningTablesIndex(props.currentTeam.slug) : '/',
+            href: ordersIndex(),
         },
     ],
 });

@@ -95,6 +95,29 @@ class QrOrderingController extends Controller
     }
 
     /**
+     * Display the cart management page for a specific table.
+     */
+    public function showCart(DiningTable $dining_table): Response
+    {
+        $branch = $dining_table->branch;
+
+        abort_if($branch === null || ! $branch->is_active, 404);
+
+        return Inertia::render('qr/cart', [
+            'table' => [
+                'id' => $dining_table->id,
+                'code' => $dining_table->code,
+                'qr_token' => $dining_table->qr_token,
+            ],
+            'branch' => [
+                'id' => $branch->id,
+                'name' => $branch->name,
+                'address' => $branch->address,
+            ],
+        ]);
+    }
+
+    /**
      * Store a guest order submitted from a QR menu page.
      */
     public function store(StoreQrOrderRequest $request, DiningTable $dining_table): RedirectResponse
@@ -179,7 +202,6 @@ class QrOrderingController extends Controller
             }
 
             $order = Order::query()->create([
-                'team_id' => $branch->team_id,
                 'branch_id' => $branch->id,
                 'dining_table_id' => $dining_table->id,
                 'order_number' => $this->generateOrderNumber($branch->id),
@@ -225,7 +247,7 @@ class QrOrderingController extends Controller
                 try {
                     $discountResult = $promoService->validateAndApply(
                         $payload['promo_code'],
-                        $branch->team_id,
+                        $branch->id,
                         $subtotal,
                     );
                     $discountAmount = (float) $discountResult['discount_amount'];

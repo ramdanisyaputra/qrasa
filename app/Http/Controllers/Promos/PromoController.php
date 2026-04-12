@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Promos;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promos\SavePromoRequest;
 use App\Models\PromoVoucher;
-use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,10 +15,10 @@ class PromoController extends Controller
     /**
      * Display promo management page.
      */
-    public function index(Request $request, Team $current_team): Response
+    public function index(Request $request): Response
     {
         $promos = PromoVoucher::query()
-            ->where('team_id', $current_team->id)
+            ->where('user_id', auth()->id())
             ->orderByDesc('valid_from')
             ->get([
                 'id',
@@ -54,10 +53,10 @@ class PromoController extends Controller
     /**
      * Store new promo.
      */
-    public function store(SavePromoRequest $request, Team $current_team): RedirectResponse
+    public function store(SavePromoRequest $request): RedirectResponse
     {
         PromoVoucher::query()->create([
-            'team_id' => $current_team->id,
+            'user_id' => auth()->id(),
             'code' => strtoupper($request->validated('code')),
             'name' => $request->validated('name'),
             'description' => $request->validated('description'),
@@ -78,9 +77,9 @@ class PromoController extends Controller
     /**
      * Update promo.
      */
-    public function update(SavePromoRequest $request, Team $current_team, PromoVoucher $promo): RedirectResponse
+    public function update(SavePromoRequest $request, PromoVoucher $promo): RedirectResponse
     {
-        abort_unless($promo->team_id === $current_team->id, 404);
+        $this->authorize('update', $promo);
 
         $promo->update([
             'name' => $request->validated('name'),
@@ -102,9 +101,9 @@ class PromoController extends Controller
     /**
      * Delete promo.
      */
-    public function destroy(Team $current_team, PromoVoucher $promo): RedirectResponse
+    public function destroy(PromoVoucher $promo): RedirectResponse
     {
-        abort_unless($promo->team_id === $current_team->id, 404);
+        $this->authorize('delete', $promo);
 
         $promo->delete();
 

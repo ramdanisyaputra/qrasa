@@ -11,6 +11,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { store, update, destroy } from '@/routes/promos';
 
 type Promo = {
     id: number;
@@ -30,7 +31,7 @@ type Props = {
 };
 
 export default function PromosIndex({ promos }: Props) {
-    const { currentTeam } = usePage().props;
+    
     const [showForm, setShowForm] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -52,14 +53,14 @@ export default function PromosIndex({ promos }: Props) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (editingId && currentTeam) {
+        if (editingId) {
             form.patch(
-                `/qrasa/${currentTeam.slug}/promos/${editingId}`,
+                update(editingId).url,
                 { onSuccess: () => resetForm() },
             );
-        } else if (currentTeam) {
+        } else {
             form.post(
-                `/qrasa/${currentTeam.slug}/promos`,
+                store().url,
                 { onSuccess: () => resetForm() },
             );
         }
@@ -272,9 +273,9 @@ export default function PromosIndex({ promos }: Props) {
                                             variant="destructive"
                                             size="sm"
                                             onClick={() => {
-                                                if (confirm('Yakin hapus promo ini?') && currentTeam) {
+                                                if (confirm('Yakin hapus promo ini?')) {
                                                     form.delete(
-                                                        `/qrasa/${currentTeam.slug}/promos/${promo.id}`,
+                                                        destroy(promo.id).url,
                                                     );
                                                 }
                                             }}

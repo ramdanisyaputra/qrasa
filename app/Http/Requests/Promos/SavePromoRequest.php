@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Promos;
 
-use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,9 +13,7 @@ class SavePromoRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $team = $this->route('current_team');
-
-        return $team instanceof Team && $this->user()?->belongsToTeam($team) ?? false;
+        return $this->user() !== null;
     }
 
     /**
@@ -26,7 +23,7 @@ class SavePromoRequest extends FormRequest
      */
     public function rules(): array
     {
-        $team = $this->route('current_team');
+        $userId = auth()->id();
         $promoId = $this->route('promo')?->id;
 
         return [
@@ -36,7 +33,7 @@ class SavePromoRequest extends FormRequest
                 'max:50',
                 'alpha_num',
                 Rule::unique('promo_vouchers', 'code')
-                    ->where('team_id', $team?->id)
+                    ->where('user_id', $userId)
                     ->ignore($promoId),
             ],
             'name' => ['required', 'string', 'max:255'],

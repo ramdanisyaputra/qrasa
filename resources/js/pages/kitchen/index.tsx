@@ -83,7 +83,7 @@ export default function KitchenBoard({
     metrics,
     canUpdateOrders,
 }: Props) {
-    const { currentTeam } = usePage().props;
+    
     const [selectedBranchId, setSelectedBranchId] = useState<string>(
         filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES,
     );
@@ -101,11 +101,11 @@ export default function KitchenBoard({
     const handleUpdateStatus = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!editingOrder || !data.status || !currentTeam) {
+        if (!editingOrder || !data.status) {
             return;
         }
 
-        patch(kitchen.updateStatus.url({ current_team: currentTeam.slug, order: editingOrder.id }), {
+        patch(kitchen.updateStatus.url({ order: editingOrder.id }), {
             data: { status: data.status },
             onSuccess: () => {
                 setEditingOrder(null);

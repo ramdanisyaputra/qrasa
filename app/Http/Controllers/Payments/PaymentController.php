@@ -9,7 +9,7 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\Payment;
-use App\Models\Team;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +20,28 @@ use Inertia\Response;
 class PaymentController extends Controller
 {
     /**
-     * Display payment operations for current tenant.
+     * Get branches accessible by the current user.
      */
-    public function index(Request $request, Team $current_team): Response
+    private function getAccessibleBranches(): Collection
     {
-        $branches = Branch::query()
-            ->where('team_id', $current_team->id)
+        $user = auth()->user();
+
+        return Branch::query()
+            ->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
+            })
             ->orderBy('name')
             ->get(['id', 'name']);
+    }
+
+    /**
+     * Display payment operations for current tenant.
+     */
+    public function index(Request $request): Response
+    {
+        $branches = $this->getAccessibleBranches();
+        $branchIds = $branches->pluck('id')->toArray();
 
         $selectedBranchId = $request->integer('branch_id');
         if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
@@ -40,7 +54,7 @@ class PaymentController extends Controller
         }
 
         $ordersAwaitingPaymentQuery = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branchIds)
             ->whereNull('paid_at')
             ->where('status', '!=', OrderStatus::Cancelled->value)
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
@@ -75,7 +89,7 @@ class PaymentController extends Controller
             ->values();
 
         $paymentHistoryQuery = Payment::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branchIds)
             ->when($selectedPaymentStatus !== null, fn ($query) => $query->where('status', $selectedPaymentStatus))
             ->when(
                 $selectedBranchId !== null,
@@ -136,34 +150,36 @@ class PaymentController extends Controller
             'metrics' => [
                 'orders_awaiting_payment' => (clone $ordersAwaitingPaymentQuery)->count(),
                 'pending_payments' => Payment::query()
-                    ->where('team_id', $current_team->id)
+                    ->whereIn('branch_id', $branchIds)
                     ->where('status', 'pending')
                     ->count(),
                 'paid_count_today' => Payment::query()
-                    ->where('team_id', $current_team->id)
+                    ->whereIn('branch_id', $branchIds)
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->count(),
                 'paid_amount_today' => round((float) Payment::query()
-                    ->where('team_id', $current_team->id)
+                    ->whereIn('branch_id', $branchIds)
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->sum('amount'), 2),
             ],
-            'canRecordPayments' => $request->user()?->belongsToTeam($current_team) ?? false,
+            'canRecordPayments' => true,
         ]);
     }
 
     /**
      * Store a new payment record and sync order settlement state.
      */
-    public function store(StorePaymentRequest $request, Team $current_team): RedirectResponse
+    public function store(StorePaymentRequest $request): RedirectResponse
     {
         $payload = $request->validated();
+        $branches = $this->getAccessibleBranches();
+        $branchIds = $branches->pluck('id')->toArray();
 
         /** @var Order $order */
         $order = Order::query()
-            ->where('team_id', $current_team->id)
+            ->whereIn('branch_id', $branchIds)
             ->with(['payments', 'diningTable'])
             ->findOrFail((int) $payload['order_id']);
 
@@ -192,7 +208,6 @@ class PaymentController extends Controller
             }
 
             $payment = Payment::query()->create([
-                'team_id' => $order->team_id,
                 'order_id' => $order->id,
                 'method' => $payload['method'],
                 'provider' => $payload['provider'] ?? null,

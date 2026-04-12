@@ -16,7 +16,7 @@ import { UserMenuContent } from '@/components/user-menu-content';
 import { useIsMobile } from '@/hooks/use-mobile';
 
 export function NavUser() {
-    const { auth, currentTeam } = usePage().props;
+    const { auth = { user: null } } = usePage().props;
     const { state } = useSidebar();
     const isMobile = useIsMobile();
 
@@ -30,7 +30,7 @@ export function NavUser() {
                             className="group rounded-xl border border-white/35 bg-white/95 text-[#7d1120] hover:bg-white data-[state=open]:bg-white"
                             data-test="sidebar-menu-button"
                         >
-                            <UserInfo user={auth.user} team={currentTeam} />
+                            <UserInfo user={auth.user} />
                             <ChevronsUpDown className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>

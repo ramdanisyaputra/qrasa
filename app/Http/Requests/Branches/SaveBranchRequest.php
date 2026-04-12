@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests\Branches;
 
-use App\Models\Branch;
-use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,10 +13,8 @@ class SaveBranchRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-        $team = $this->route('current_team');
-
-        return $user !== null && $team instanceof Team && $user->belongsToTeam($team);
+        // Always allow authenticated users to create/update branches for themselves
+        return $this->user() !== null;
     }
 
     /**
@@ -28,9 +24,6 @@ class SaveBranchRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Team|null $team */
-        $team = $this->route('current_team');
-        /** @var Branch|null $branch */
         $branch = $this->route('branch');
 
         return [
@@ -39,7 +32,7 @@ class SaveBranchRequest extends FormRequest
                 'string',
                 'max:120',
                 Rule::unique('branches', 'name')
-                    ->where(fn ($query) => $query->where('team_id', $team?->id))
+                    ->where(fn ($query) => $query->where('user_id', $this->user()->id))
                     ->ignore($branch?->id),
             ],
             'phone' => ['nullable', 'string', 'max:30'],

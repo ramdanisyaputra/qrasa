@@ -10,7 +10,7 @@ Status: Draft for MVP Execution
 Sistem SaaS POS restoran yang menggabungkan:
 1. QR Menu Ordering untuk pelanggan dine-in (scan QR di meja, order via web tanpa login).
 2. Dashboard admin untuk menerima, memproses, dan menutup pembayaran order.
-3. Multi-tenant architecture dari hari pertama (setiap restoran adalah tenant terisolasi).
+3. Branch-based multi-location architecture (setiap owner mengelola satu/banyak cabang dalam akun terisolasi).
 4. AI assistant untuk owner/manager agar pengelolaan operasional lebih cepat dan berbasis insight.
 
 Fokus utama MVP:
@@ -233,25 +233,26 @@ Tema visual wajib: B2B modern SaaS dengan nuansa terpercaya, intuitif, dan conve
 8. Tenant-aware analytics/query service untuk supply data ke AI assistant.
 
 ## 12. Data Entities Utama
-1. Tenant
-2. Branch
-3. User (role-based)
-4. Table
-5. QrCode
+1. User (owner/operator, satu user = satu tenant SaaS)
+2. Branch (multi-location per user)
+3. Role & Permission (role-based authorization)
+4. DiningTable (table per branch)
+5. QrCode (QR per table)
 6. MenuCategory
 7. MenuItem
 8. InventoryItem
 9. Order
 10. OrderItem
-11. Payment
-12. PromoVoucher
-13. TaxServiceRule
-14. Receipt
-15. AuditLog
-16. AssistantConversation
-17. AssistantMessage
-18. AssistantActionLog
-19. InsightSnapshot
+11. OrderStatusLog (audit trail untuk status transitions)
+12. Payment
+13. PromoVoucher
+14. TaxServiceChargeConfiguration
+15. Receipt
+16. AuditLog
+17. AssistantConversation
+18. AssistantMessage
+19. AssistantActionLog
+20. InsightSnapshot
 
 ## 13. KPI dan Success Metrics
 KPI operasional:

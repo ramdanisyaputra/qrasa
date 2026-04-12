@@ -2,8 +2,6 @@
 
 namespace App\Http\Requests\Menu;
 
-use App\Models\MenuCategory;
-use App\Models\Team;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,10 +13,7 @@ class SaveMenuCategoryRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $user = $this->user();
-        $team = $this->route('current_team');
-
-        return $user !== null && $team instanceof Team && $user->belongsToTeam($team);
+        return $this->user() !== null;
     }
 
     /**
@@ -28,16 +23,13 @@ class SaveMenuCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var Team|null $team */
-        $team = $this->route('current_team');
-        /** @var MenuCategory|null $category */
         $category = $this->route('menu_category');
 
         return [
             'branch_id' => [
                 'required',
                 'integer',
-                Rule::exists('branches', 'id')->where(fn ($query) => $query->where('team_id', $team?->id)),
+                'exists:branches,id',
             ],
             'name' => [
                 'required',

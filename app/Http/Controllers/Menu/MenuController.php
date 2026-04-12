@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Menu;
 
-use App\Enums\TeamRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Menu\SaveMenuCategoryRequest;
 use App\Http\Requests\Menu\SaveMenuItemRequest;
 use App\Models\Branch;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
-use App\Models\Team;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -21,14 +20,27 @@ use Inertia\Response;
 class MenuController extends Controller
 {
     /**
-     * Display a listing of the menu categories and menu items.
+     * Get branches accessible by the current user.
      */
-    public function index(Request $request, Team $current_team): Response
+    private function getAccessibleBranches(): Collection
     {
-        $branches = Branch::query()
-            ->where('team_id', $current_team->id)
+        $user = auth()->user();
+
+        return Branch::query()
+            ->where(function ($query) use ($user) {
+                $query->where('user_id', $user->id)
+                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
+            })
             ->orderBy('name')
             ->get(['id', 'name']);
+    }
+
+    /**
+     * Display a listing of the menu categories and menu items.
+     */
+    public function index(Request $request): Response
+    {
+        $branches = $this->getAccessibleBranches();
 
         $selectedBranchId = $request->integer('branch_id');
 
@@ -37,10 +49,10 @@ class MenuController extends Controller
         }
 
         $categoriesQuery = MenuCategory::query()
-            ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id));
+            ->whereIn('branch_id', $branches->pluck('id'));
 
         $itemsQuery = MenuItem::query()
-            ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id))
+            ->whereIn('branch_id', $branches->pluck('id'))
             ->with('category:id,name');
 
         if ($selectedBranchId !== null) {
@@ -92,32 +104,35 @@ class MenuController extends Controller
                 ->values(),
             'metrics' => [
                 'categories' => MenuCategory::query()
-                    ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id))
+                    ->whereIn('branch_id', $branches->pluck('id'))
                     ->count(),
                 'items' => MenuItem::query()
-                    ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id))
+                    ->whereIn('branch_id', $branches->pluck('id'))
                     ->count(),
                 'available_items' => MenuItem::query()
-                    ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id))
+                    ->whereIn('branch_id', $branches->pluck('id'))
                     ->where('is_available', true)
                     ->count(),
                 'low_stock_items' => MenuItem::query()
-                    ->whereHas('branch', fn ($query) => $query->where('team_id', $current_team->id))
+                    ->whereIn('branch_id', $branches->pluck('id'))
                     ->where('track_inventory', true)
                     ->whereNotNull('stock_quantity')
                     ->where('stock_quantity', '<=', 5)
                     ->count(),
             ],
-            'canManageMenus' => $request->user()?->teamRole($current_team)?->isAtLeast(TeamRole::Admin) ?? false,
+            'canManageMenus' => $request->user()?->hasPermissionTo('manage_branches') ?? false,
         ]);
     }
 
     /**
      * Store a newly created menu category.
      */
-    public function storeCategory(SaveMenuCategoryRequest $request, Team $current_team): RedirectResponse
+    public function storeCategory(SaveMenuCategoryRequest $request): RedirectResponse
     {
         $payload = $request->validated();
+        $branches = $this->getAccessibleBranches();
+
+        abort_unless($branches->contains('id', $payload['branch_id']), 403);
 
         MenuCategory::query()->create([
             'branch_id' => $payload['branch_id'],
@@ -130,7 +145,6 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category created.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $payload['branch_id'],
         ]);
     }
@@ -140,10 +154,10 @@ class MenuController extends Controller
      */
     public function updateCategory(
         SaveMenuCategoryRequest $request,
-        Team $current_team,
         MenuCategory $menu_category,
     ): RedirectResponse {
-        abort_unless($this->categoryBelongsToTeam($menu_category, $current_team), 404);
+        $branches = $this->getAccessibleBranches();
+        abort_unless($branches->contains('id', $menu_category->branch_id), 403);
 
         $payload = $request->validated();
 
@@ -160,7 +174,6 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category updated.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $payload['branch_id'],
         ]);
     }
@@ -168,9 +181,10 @@ class MenuController extends Controller
     /**
      * Remove the specified menu category.
      */
-    public function destroyCategory(Team $current_team, MenuCategory $menu_category): RedirectResponse
+    public function destroyCategory(Request $request, MenuCategory $menu_category): RedirectResponse
     {
-        abort_unless($this->categoryBelongsToTeam($menu_category, $current_team), 404);
+        $branches = $this->getAccessibleBranches();
+        abort_unless($branches->contains('id', $menu_category->branch_id), 403);
 
         $branchId = $menu_category->branch_id;
 
@@ -179,7 +193,6 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category deleted.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $branchId,
         ]);
     }
@@ -187,9 +200,16 @@ class MenuController extends Controller
     /**
      * Store a newly created menu item.
      */
-    public function storeItem(SaveMenuItemRequest $request, Team $current_team): RedirectResponse
+    public function storeItem(SaveMenuItemRequest $request): RedirectResponse
     {
         $payload = $request->validated();
+        $branches = $this->getAccessibleBranches();
+
+        abort_unless($branches->contains('id', $payload['branch_id']), 403);
+        $branches = $this->getAccessibleBranches();
+
+        abort_unless($branches->contains('id', $payload['branch_id']), 403);
+
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
         $imagePath = $this->storeMenuImage($request->file('image'));
         $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
@@ -211,7 +231,6 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item created.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $payload['branch_id'],
         ]);
     }
@@ -221,10 +240,10 @@ class MenuController extends Controller
      */
     public function updateItem(
         SaveMenuItemRequest $request,
-        Team $current_team,
         MenuItem $menu_item,
     ): RedirectResponse {
-        abort_unless($this->itemBelongsToTeam($menu_item, $current_team), 404);
+        $branches = $this->getAccessibleBranches();
+        abort_unless($branches->contains('id', $menu_item->branch_id), 403);
 
         $payload = $request->validated();
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
@@ -257,7 +276,6 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item updated.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $payload['branch_id'],
         ]);
     }
@@ -265,9 +283,10 @@ class MenuController extends Controller
     /**
      * Remove the specified menu item.
      */
-    public function destroyItem(Team $current_team, MenuItem $menu_item): RedirectResponse
+    public function destroyItem(Request $request, MenuItem $menu_item): RedirectResponse
     {
-        abort_unless($this->itemBelongsToTeam($menu_item, $current_team), 404);
+        $branches = $this->getAccessibleBranches();
+        abort_unless($branches->contains('id', $menu_item->branch_id), 403);
 
         $branchId = $menu_item->branch_id;
         $this->deleteMenuImageFromPublicDisk($menu_item->image_url);
@@ -277,31 +296,8 @@ class MenuController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item deleted.')]);
 
         return to_route('menu.index', [
-            'current_team' => $current_team->slug,
             'branch_id' => $branchId,
         ]);
-    }
-
-    /**
-     * Determine whether the category belongs to the specified team.
-     */
-    private function categoryBelongsToTeam(MenuCategory $category, Team $team): bool
-    {
-        return Branch::query()
-            ->whereKey($category->branch_id)
-            ->where('team_id', $team->id)
-            ->exists();
-    }
-
-    /**
-     * Determine whether the menu item belongs to the specified team.
-     */
-    private function itemBelongsToTeam(MenuItem $item, Team $team): bool
-    {
-        return Branch::query()
-            ->whereKey($item->branch_id)
-            ->where('team_id', $team->id)
-            ->exists();
     }
 
     /**

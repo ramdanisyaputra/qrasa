@@ -130,7 +130,6 @@ export default function MenuIndex({
     canManageMenus,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    const { currentTeam } = usePage().props;
     const [categorySearch, setCategorySearch] = useState('');
     const [categoryOrder] = useState<'name_asc' | 'name_desc' | 'items_desc'>('name_asc');
     const [itemSearch, setItemSearch] = useState('');
@@ -223,10 +222,6 @@ export default function MenuIndex({
         return visibleItems.slice(start, start + itemRowsPerPage);
     }, [currentItemPage, itemRowsPerPage, visibleItems]);
 
-    if (!currentTeam) {
-        return null;
-    }
-
     return (
         <>
             <Head title="Menu Management" />
@@ -280,7 +275,7 @@ export default function MenuIndex({
                         <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
 
                         <Form
-                            {...menuIndex.form(currentTeam.slug)}
+                            {...menuIndex.form()}
                             className="w-full sm:w-auto"
                         >
                             <select
@@ -357,7 +352,7 @@ export default function MenuIndex({
                                     </DialogHeader>
 
                                     <Form
-                                        {...storeCategory.form(currentTeam.slug)}
+                                        {...storeCategory.form()}
                                         resetOnSuccess={['name', 'sort_order']}
                                         className="grid gap-4"
                                     >
@@ -519,7 +514,7 @@ export default function MenuIndex({
                                                             Edit
                                                         </DropdownMenuItem>
                                                         <Form
-                                                            {...destroyCategory.form([currentTeam.slug, category.id])}
+                                                            {...destroyCategory.form([category.id])}
                                                             onSubmit={(event) => {
                                                                 if (!confirm(`Hapus kategori ${category.name}?`)) {
                                                                     event.preventDefault();
@@ -591,7 +586,7 @@ export default function MenuIndex({
                                                                 Edit
                                                             </DropdownMenuItem>
                                                             <Form
-                                                                {...destroyCategory.form([currentTeam.slug, category.id])}
+                                                                {...destroyCategory.form([category.id])}
                                                                 onSubmit={(event) => {
                                                                     if (!confirm(`Hapus kategori ${category.name}?`)) {
                                                                         event.preventDefault();
@@ -701,7 +696,7 @@ export default function MenuIndex({
                                     ) : null}
 
                                     <Form
-                                        {...storeItem.form(currentTeam.slug)}
+                                        {...storeItem.form()}
                                         resetOnSuccess={[
                                             'name',
                                             'description',
@@ -1068,7 +1063,7 @@ export default function MenuIndex({
                                                             Edit
                                                         </DropdownMenuItem>
                                                         <Form
-                                                            {...destroyItem.form([currentTeam.slug, item.id])}
+                                                            {...destroyItem.form([item.id])}
                                                             onSubmit={(event) => {
                                                                 if (!confirm(`Hapus item ${item.name}?`)) {
                                                                     event.preventDefault();
@@ -1154,7 +1149,7 @@ export default function MenuIndex({
                                                                 Edit
                                                             </DropdownMenuItem>
                                                             <Form
-                                                                {...destroyItem.form([currentTeam.slug, item.id])}
+                                                                {...destroyItem.form([item.id])}
                                                                 onSubmit={(event) => {
                                                                     if (!confirm(`Hapus item ${item.name}?`)) {
                                                                         event.preventDefault();
@@ -1248,7 +1243,7 @@ export default function MenuIndex({
 
                         {editingCategory ? (
                             <Form
-                                {...updateCategory.form([currentTeam.slug, editingCategory.id])}
+                                {...updateCategory.form([editingCategory.id])}
                                 className="grid gap-4"
                                 onSuccess={() => setEditingCategory(null)}
                             >
@@ -1332,7 +1327,7 @@ export default function MenuIndex({
 
                         {editingItem ? (
                             <Form
-                                {...updateItem.form([currentTeam.slug, editingItem.id])}
+                                {...updateItem.form([editingItem.id])}
                                 encType="multipart/form-data"
                                 className="grid gap-4"
                                 onSuccess={() => setEditingItem(null)}
@@ -1557,11 +1552,11 @@ export default function MenuIndex({
     );
 }
 
-MenuIndex.layout = (props: { currentTeam?: { slug: string } | null }) => ({
+MenuIndex.layout = (props: object) => ({
     breadcrumbs: [
         {
             title: 'Menu Management',
-            href: props.currentTeam ? menuIndex(props.currentTeam.slug) : '/',
+            href: menuIndex(),
         },
     ],
 });

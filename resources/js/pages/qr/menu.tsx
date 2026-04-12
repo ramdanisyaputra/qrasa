@@ -1,6 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Minus, Plus } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { store as storeQrOrder } from '@/routes/qr-orders';
+import { show as showQrCart } from '@/routes/qr-cart';
 
 type MenuItem = {
     id: number;
@@ -138,13 +138,37 @@ const readGuestProfile = (token: string): { name: string; phone: string } | null
     }
 };
 
+const readGuestCart = (token: string): Record<string, CartLine> => {
+    if (typeof window === 'undefined') {
+        return {};
+    }
+
+    const storageKey = `qr_guest_cart:${token}`;
+    const rawValue = window.localStorage.getItem(storageKey);
+
+    if (!rawValue) {
+        return {};
+    }
+
+    try {
+        const parsedValue = JSON.parse(rawValue) as unknown;
+
+        if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+            return {};
+        }
+
+        return parsedValue as Record<string, CartLine>;
+    } catch {
+        window.localStorage.removeItem(storageKey);
+
+        return {};
+    }
+};
+
 export default function QrMenu({ table, branch, categories }: Props) {
-    const [customerName, setCustomerName] = useState(() => readGuestProfile(table.qr_token)?.name ?? '');
-    const [customerPhone, setCustomerPhone] = useState(() => readGuestProfile(table.qr_token)?.phone ?? '');
-    const [orderNotes, setOrderNotes] = useState('');
-    const [welcomeName, setWelcomeName] = useState(() => readGuestProfile(table.qr_token)?.name ?? '');
-    const [welcomePhone, setWelcomePhone] = useState(() => readGuestProfile(table.qr_token)?.phone ?? '');
-    const [hasEnteredGuestInfo, setHasEnteredGuestInfo] = useState(() => readGuestProfile(table.qr_token) !== null);
+    const [welcomeName, setWelcomeName] = useState('');
+    const [welcomePhone, setWelcomePhone] = useState('');
+    const [hasEnteredGuestInfo, setHasEnteredGuestInfo] = useState(false);
     const [welcomeError, setWelcomeError] = useState('');
     const [search, setSearch] = useState('');
     const [activeCategoryId, setActiveCategoryId] = useState<'all' | number>('all');
@@ -152,8 +176,46 @@ export default function QrMenu({ table, branch, categories }: Props) {
     const [activeItemQuantity, setActiveItemQuantity] = useState(1);
     const [activeItemNotes, setActiveItemNotes] = useState('');
     const [activeItemSelectedOptions, setActiveItemSelectedOptions] = useState<Record<string, string>>({});
-    const [cartDialogOpen, setCartDialogOpen] = useState(false);
     const [cart, setCart] = useState<Record<string, CartLine>>({});
+    const [isClientReady, setIsClientReady] = useState(false);
+
+    useEffect(() => {
+        const profile = readGuestProfile(table.qr_token);
+        const nextCart = readGuestCart(table.qr_token);
+        let isActive = true;
+
+        queueMicrotask(() => {
+            if (!isActive) {
+                return;
+            }
+
+            setWelcomeName(profile?.name ?? '');
+            setWelcomePhone(profile?.phone ?? '');
+            setHasEnteredGuestInfo(profile !== null);
+            setCart(nextCart);
+            setIsClientReady(true);
+        });
+
+        return () => {
+            isActive = false;
+        };
+    }, [table.qr_token]);
+
+    useEffect(() => {
+        if (!isClientReady || typeof window === 'undefined') {
+            return;
+        }
+
+        const storageKey = `qr_guest_cart:${table.qr_token}`;
+
+        if (Object.keys(cart).length === 0) {
+            window.localStorage.removeItem(storageKey);
+
+            return;
+        }
+
+        window.localStorage.setItem(storageKey, JSON.stringify(cart));
+    }, [cart, isClientReady, table.qr_token]);
 
     const allMenuItems = useMemo<DisplayMenuItem[]>(
         () =>
@@ -278,42 +340,6 @@ export default function QrMenu({ table, branch, categories }: Props) {
         setActiveItemId(null);
     };
 
-    const updateCartLineQuantity = (cartKey: string, quantity: number) => {
-        setCart((previousCart) => {
-            const existing = previousCart[cartKey];
-
-            if (!existing) {
-                return previousCart;
-            }
-
-            const nextQuantity = Math.max(0, quantity);
-
-            if (nextQuantity === 0) {
-                const nextCart = { ...previousCart };
-                delete nextCart[cartKey];
-
-                return nextCart;
-            }
-
-            return {
-                ...previousCart,
-                [cartKey]: {
-                    ...existing,
-                    quantity: nextQuantity,
-                },
-            };
-        });
-    };
-
-    const removeCartLine = (cartKey: string) => {
-        setCart((previousCart) => {
-            const nextCart = { ...previousCart };
-            delete nextCart[cartKey];
-
-            return nextCart;
-        });
-    };
-
     const submitGuestIdentity = () => {
         const trimmedName = welcomeName.trim();
         const trimmedPhone = welcomePhone.trim();
@@ -334,40 +360,8 @@ export default function QrMenu({ table, branch, categories }: Props) {
             }),
         );
 
-        setCustomerName(trimmedName);
-        setCustomerPhone(trimmedPhone);
         setHasEnteredGuestInfo(true);
         setWelcomeError('');
-    };
-
-    const formatSelectedOptions = (item: CartLine): string => {
-        return Object.entries(item.selected_options)
-            .map(([label, value]) => `${label}: ${value}`)
-            .join(' | ');
-    };
-
-    const formatItemNotesForSubmit = (item: CartLine): string => {
-        const optionParts: string[] = [];
-
-        item.customization_options.forEach((option) => {
-            const selectedValue = item.selected_options[option.label];
-
-            if (selectedValue) {
-                optionParts.push(`${option.label}: ${selectedValue}`);
-            }
-        });
-
-        const optionNote = optionParts.join(' | ');
-
-        if (optionNote === '') {
-            return item.notes.trim();
-        }
-
-        if (item.notes.trim() === '') {
-            return optionNote;
-        }
-
-        return `${item.notes.trim()} | ${optionNote}`;
     };
 
     return (
@@ -375,14 +369,14 @@ export default function QrMenu({ table, branch, categories }: Props) {
             <Head title={`Menu QR • ${branch.name}`} />
 
             <main className="mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-40 md:p-6">
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                    <p className="text-xs uppercase tracking-[0.12em] text-[#8f1e31]">
+                <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
+                    <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-white/80">
                         QR Ordering
                     </p>
-                    <h1 className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
+                    <h1 className="mt-1 font-sans text-3xl font-semibold leading-tight text-white md:text-[1.9rem]">
                         {branch.name}
                     </h1>
-                    <p className="mt-1 text-sm text-neutral-600">
+                    <p className="mt-1 text-sm text-white/85">
                         Meja {table.code}
                         {branch.address ? ` • ${branch.address}` : ''}
                     </p>
@@ -567,177 +561,14 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                         {cartItems.length} varian • {currencyFormatter.format(subtotal)}
                                     </p>
                                 </div>
-                                <Button
-                                    type="button"
-                                    className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                    onClick={() => setCartDialogOpen(true)}
+                                <Link
+                                    href={showQrCart.url(table.qr_token)}
+                                    className="inline-flex h-10 items-center justify-center rounded-md bg-[#b11226] px-4 text-sm font-medium text-white transition-colors hover:bg-[#920f1f]"
                                 >
                                     Kelola Keranjang
-                                </Button>
+                                </Link>
                             </div>
                         </div>
-
-                        <Dialog open={cartDialogOpen} onOpenChange={setCartDialogOpen}>
-                            <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-2xl">
-                                <DialogHeader>
-                                    <DialogTitle>Checkout Pesanan</DialogTitle>
-                                    <DialogDescription>
-                                        Kelola item di keranjang lalu kirim pesanan.
-                                    </DialogDescription>
-                                </DialogHeader>
-
-                                <Form {...storeQrOrder.form(table.qr_token)} className="space-y-4">
-                                    {({ processing, errors }) => (
-                                        <>
-                                            <div className="max-h-[260px] space-y-2 overflow-y-auto rounded-lg border border-[#f0dde1] bg-[#fffafb] p-3">
-                                                {cartItems.length === 0 ? (
-                                                    <p className="text-sm text-neutral-500">Keranjang masih kosong.</p>
-                                                ) : (
-                                                    cartItems.map((item) => (
-                                                        <div key={item.cart_key} className="rounded-lg border border-[#f0dde1] bg-white p-3">
-                                                            <div className="flex items-start justify-between gap-2">
-                                                                <div>
-                                                                    <p className="font-medium text-[#1d1d1d]">{item.name}</p>
-                                                                    {formatSelectedOptions(item) ? (
-                                                                        <p className="text-xs text-neutral-500">{formatSelectedOptions(item)}</p>
-                                                                    ) : null}
-                                                                    {item.notes.trim() ? (
-                                                                        <p className="text-xs text-neutral-500">Catatan: {item.notes}</p>
-                                                                    ) : null}
-                                                                </div>
-                                                                <button
-                                                                    type="button"
-                                                                    className="text-xs font-medium text-rose-700 hover:text-rose-800"
-                                                                    onClick={() => removeCartLine(item.cart_key)}
-                                                                >
-                                                                    Hapus
-                                                                </button>
-                                                            </div>
-
-                                                            <div className="mt-2 flex items-center justify-between">
-                                                                <p className="text-sm font-semibold text-[#b11226]">
-                                                                    {currencyFormatter.format(item.unit_price * item.quantity)}
-                                                                </p>
-                                                                <div className="flex items-center gap-2">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => updateCartLineQuantity(item.cart_key, item.quantity - 1)}
-                                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                                                    >
-                                                                        <Minus className="size-4" />
-                                                                    </button>
-                                                                    <span className="min-w-8 text-center text-sm font-semibold text-[#1d1d1d]">
-                                                                        {item.quantity}
-                                                                    </span>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => updateCartLineQuantity(item.cart_key, item.quantity + 1)}
-                                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                                                    >
-                                                                        <Plus className="size-4" />
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ))
-                                                )}
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="customer_name">Nama customer</Label>
-                                                <Input
-                                                    id="customer_name"
-                                                    name="customer_name"
-                                                    value={customerName}
-                                                    onChange={(event) => setCustomerName(event.target.value)}
-                                                    placeholder="Wajib"
-                                                />
-                                                <InputError message={errors.customer_name} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="customer_phone">Nomor telepon</Label>
-                                                <Input
-                                                    id="customer_phone"
-                                                    name="customer_phone"
-                                                    value={customerPhone}
-                                                    onChange={(event) => setCustomerPhone(event.target.value)}
-                                                    placeholder="Wajib"
-                                                />
-                                                <InputError message={errors.customer_phone} />
-                                            </div>
-
-                                            <div className="grid gap-2">
-                                                <Label htmlFor="notes">Catatan pesanan</Label>
-                                                <textarea
-                                                    id="notes"
-                                                    name="notes"
-                                                    value={orderNotes}
-                                                    onChange={(event) => setOrderNotes(event.target.value)}
-                                                    rows={3}
-                                                    className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                    placeholder="Opsional"
-                                                />
-                                                <InputError message={errors.notes} />
-                                            </div>
-
-                                            {cartItems.map((item, index) => (
-                                                <Fragment key={item.cart_key}>
-                                                    <input
-                                                        type="hidden"
-                                                        name={`items[${index}][menu_item_id]`}
-                                                        value={item.menu_item_id}
-                                                    />
-                                                    <input
-                                                        type="hidden"
-                                                        name={`items[${index}][quantity]`}
-                                                        value={item.quantity}
-                                                    />
-                                                    <input
-                                                        type="hidden"
-                                                        name={`items[${index}][notes]`}
-                                                        value={formatItemNotesForSubmit(item)}
-                                                    />
-                                                </Fragment>
-                                            ))}
-
-                                            <InputError message={errors.items} />
-
-                                            <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
-                                                <p className="text-sm text-neutral-600">
-                                                    {cartItems.length} item dipilih
-                                                </p>
-                                                <p className="text-lg font-semibold text-[#1d1d1d]">
-                                                    {currencyFormatter.format(subtotal)}
-                                                </p>
-                                            </div>
-
-                                            <Button
-                                                type="submit"
-                                                className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                disabled={
-                                                    processing ||
-                                                    cartItems.length === 0 ||
-                                                    customerName.trim() === '' ||
-                                                    customerPhone.trim() === ''
-                                                }
-                                            >
-                                                {processing ? 'Mengirim pesanan...' : 'Kirim Pesanan'}
-                                            </Button>
-
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                className="w-full"
-                                                onClick={() => setCartDialogOpen(false)}
-                                            >
-                                                Tutup
-                                            </Button>
-                                        </>
-                                    )}
-                                </Form>
-                            </DialogContent>
-                        </Dialog>
                     </>
                 ) : null}
 
@@ -767,7 +598,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                     <img
                                         src={resolveImageUrl(activeItem.image_url) ?? undefined}
                                         alt={activeItem.name}
-                                        className="h-52 w-full rounded-lg object-cover"
+                                        className="max-h-[52dvh] w-full rounded-lg bg-[#12090b] object-contain"
                                         loading="lazy"
                                         onError={(event) => {
                                             event.currentTarget.style.display = 'none';
