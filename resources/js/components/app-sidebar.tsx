@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     BadgeDollarSign,
     Building2,
@@ -35,17 +35,31 @@ import type { NavItem } from '@/types';
 export function AppSidebar() {
     const { setOpenMobile } = useSidebar();
 
+    const page = usePage().props as {
+        auth?: {
+            permissions?: {
+                canManageBranches?: boolean;
+            };
+        };
+    };
+
+    const canManageBranches = page.auth?.permissions?.canManageBranches ?? false;
+
     const mainNavItems: NavItem[] = [
         {
             title: 'Ringkasan',
             href: dashboard(),
             icon: LayoutGrid,
         },
-        {
-            title: 'Cabang',
-            href: branchesIndex(),
-            icon: Building2,
-        },
+        ...(canManageBranches
+            ? [
+                {
+                    title: 'Cabang',
+                    href: branchesIndex(),
+                    icon: Building2,
+                },
+            ]
+            : []),
         {
             title: 'Meja',
             href: diningTablesIndex(),

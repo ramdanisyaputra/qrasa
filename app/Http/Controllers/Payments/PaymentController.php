@@ -48,6 +48,10 @@ class PaymentController extends Controller
             $selectedBranchId = null;
         }
 
+        $canRecordPayments = $selectedBranchId !== null
+            ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-payments') ?? false)
+            : ($request->user()?->hasAnyBranchPermissionIn($branchIds, 'manage-payments') ?? false);
+
         $selectedPaymentStatus = $request->string('payment_status')->toString();
         if (! in_array($selectedPaymentStatus, ['pending', 'paid', 'failed', 'refunded'], true)) {
             $selectedPaymentStatus = null;
@@ -164,7 +168,7 @@ class PaymentController extends Controller
                     ->whereDate('paid_at', $today)
                     ->sum('amount'), 2),
             ],
-            'canRecordPayments' => true,
+            'canRecordPayments' => $canRecordPayments,
         ]);
     }
 
@@ -182,6 +186,8 @@ class PaymentController extends Controller
             ->whereIn('branch_id', $branchIds)
             ->with(['payments', 'diningTable'])
             ->findOrFail((int) $payload['order_id']);
+
+        abort_unless($request->user()?->hasBranchPermission((int) $order->branch_id, 'manage-payments'), 403);
 
         $amount = round((float) $payload['amount'], 2);
 

@@ -1,6 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { ChevronDown, Layers3, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -121,6 +121,29 @@ const serializeCustomizationRows = (rows: CustomizationRow[]): string => {
         .join('\n');
 };
 
+const priceInputFormatter = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 0,
+});
+
+const normalizePriceInput = (value: string): string => value.replace(/[^\d]/g, '');
+
+const formatPriceInput = (value: string): string => {
+    const digitsOnlyValue = normalizePriceInput(value);
+
+    if (digitsOnlyValue === '') {
+        return '';
+    }
+
+    return priceInputFormatter.format(Number(digitsOnlyValue));
+};
+
+const getMenuTabFromUrl = (url: string): 'categories' | 'items' => {
+    const query = url.split('?')[1] ?? '';
+    const tab = new URLSearchParams(query).get('tab');
+
+    return tab === 'items' ? 'items' : 'categories';
+};
+
 export default function MenuIndex({
     branches,
     selectedBranchId,
@@ -129,6 +152,7 @@ export default function MenuIndex({
     metrics,
     canManageMenus,
 }: Props) {
+    const page = usePage();
     const mobileRowPreviewLimit = 4;
     const [categorySearch, setCategorySearch] = useState('');
     const [categoryOrder] = useState<'name_asc' | 'name_desc' | 'items_desc'>('name_asc');
@@ -140,16 +164,28 @@ export default function MenuIndex({
     const [categoryPage, setCategoryPage] = useState(1);
     const [itemRowsPerPage, setItemRowsPerPage] = useState<10 | 25 | 50>(10);
     const [itemPage, setItemPage] = useState(1);
-    const [activeDataTab, setActiveDataTab] = useState<'categories' | 'items'>('categories');
+    const [activeDataTab, setActiveDataTab] = useState<'categories' | 'items'>(() => getMenuTabFromUrl(page.url));
     const [showAllCategoriesMobileRows, setShowAllCategoriesMobileRows] = useState(false);
     const [showAllItemsMobileRows, setShowAllItemsMobileRows] = useState(false);
     const [createCustomizationModalOpen, setCreateCustomizationModalOpen] = useState(false);
+    const [createPriceDisplay, setCreatePriceDisplay] = useState('');
+    const [editPriceDisplay, setEditPriceDisplay] = useState('');
     const [createCustomizationRows, setCreateCustomizationRows] = useState<CustomizationRow[]>([
         { id: 1, label: '', values: '' },
     ]);
     const [editCustomizationRows, setEditCustomizationRows] = useState<CustomizationRow[]>([
         { id: 1, label: '', values: '' },
     ]);
+
+    useEffect(() => {
+        if (editingItem === null) {
+            setEditPriceDisplay('');
+
+            return;
+        }
+
+        setEditPriceDisplay(priceInputFormatter.format(Math.round(editingItem.price)));
+    }, [editingItem]);
 
     const activeBranchId = selectedBranchId ?? branches[0]?.id ?? null;
     const categoriesForActiveBranch = categories.filter(
@@ -270,30 +306,32 @@ export default function MenuIndex({
                     </div>
                 </section>
 
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
+                {branches.length > 1 ? (
+                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
 
-                        <Form
-                            {...menuIndex.form()}
-                            className="w-full sm:w-auto"
-                        >
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={activeBranchId ?? ''}
-                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            <Form
+                                {...menuIndex.form()}
+                                className="w-full sm:w-auto"
                             >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </Form>
-                    </div>
-                </section>
+                                <select
+                                    id="branch_id"
+                                    name="branch_id"
+                                    defaultValue={activeBranchId ?? ''}
+                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                >
+                                    {branches.map((branch) => (
+                                        <option key={branch.id} value={branch.id}>
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Form>
+                        </div>
+                    </section>
+                ) : null}
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-3 md:p-4">
                     <div className="grid grid-cols-2 gap-2">
@@ -704,6 +742,7 @@ export default function MenuIndex({
                                             'image',
                                             'stock_quantity',
                                         ]}
+                                        onSuccess={() => setCreatePriceDisplay('')}
                                         encType="multipart/form-data"
                                         className="grid gap-4"
                                     >
@@ -749,13 +788,18 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_item_price">Harga</Label>
+                                                    <input
+                                                        type="hidden"
+                                                        name="price"
+                                                        value={normalizePriceInput(createPriceDisplay)}
+                                                    />
                                                     <Input
                                                         id="create_item_price"
-                                                        type="number"
-                                                        step="0.01"
-                                                        min={0}
-                                                        name="price"
-                                                        placeholder="35000"
+                                                        type="text"
+                                                        inputMode="numeric"
+                                                        value={createPriceDisplay}
+                                                        onChange={(event) => setCreatePriceDisplay(formatPriceInput(event.target.value))}
+                                                        placeholder="35.000"
                                                         required
                                                     />
                                                     <InputError message={errors.price} />
@@ -1367,13 +1411,18 @@ export default function MenuIndex({
 
                                             <div className="grid gap-2">
                                                 <Label htmlFor="edit_item_price">Harga</Label>
+                                                <input
+                                                    type="hidden"
+                                                    name="price"
+                                                    value={normalizePriceInput(editPriceDisplay)}
+                                                />
                                                 <Input
                                                     id="edit_item_price"
-                                                    type="number"
-                                                    step="0.01"
-                                                    min={0}
-                                                    name="price"
-                                                    defaultValue={editingItem.price}
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={editPriceDisplay}
+                                                    onChange={(event) => setEditPriceDisplay(formatPriceInput(event.target.value))}
+                                                    placeholder="35.000"
                                                     required
                                                 />
                                                 <InputError message={errors.price} />

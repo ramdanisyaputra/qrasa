@@ -8,6 +8,7 @@ use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class KitchenBoardController extends Controller
     /**
      * Get branches accessible by the current user.
      */
-    private function getAccessibleBranches(): \Illuminate\Database\Eloquent\Collection
+    private function getAccessibleBranches(): Collection
     {
         $user = auth()->user();
 
@@ -44,6 +45,11 @@ class KitchenBoardController extends Controller
         if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
             $selectedBranchId = null;
         }
+
+        $branchIds = $branches->pluck('id')->toArray();
+        $canUpdateOrders = $selectedBranchId !== null
+            ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-orders') ?? false)
+            : ($request->user()?->hasAnyBranchPermissionIn($branchIds, 'manage-orders') ?? false);
 
         // Map statuses to kitchen board sections
         $incomingStatusValues = [OrderStatus::New->value, OrderStatus::Confirmed->value];
@@ -158,7 +164,7 @@ class KitchenBoardController extends Controller
                 'preparing_count' => count($preparingOrders),
                 'ready_count' => count($readyOrders),
             ],
-            'canUpdateOrders' => $request->user()?->hasPermissionTo('manage_branches') ?? false,
+            'canUpdateOrders' => $canUpdateOrders,
         ]);
     }
 
@@ -171,6 +177,7 @@ class KitchenBoardController extends Controller
     ): RedirectResponse {
         $branches = $this->getAccessibleBranches();
         abort_unless($branches->contains('id', $order->branch_id), 403);
+        abort_unless($request->user()?->hasBranchPermission((int) $order->branch_id, 'manage-orders'), 403);
 
         $currentStatus = OrderStatus::tryFrom($order->status);
         $nextStatus = OrderStatus::from($request->validated('status'));

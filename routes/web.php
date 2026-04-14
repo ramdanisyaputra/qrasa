@@ -9,6 +9,8 @@ use App\Http\Controllers\OwnerAssistantController;
 use App\Http\Controllers\Payments\PaymentController;
 use App\Http\Controllers\Promos\PromoController;
 use App\Http\Controllers\Qr\QrOrderingController;
+use App\Http\Controllers\Roles\BranchRoleController;
+use App\Http\Controllers\Roles\RoleController;
 use App\Http\Controllers\Users\BranchUserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -35,8 +37,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Branch user management
     Route::get('branches/{branch}/users', [BranchUserController::class, 'index'])->name('branch-users.index');
     Route::post('branches/{branch}/users', [BranchUserController::class, 'store'])->name('branch-users.store');
-    Route::patch('branches/{branch}/users/{user}', [BranchUserController::class, 'updatePermissions'])->name('branch-users.update');
+    Route::patch('branches/{branch}/users/{user}', [BranchUserController::class, 'update'])->name('branch-users.update');
     Route::delete('branches/{branch}/users/{user}', [BranchUserController::class, 'destroy'])->name('branch-users.destroy');
+
+    // Branch role management (scoped inside branch members management)
+    Route::post('branches/{branch}/roles', [BranchRoleController::class, 'store'])->name('branch-roles.store');
+    Route::patch('branches/{branch}/roles/{branchRole}', [BranchRoleController::class, 'update'])->name('branch-roles.update');
+    Route::delete('branches/{branch}/roles/{branchRole}', [BranchRoleController::class, 'destroy'])->name('branch-roles.destroy');
 
     // Branch operations (filtering by branch through UI)
     Route::get('dining-tables', [DiningTableController::class, 'index'])->name('dining-tables.index');
@@ -65,6 +72,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('promos', [PromoController::class, 'store'])->name('promos.store');
     Route::patch('promos/{promo}', [PromoController::class, 'update'])->name('promos.update');
     Route::delete('promos/{promo}', [PromoController::class, 'destroy'])->name('promos.destroy');
+
+    // Role management
+    Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
+    Route::get('roles/create', [RoleController::class, 'create'])->name('roles.create');
+    Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
+    Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
+    Route::patch('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
+    Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
 });
 
 require __DIR__.'/settings.php';

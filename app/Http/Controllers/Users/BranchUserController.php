@@ -6,14 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\InviteUserRequest;
 use App\Http\Requests\Users\UpdateUserPermissionsRequest;
 use App\Models\Branch;
+use App\Models\BranchMembership;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class BranchUserController extends Controller
 {
@@ -26,19 +27,32 @@ class BranchUserController extends Controller
     {
         $this->authorize('manageMembers', $branch);
 
-        $users = $branch->members()->with('roles')->get()->map(function ($user) use ($branch) {
-            $isOwner = $branch->user_id === $user->id;
+        $users = $branch->memberships()
+            ->with(['user', 'role.permissions:id,name', 'extraPermissions:id,name'])
+            ->get()
+            ->map(function (BranchMembership $membership) use ($branch) {
+                $user = $membership->user;
+                $rolePermissionNames = $membership->role?->permissions->pluck('name')->values() ?? collect();
+                $additionalPermissionNames = $membership->extraPermissions->pluck('name')->values();
 
-            return [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'is_owner' => $isOwner,
-                'roles' => $user->roles->pluck('name')->toArray(),
-                'direct_permissions' => $user->permissions->pluck('name')->toArray(),
-                'created_at' => $user->created_at,
-            ];
-        });
+                return [
+                    'id' => $user->id,
+                    'membership_id' => $membership->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'is_owner' => $branch->user_id === $user->id,
+                    'branch_role_id' => $membership->branch_role_id,
+                    'role' => $membership->role?->name,
+                    'role_permissions' => $rolePermissionNames->toArray(),
+                    'additional_permission_ids' => $membership->extraPermissions->pluck('id')->toArray(),
+                    'additional_permissions' => $additionalPermissionNames->toArray(),
+                    'effective_permissions' => $rolePermissionNames
+                        ->merge($additionalPermissionNames)
+                        ->unique()
+                        ->values()
+                        ->toArray(),
+                ];
+            });
 
         // Get users that can be added to this branch
         $addableUsers = User::whereNotIn('id', $branch->members()->pluck('user_id'))
@@ -46,14 +60,57 @@ class BranchUserController extends Controller
             ->get(['id', 'name', 'email'])
             ->toArray();
 
-        $availableRoles = Role::where('guard_name', 'web')->get(['id', 'name'])->toArray();
-        $availablePermissions = Permission::where('guard_name', 'web')->get(['id', 'name'])->toArray();
+        $branchRoles = $branch->roles()
+            ->with('permissions:id,name')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($role) {
+                return [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'permission_ids' => $role->permissions->pluck('id')->toArray(),
+                    'permissions' => $role->permissions->pluck('name')->toArray(),
+                ];
+            });
+
+        // Keep permissions aligned with actual app modules shown in sidebar and operational pages.
+        $permissionCatalog = [
+            'manage-branches',
+            'view-branches',
+            'manage-members',
+            'view-members',
+            'manage-menu',
+            'view-menu',
+            'manage-tables',
+            'view-tables',
+            'manage-orders',
+            'view-orders',
+            'view-kitchen',
+            'manage-payments',
+            'view-payments',
+            'view-reports',
+        ];
+
+        $permissionOrder = array_flip($permissionCatalog);
+
+        $availablePermissions = Permission::query()
+            ->where('guard_name', 'web')
+            ->whereIn('name', $permissionCatalog)
+            ->get(['id', 'name'])
+            ->sortBy(fn (Permission $permission) => $permissionOrder[$permission->name] ?? 999)
+            ->values()
+            ->toArray();
 
         return Inertia::render('branch-users/index', [
             'branch' => $branch->only('id', 'name', 'slug'),
             'users' => $users,
             'addable_users' => $addableUsers,
-            'available_roles' => $availableRoles,
+            'branch_roles' => $branchRoles,
+            'available_roles' => $branchRoles->map(fn ($role) => [
+                'id' => $role['id'],
+                'name' => $role['name'],
+            ])->values(),
             'available_permissions' => $availablePermissions,
         ]);
     }
@@ -85,20 +142,26 @@ class BranchUserController extends Controller
                 ->with('error', "User {$user->email} is already a member of this branch.");
         }
 
+        $branchRoleId = $validated['branch_role_id'] ?? null;
+
+        // If roles exist in this branch and no role is submitted, assign the first role as safe default.
+        if ($branchRoleId === null) {
+            $branchRoleId = $branch->roles()->orderBy('id')->value('id');
+        }
+
+        $this->ensureRoleBelongsToBranch($branch, $branchRoleId);
+
         // Attach user to branch
-        $branch->members()->attach($user->id);
+        $branch->members()->attach($user->id, [
+            'branch_role_id' => $branchRoleId,
+        ]);
 
-        // Assign roles
-        foreach ($validated['roles'] ?? [] as $roleId) {
-            $role = Role::findOrFail($roleId);
-            $user->assignRole($role);
-        }
+        $membership = BranchMembership::query()
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
 
-        // Assign custom permissions
-        foreach ($validated['permissions'] ?? [] as $permId) {
-            $permission = Permission::findOrFail($permId);
-            $user->givePermissionTo($permission);
-        }
+        $membership->extraPermissions()->sync($validated['additional_permissions'] ?? []);
 
         return redirect()
             ->back()
@@ -108,15 +171,19 @@ class BranchUserController extends Controller
     /**
      * Update user roles and permissions within a branch.
      */
-    public function updatePermissions(
+    public function update(
         Branch $branch,
         User $user,
         UpdateUserPermissionsRequest $request
     ): RedirectResponse {
         $this->authorize('manageMembers', $branch);
 
-        // Verify user is a member of the branch
-        if (! $branch->members()->where('user_id', $user->id)->exists()) {
+        $membership = BranchMembership::query()
+            ->where('branch_id', $branch->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $membership) {
             throw new ModelNotFoundException('User is not a member of this branch');
         }
 
@@ -127,23 +194,18 @@ class BranchUserController extends Controller
                 ->with('error', 'Cannot modify the branch owner.');
         }
 
-        // Sync roles
-        $roles = collect($request->validated('roles', []))
-            ->map(fn ($roleId) => Role::findOrFail($roleId)->name)
-            ->toArray();
+        $branchRoleId = $request->validated('branch_role_id');
+        $this->ensureRoleBelongsToBranch($branch, $branchRoleId);
 
-        $user->syncRoles($roles);
+        $membership->update([
+            'branch_role_id' => $branchRoleId,
+        ]);
 
-        // Sync permissions
-        $permissions = collect($request->validated('permissions', []))
-            ->map(fn ($permId) => Permission::findOrFail($permId)->name)
-            ->toArray();
-
-        $user->syncPermissions($permissions);
+        $membership->extraPermissions()->sync($request->validated('additional_permissions', []));
 
         return redirect()
             ->back()
-            ->with('success', "Permissions for {$user->name} have been updated.");
+            ->with('success', "Access for {$user->name} has been updated.");
     }
 
     /**
@@ -167,13 +229,24 @@ class BranchUserController extends Controller
 
         $branch->members()->detach($user->id);
 
-        // Optionally revoke all roles/permissions from user globally
-        // (comment out if you want to preserve them across branches)
-        $user->syncRoles([]);
-        $user->syncPermissions([]);
-
         return redirect()
             ->back()
             ->with('success', "{$user->name} has been removed from {$branch->name}.");
+    }
+
+    /**
+     * Ensure selected role belongs to the same branch.
+     */
+    private function ensureRoleBelongsToBranch(Branch $branch, ?int $branchRoleId): void
+    {
+        if ($branchRoleId === null) {
+            return;
+        }
+
+        if (! $branch->roles()->whereKey($branchRoleId)->exists()) {
+            throw ValidationException::withMessages([
+                'branch_role_id' => 'Selected role is not available in this branch.',
+            ]);
+        }
     }
 }

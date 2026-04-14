@@ -16,23 +16,12 @@ class InviteUserRequest extends FormRequest
         return [
             // Either user_id for existing user OR email+name+password for new user
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'email' => ['nullable', 'email', 'unique:users,email'],
-            'name' => ['nullable', 'string', 'max:255'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-            'roles' => ['nullable', 'array'],
-            'roles.*' => ['integer', 'exists:roles,id'],
-            'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['integer', 'exists:permissions,id'],
+            'email' => ['required_without:user_id', 'nullable', 'email', 'unique:users,email'],
+            'name' => ['required_without:user_id', 'nullable', 'string', 'max:255'],
+            'password' => ['required_without:user_id', 'nullable', 'string', 'min:8', 'confirmed'],
+            'branch_role_id' => ['nullable', 'integer', 'exists:branch_roles,id'],
+            'additional_permissions' => ['nullable', 'array'],
+            'additional_permissions.*' => ['integer', 'exists:permissions,id'],
         ];
-    }
-
-    protected function prepareForValidation(): void
-    {
-        // At least one mode must be provided
-        if (! $this->filled('user_id') && ! ($this->filled('email') && $this->filled('name') && $this->filled('password'))) {
-            $this->merge([
-                'must_have_user_or_email' => false,
-            ]);
-        }
     }
 }

@@ -18,6 +18,10 @@ class RolePermissionSeeder extends Seeder
 
         // Create permissions
         $permissions = [
+            // Branch management
+            'manage-branches',
+            'view-branches',
+
             // Member management
             'manage-members',
             'view-members',
@@ -57,6 +61,8 @@ class RolePermissionSeeder extends Seeder
         $ownerRole->syncPermissions($permissions);
 
         $managerRole->syncPermissions([
+            'manage-branches',
+            'view-branches',
             'manage-members',
             'view-members',
             'manage-menu',
@@ -72,6 +78,7 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         $staffRole->syncPermissions([
+            'view-branches',
             'view-members',
             'view-menu',
             'view-tables',
@@ -81,6 +88,7 @@ class RolePermissionSeeder extends Seeder
         ]);
 
         $cashierRole->syncPermissions([
+            'view-branches',
             'view-orders',
             'manage-payments',
             'view-payments',

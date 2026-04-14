@@ -55,6 +55,10 @@ class OrderController extends Controller
 
         $branchIds = $branches->pluck('id')->toArray();
 
+        $canUpdateOrders = $selectedBranchId !== null
+            ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-orders') ?? false)
+            : ($request->user()?->hasAnyBranchPermissionIn($branchIds, 'manage-orders') ?? false);
+
         $ordersQuery = Order::query()
             ->whereIn('branch_id', $branchIds)
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
@@ -148,7 +152,7 @@ class OrderController extends Controller
                     ->whereDate('created_at', $today)
                     ->sum('total_amount'), 2),
             ],
-            'canUpdateOrders' => true,
+            'canUpdateOrders' => $canUpdateOrders,
         ]);
     }
 
@@ -159,7 +163,10 @@ class OrderController extends Controller
         UpdateOrderStatusRequest $request,
         Order $order,
     ): RedirectResponse {
-        $this->authorize('update', $order);
+        $branches = $this->getAccessibleBranches();
+
+        abort_unless($branches->contains('id', $order->branch_id), 403);
+        abort_unless($request->user()?->hasBranchPermission((int) $order->branch_id, 'manage-orders'), 403);
 
         $currentStatus = OrderStatus::tryFrom($order->status);
         $nextStatus = OrderStatus::from($request->validated('status'));

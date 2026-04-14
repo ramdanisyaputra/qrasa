@@ -225,22 +225,24 @@ export default function OrdersIndex({
 
                         <Form
                             {...ordersIndex.form()}
-                            className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"
+                            className={`grid w-full gap-2 sm:w-auto ${branches.length > 1 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}
                         >
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={filters.branch_id ?? ''}
-                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                <option value="">Semua cabang</option>
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
+                            {branches.length > 1 ? (
+                                <select
+                                    id="branch_id"
+                                    name="branch_id"
+                                    defaultValue={filters.branch_id ?? ''}
+                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                >
+                                    <option value="">Semua cabang</option>
+                                    {branches.map((branch) => (
+                                        <option key={branch.id} value={branch.id}>
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            ) : null}
 
                             <select
                                 id="status"

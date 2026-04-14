@@ -368,12 +368,12 @@ export default function QrMenu({ table, branch, categories }: Props) {
         <>
             <Head title={`Menu QR • ${branch.name}`} />
 
-            <main className="mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-40 md:p-6">
-                <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
+            <main className="mx-auto min-h-screen w-full max-w-4xl space-y-4 bg-[#fff9fa] p-3 pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:space-y-5 md:px-6 md:pt-6 md:pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
+                <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-4 text-white shadow-sm md:p-5">
                     <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-white/80">
                         QR Ordering
                     </p>
-                    <h1 className="mt-1 font-sans text-3xl font-semibold leading-tight text-white md:text-[1.9rem]">
+                    <h1 className="mt-1 break-words font-sans text-2xl font-semibold leading-tight text-white md:text-[1.65rem]">
                         {branch.name}
                     </h1>
                     <p className="mt-1 text-sm text-white/85">
@@ -496,14 +496,14 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                                                 <img
                                                                     src={resolveImageUrl(item.image_url) ?? undefined}
                                                                     alt={item.name}
-                                                                    className="h-24 w-24 shrink-0 rounded-lg object-cover"
+                                                                    className="h-20 w-20 shrink-0 rounded-lg object-cover sm:h-24 sm:w-24"
                                                                     loading="lazy"
                                                                     onError={(event) => {
                                                                         event.currentTarget.style.display = 'none';
                                                                     }}
                                                                 />
                                                             ) : (
-                                                                <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-[#fff3f5] text-[11px] text-neutral-500">
+                                                                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#fff3f5] text-[11px] text-neutral-500 sm:h-24 sm:w-24">
                                                                     No Image
                                                                 </div>
                                                             )}
@@ -511,7 +511,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                                             <div className="min-w-0 flex-1 space-y-2">
                                                                 <div className="flex items-start justify-between gap-2">
                                                                     <div className="min-w-0">
-                                                                        <h3 className="truncate font-medium text-[#1d1d1d]">{item.name}</h3>
+                                                                        <h3 className="line-clamp-2 text-[0.97rem] font-medium leading-snug text-[#1d1d1d]">{item.name}</h3>
                                                                         <p className="text-xs text-neutral-500">{item.category_name}</p>
                                                                     </div>
                                                                     <p className="shrink-0 text-sm font-semibold text-[#b11226]">
@@ -553,7 +553,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                             ) : null}
                         </section>
 
-                        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#efd3d8] bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+                        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#efd3d8] bg-white/95 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
                             <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
                                 <div>
                                     <p className="text-xs text-neutral-500">Keranjang Anda</p>
@@ -563,7 +563,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                 </div>
                                 <Link
                                     href={showQrCart.url(table.qr_token)}
-                                    className="inline-flex h-10 items-center justify-center rounded-md bg-[#b11226] px-4 text-sm font-medium text-white transition-colors hover:bg-[#920f1f]"
+                                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-[#b11226] px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-[#920f1f]"
                                 >
                                     Kelola Keranjang
                                 </Link>

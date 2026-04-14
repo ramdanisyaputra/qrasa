@@ -81,7 +81,28 @@ class Branch extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'branch_members', 'branch_id', 'user_id')
+            ->withPivot(['id', 'branch_role_id'])
             ->withTimestamps();
+    }
+
+    /**
+     * Get all branch memberships for this branch.
+     *
+     * @return HasMany<BranchMembership, $this>
+     */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(BranchMembership::class);
+    }
+
+    /**
+     * Get all roles for this branch.
+     *
+     * @return HasMany<BranchRole, $this>
+     */
+    public function roles(): HasMany
+    {
+        return $this->hasMany(BranchRole::class);
     }
 
     /**

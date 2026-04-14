@@ -55,6 +55,10 @@ class DiningTableController extends Controller
             $tablesQuery->where('branch_id', $selectedBranchId);
         }
 
+        $canManageDiningTables = $selectedBranchId !== null
+            ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-tables') ?? false)
+            : false;
+
         return Inertia::render('dining-tables/index', [
             'branches' => $branches->map(fn (Branch $branch) => [
                 'id' => $branch->id,
@@ -99,7 +103,7 @@ class DiningTableController extends Controller
                     ->where('status', 'available')
                     ->count(),
             ],
-            'canManageDiningTables' => $request->user()?->hasPermissionTo('manage_branches') ?? false,
+            'canManageDiningTables' => $canManageDiningTables,
         ]);
     }
 
@@ -109,9 +113,7 @@ class DiningTableController extends Controller
     public function store(SaveDiningTableRequest $request): RedirectResponse
     {
         $payload = $request->validated();
-
-        $branch = Branch::findOrFail($payload['branch_id']);
-        $this->authorizeBranchAccess($branch);
+        $this->ensureCanManageDiningTables((int) $payload['branch_id']);
 
         DiningTable::query()->create([
             'branch_id' => $payload['branch_id'],
@@ -133,10 +135,10 @@ class DiningTableController extends Controller
      */
     public function update(SaveDiningTableRequest $request, DiningTable $dining_table): RedirectResponse
     {
-        $branch = $dining_table->branch;
-        $this->authorizeBranchAccess($branch);
+        $this->ensureCanManageDiningTables((int) $dining_table->branch_id);
 
         $payload = $request->validated();
+        $this->ensureCanManageDiningTables((int) $payload['branch_id']);
 
         $dining_table->update([
             'branch_id' => $payload['branch_id'],
@@ -157,8 +159,7 @@ class DiningTableController extends Controller
      */
     public function destroy(DiningTable $dining_table): RedirectResponse
     {
-        $branch = $dining_table->branch;
-        $this->authorizeBranchAccess($branch);
+        $this->ensureCanManageDiningTables((int) $dining_table->branch_id);
 
         $branchId = $dining_table->branch_id;
 
@@ -174,14 +175,11 @@ class DiningTableController extends Controller
     /**
      * Authorize user access to a branch.
      */
-    private function authorizeBranchAccess(Branch $branch): void
+    private function ensureCanManageDiningTables(int $branchId): void
     {
         $user = auth()->user();
 
-        abort_unless(
-            $branch->user_id === $user->id || $branch->members()->where('user_id', $user->id)->exists(),
-            403
-        );
+        abort_unless($user?->hasBranchPermission($branchId, 'manage-tables'), 403);
     }
 
     /**

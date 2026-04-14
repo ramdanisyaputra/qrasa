@@ -14,10 +14,9 @@ class UpdateUserPermissionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'roles' => ['nullable', 'array'],
-            'roles.*' => ['integer', 'exists:roles,id'],
-            'permissions' => ['nullable', 'array'],
-            'permissions.*' => ['integer', 'exists:permissions,id'],
+            'branch_role_id' => ['nullable', 'integer', 'exists:branch_roles,id'],
+            'additional_permissions' => ['nullable', 'array'],
+            'additional_permissions.*' => ['integer', 'exists:permissions,id'],
         ];
     }
 }

@@ -244,26 +244,28 @@ export default function KitchenBoard({
                 </section>
 
                 {/* Filter */}
-                <div className="flex flex-col gap-3 md:flex-row md:items-end">
-                    <div className="flex-1">
-                        <label className="block text-sm font-medium text-[#1d1d1d]">
-                            Filter Cabang
-                        </label>
-                        <Select value={String(selectedBranchId ?? ALL_BRANCHES)} onValueChange={handleBranchChange}>
-                            <SelectTrigger className="mt-2 border-[#ebd5d9]">
-                                <SelectValue placeholder="Semua cabang" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={ALL_BRANCHES}>Semua cabang</SelectItem>
-                                {branches.map((branch) => (
-                                    <SelectItem key={branch.id} value={String(branch.id)}>
-                                        {branch.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                {branches.length > 1 ? (
+                    <div className="flex flex-col gap-3 md:flex-row md:items-end">
+                        <div className="flex-1">
+                            <label className="block text-sm font-medium text-[#1d1d1d]">
+                                Filter Cabang
+                            </label>
+                            <Select value={String(selectedBranchId ?? ALL_BRANCHES)} onValueChange={handleBranchChange}>
+                                <SelectTrigger className="mt-2 border-[#ebd5d9]">
+                                    <SelectValue placeholder="Semua cabang" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value={ALL_BRANCHES}>Semua cabang</SelectItem>
+                                    {branches.map((branch) => (
+                                        <SelectItem key={branch.id} value={String(branch.id)}>
+                                            {branch.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
-                </div>
+                ) : null}
 
                 {/* Desktop: Kanban Layout */}
                 <div className="hidden gap-4 md:grid md:grid-cols-3">

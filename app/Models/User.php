@@ -65,4 +65,77 @@ class User extends Authenticatable
             ->orWhereHas('members', fn ($q) => $q->where('user_id', $this->id))
             ->get();
     }
+
+    /**
+     * Determine whether user can access branch management feature in at least one branch.
+     */
+    public function canManageAnyBranch(): bool
+    {
+        return $this->hasAnyBranchPermissionIn(
+            $this->allAccessibleBranches()->pluck('id')->toArray(),
+            'manage-branches',
+        );
+    }
+
+    /**
+     * Determine whether user has a specific permission inside a branch.
+     */
+    public function hasBranchPermission(Branch|int $branch, string $permissionName): bool
+    {
+        return $this->hasAnyBranchPermission($branch, [$permissionName]);
+    }
+
+    /**
+     * Determine whether user has any of the given permissions inside a branch.
+     *
+     * @param  array<int, string>  $permissionNames
+     */
+    public function hasAnyBranchPermission(Branch|int $branch, array $permissionNames): bool
+    {
+        $branchId = $branch instanceof Branch ? $branch->id : (int) $branch;
+        $branchOwnerId = $branch instanceof Branch
+            ? (int) $branch->user_id
+            : (int) Branch::query()->whereKey($branchId)->value('user_id');
+
+        if ($branchOwnerId === $this->id) {
+            return true;
+        }
+
+        return BranchMembership::query()
+            ->where('user_id', $this->id)
+            ->where('branch_id', $branchId)
+            ->where(function ($query) use ($permissionNames) {
+                $query->whereHas('role.permissions', fn ($permissionQuery) => $permissionQuery->whereIn('name', $permissionNames))
+                    ->orWhereHas('extraPermissions', fn ($permissionQuery) => $permissionQuery->whereIn('name', $permissionNames));
+            })
+            ->exists();
+    }
+
+    /**
+     * Determine whether user has any of the given permissions in at least one branch.
+     *
+     * @param  array<int, int>  $branchIds
+     * @param  string|array<int, string>  $permissionNames
+     */
+    public function hasAnyBranchPermissionIn(array $branchIds, string|array $permissionNames): bool
+    {
+        if ($branchIds === []) {
+            return false;
+        }
+
+        $permissions = is_array($permissionNames) ? $permissionNames : [$permissionNames];
+
+        if (Branch::query()->whereIn('id', $branchIds)->where('user_id', $this->id)->exists()) {
+            return true;
+        }
+
+        return BranchMembership::query()
+            ->where('user_id', $this->id)
+            ->whereIn('branch_id', $branchIds)
+            ->where(function ($query) use ($permissions) {
+                $query->whereHas('role.permissions', fn ($permissionQuery) => $permissionQuery->whereIn('name', $permissions))
+                    ->orWhereHas('extraPermissions', fn ($permissionQuery) => $permissionQuery->whereIn('name', $permissions));
+            })
+            ->exists();
+    }
 }

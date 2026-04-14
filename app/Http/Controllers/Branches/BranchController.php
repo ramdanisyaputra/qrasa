@@ -23,6 +23,8 @@ class BranchController extends Controller
     {
         $user = $request->user();
 
+        abort_unless($user?->canManageAnyBranch(), 403);
+
         // Get owned branches + branches where user is a member
         $branches = Branch::where('user_id', $user->id)
             ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id))
@@ -45,7 +47,7 @@ class BranchController extends Controller
                 'total' => $branches->count(),
                 'active' => $branches->where('is_active', true)->count(),
             ],
-            'canManageBranches' => true, // Authenticated users can manage their own branches
+            'canManageBranches' => true,
         ]);
     }
 
@@ -55,6 +57,9 @@ class BranchController extends Controller
     public function store(SaveBranchRequest $request): RedirectResponse
     {
         $user = $request->user();
+
+        abort_unless($user?->canManageAnyBranch(), 403);
+
         $payload = $request->validated();
 
         Branch::create([

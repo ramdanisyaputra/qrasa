@@ -1,46 +1,48 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import {
     BadgeDollarSign,
+    Building2,
     LayoutGrid,
-    Menu,
+    NotebookText,
     ScanLine,
     Search,
+    Table,
     UtensilsCrossed,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import {
     NavigationMenu,
     NavigationMenuItem,
     NavigationMenuList,
     navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
+import { index as branchesIndex } from '@/routes/branches';
+import { index as diningTablesIndex } from '@/routes/dining-tables';
+import { index as kitchenIndex } from '@/routes/kitchen';
+import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
 import type { BreadcrumbItem, NavItem } from '@/types';
@@ -63,12 +65,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const rightNavItems: NavItem[] = [
         {
-            title: 'Kitchen',
-            href: '#',
+            title: 'Papan Dapur',
+            href: kitchenIndex(),
             icon: UtensilsCrossed,
         },
         {
-            title: 'Payments',
+            title: 'Pembayaran',
             href: paymentsUrl,
             icon: BadgeDollarSign,
         },
@@ -87,79 +89,103 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         },
     ];
 
+    const [isSearchDialogOpen, setIsSearchDialogOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const searchablePages = useMemo(
+        () => [
+            {
+                title: 'Ringkasan',
+                description: 'Lihat metrik operasional utama.',
+                href: dashboardUrl,
+                icon: LayoutGrid,
+                keywords: ['overview', 'dashboard', 'ringkasan'],
+            },
+            {
+                title: 'Cabang',
+                description: 'Kelola daftar cabang restoran.',
+                href: branchesIndex(),
+                icon: Building2,
+                keywords: ['branch', 'cabang'],
+            },
+            {
+                title: 'Meja',
+                description: 'Kelola meja dan posisi duduk.',
+                href: diningTablesIndex(),
+                icon: Table,
+                keywords: ['meja', 'table'],
+            },
+            {
+                title: 'Menu',
+                description: 'Atur kategori dan item menu.',
+                href: menuIndex(),
+                icon: NotebookText,
+                keywords: ['menu', 'kategori', 'item'],
+            },
+            {
+                title: 'QR Orders',
+                description: 'Pantau pesanan dari QR menu.',
+                href: ordersUrl,
+                icon: ScanLine,
+                keywords: ['order', 'pesanan', 'qr'],
+            },
+            {
+                title: 'Papan Dapur',
+                description: 'Proses antrian pesanan dapur.',
+                href: kitchenIndex(),
+                icon: UtensilsCrossed,
+                keywords: ['kitchen', 'dapur'],
+            },
+            {
+                title: 'Pembayaran',
+                description: 'Kelola pembayaran dan riwayat transaksi.',
+                href: paymentsUrl,
+                icon: BadgeDollarSign,
+                keywords: ['payment', 'pembayaran', 'transaksi'],
+            },
+        ],
+        [dashboardUrl, ordersUrl, paymentsUrl],
+    );
+
+    const filteredPages = useMemo(() => {
+        const keyword = searchQuery.trim().toLowerCase();
+
+        if (keyword === '') {
+            return searchablePages;
+        }
+
+        return searchablePages.filter((item) => {
+            return [item.title, item.description, item.keywords.join(' ')]
+                .join(' ')
+                .toLowerCase()
+                .includes(keyword);
+        });
+    }, [searchQuery, searchablePages]);
+
+    const navigateFromSearch = (href: NavItem['href']): void => {
+        setIsSearchDialogOpen(false);
+        setSearchQuery('');
+        router.visit(typeof href === 'string' ? href : href.url);
+    };
+
     return (
         <>
             <div className="border-b border-sidebar-border/80">
-                <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
-                    {/* Mobile Menu */}
+                <div className="flex h-16 w-full items-center px-4">
                     <div className="lg:hidden">
-                        <Sheet>
-                            <SheetTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="mr-2 h-[34px] w-[34px]"
-                                >
-                                    <Menu className="h-5 w-5" />
-                                </Button>
-                            </SheetTrigger>
-                            <SheetContent
-                                side="left"
-                                className="flex h-full w-64 flex-col items-stretch justify-between bg-sidebar"
-                            >
-                                <SheetTitle className="sr-only">
-                                    Navigation menu
-                                </SheetTitle>
-                                <SheetHeader className="flex justify-start text-left">
-                                    <AppLogoIcon className="h-6 w-6 fill-current text-black dark:text-white" />
-                                </SheetHeader>
-                                <div className="flex h-full flex-1 flex-col space-y-4 p-4">
-                                    <div className="flex h-full flex-col justify-between text-sm">
-                                        <div className="flex flex-col space-y-4">
-                                            {mainNavItems.map((item) => (
-                                                <Link
-                                                    key={item.title}
-                                                    href={item.href}
-                                                    className="flex items-center space-x-2 font-medium"
-                                                >
-                                                    {item.icon && (
-                                                        <item.icon className="h-5 w-5" />
-                                                    )}
-                                                    <span>{item.title}</span>
-                                                </Link>
-                                            ))}
-                                        </div>
-
-                                        <div className="flex flex-col space-y-4">
-                                            {rightNavItems.map((item) => (
-                                                <Link
-                                                    key={item.title}
-                                                    href={item.href}
-                                                    className="flex items-center space-x-2 font-medium"
-                                                >
-                                                    {item.icon && (
-                                                        <item.icon className="h-5 w-5" />
-                                                    )}
-                                                    <span>{item.title}</span>
-                                                </Link>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                            </SheetContent>
-                        </Sheet>
+                        <SidebarTrigger className="mr-2 h-9 w-9 text-neutral-700 hover:bg-neutral-100" />
                     </div>
 
                     <Link
                         href={dashboardUrl}
                         prefetch
-                        className="flex items-center space-x-2"
+                        className="flex items-center space-x-2 lg:hidden"
                     >
                         <AppLogo />
                     </Link>
 
                     {/* Desktop Navigation */}
-                    <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
+                    <div className="hidden h-full items-center space-x-6 lg:flex">
                         <NavigationMenu className="flex h-full items-stretch">
                             <NavigationMenuList className="flex h-full items-stretch space-x-2">
                                 {mainNavItems.map((item, index) => (
@@ -198,34 +224,28 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 variant="ghost"
                                 size="icon"
                                 className="group h-9 w-9 cursor-pointer"
+                                onClick={() => setIsSearchDialogOpen(true)}
                             >
                                 <Search className="size-5! opacity-80 group-hover:opacity-100" />
                             </Button>
-                            <div className="ml-1 hidden gap-1 lg:flex">
+                            <div className="ml-1 flex gap-1 lg:hidden">
                                 {rightNavItems.map((item) => (
-                                    <TooltipProvider
+                                    <Button
                                         key={item.title}
-                                        delayDuration={0}
+                                        variant="ghost"
+                                        size="icon"
+                                        className="group h-9 w-9"
+                                        asChild
                                     >
-                                        <Tooltip>
-                                            <TooltipTrigger>
-                                                <Link
-                                                    href={item.href}
-                                                    className="group inline-flex h-9 w-9 items-center justify-center rounded-md bg-transparent p-0 text-sm font-medium text-accent-foreground ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                                                >
-                                                    <span className="sr-only">
-                                                        {item.title}
-                                                    </span>
-                                                    {item.icon && (
-                                                        <item.icon className="size-5 opacity-80 group-hover:opacity-100" />
-                                                    )}
-                                                </Link>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>{item.title}</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                    </TooltipProvider>
+                                        <Link href={item.href} prefetch>
+                                            <span className="sr-only">
+                                                {item.title}
+                                            </span>
+                                            {item.icon && (
+                                                <item.icon className="size-5 opacity-80 group-hover:opacity-100" />
+                                            )}
+                                        </Link>
+                                    </Button>
                                 ))}
                             </div>
                         </div>
@@ -253,9 +273,72 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     </div>
                 </div>
             </div>
+
+            <Dialog
+                open={isSearchDialogOpen}
+                onOpenChange={(open) => {
+                    setIsSearchDialogOpen(open);
+
+                    if (!open) {
+                        setSearchQuery('');
+                    }
+                }}
+            >
+                <DialogContent className="border-[#efd3d8] bg-white sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>Cari Halaman</DialogTitle>
+                        <DialogDescription>
+                            Ketik nama halaman, lalu pilih untuk berpindah.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-3">
+                        <Input
+                            value={searchQuery}
+                            onChange={(event) => setSearchQuery(event.target.value)}
+                            placeholder="Contoh: pembayaran, menu, meja..."
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter' && filteredPages.length > 0) {
+                                    event.preventDefault();
+                                    navigateFromSearch(filteredPages[0].href);
+                                }
+                            }}
+                            autoFocus
+                        />
+
+                        <div className="max-h-80 overflow-y-auto rounded-xl border border-[#efd3d8] bg-white">
+                            {filteredPages.length > 0 ? (
+                                <div className="divide-y divide-[#f3dee2]">
+                                    {filteredPages.map((item) => (
+                                        <button
+                                            key={item.title}
+                                            type="button"
+                                            onClick={() => navigateFromSearch(item.href)}
+                                            className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[#fff7f9]"
+                                        >
+                                            {item.icon ? (
+                                                <item.icon className="mt-0.5 size-4 shrink-0 text-[#b11226]" />
+                                            ) : null}
+                                            <div className="space-y-0.5">
+                                                <p className="text-sm font-medium text-[#1d1d1d]">{item.title}</p>
+                                                <p className="text-xs text-neutral-500">{item.description}</p>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="px-4 py-5 text-sm text-neutral-500">
+                                    Halaman tidak ditemukan.
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
             {breadcrumbs.length > 1 && (
                 <div className="flex w-full border-b border-sidebar-border/70">
-                    <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-neutral-500 md:max-w-7xl">
+                    <div className="flex h-12 w-full items-center justify-start px-4 text-neutral-500">
                         <Breadcrumbs breadcrumbs={breadcrumbs} />
                     </div>
                 </div>

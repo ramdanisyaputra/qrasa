@@ -60,6 +60,10 @@ class MenuController extends Controller
             $itemsQuery->where('branch_id', $selectedBranchId);
         }
 
+        $canManageMenus = $selectedBranchId !== null
+            ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-menu') ?? false)
+            : false;
+
         return Inertia::render('menu/index', [
             'branches' => $branches
                 ->map(fn (Branch $branch) => [
@@ -120,7 +124,7 @@ class MenuController extends Controller
                     ->where('stock_quantity', '<=', 5)
                     ->count(),
             ],
-            'canManageMenus' => $request->user()?->hasPermissionTo('manage_branches') ?? false,
+            'canManageMenus' => $canManageMenus,
         ]);
     }
 
@@ -130,9 +134,7 @@ class MenuController extends Controller
     public function storeCategory(SaveMenuCategoryRequest $request): RedirectResponse
     {
         $payload = $request->validated();
-        $branches = $this->getAccessibleBranches();
-
-        abort_unless($branches->contains('id', $payload['branch_id']), 403);
+        $this->ensureCanManageMenu((int) $payload['branch_id']);
 
         MenuCategory::query()->create([
             'branch_id' => $payload['branch_id'],
@@ -146,6 +148,7 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $payload['branch_id'],
+            'tab' => 'categories',
         ]);
     }
 
@@ -156,10 +159,10 @@ class MenuController extends Controller
         SaveMenuCategoryRequest $request,
         MenuCategory $menu_category,
     ): RedirectResponse {
-        $branches = $this->getAccessibleBranches();
-        abort_unless($branches->contains('id', $menu_category->branch_id), 403);
+        $this->ensureCanManageMenu((int) $menu_category->branch_id);
 
         $payload = $request->validated();
+        $this->ensureCanManageMenu((int) $payload['branch_id']);
 
         $menu_category->update([
             'branch_id' => $payload['branch_id'],
@@ -175,6 +178,7 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $payload['branch_id'],
+            'tab' => 'categories',
         ]);
     }
 
@@ -183,8 +187,7 @@ class MenuController extends Controller
      */
     public function destroyCategory(Request $request, MenuCategory $menu_category): RedirectResponse
     {
-        $branches = $this->getAccessibleBranches();
-        abort_unless($branches->contains('id', $menu_category->branch_id), 403);
+        $this->ensureCanManageMenu((int) $menu_category->branch_id);
 
         $branchId = $menu_category->branch_id;
 
@@ -194,6 +197,7 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $branchId,
+            'tab' => 'categories',
         ]);
     }
 
@@ -203,12 +207,7 @@ class MenuController extends Controller
     public function storeItem(SaveMenuItemRequest $request): RedirectResponse
     {
         $payload = $request->validated();
-        $branches = $this->getAccessibleBranches();
-
-        abort_unless($branches->contains('id', $payload['branch_id']), 403);
-        $branches = $this->getAccessibleBranches();
-
-        abort_unless($branches->contains('id', $payload['branch_id']), 403);
+        $this->ensureCanManageMenu((int) $payload['branch_id']);
 
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
         $imagePath = $this->storeMenuImage($request->file('image'));
@@ -232,6 +231,7 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $payload['branch_id'],
+            'tab' => 'items',
         ]);
     }
 
@@ -242,10 +242,10 @@ class MenuController extends Controller
         SaveMenuItemRequest $request,
         MenuItem $menu_item,
     ): RedirectResponse {
-        $branches = $this->getAccessibleBranches();
-        abort_unless($branches->contains('id', $menu_item->branch_id), 403);
+        $this->ensureCanManageMenu((int) $menu_item->branch_id);
 
         $payload = $request->validated();
+        $this->ensureCanManageMenu((int) $payload['branch_id']);
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
         $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
         $shouldRegenerateSlug =
@@ -277,6 +277,7 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $payload['branch_id'],
+            'tab' => 'items',
         ]);
     }
 
@@ -285,8 +286,7 @@ class MenuController extends Controller
      */
     public function destroyItem(Request $request, MenuItem $menu_item): RedirectResponse
     {
-        $branches = $this->getAccessibleBranches();
-        abort_unless($branches->contains('id', $menu_item->branch_id), 403);
+        $this->ensureCanManageMenu((int) $menu_item->branch_id);
 
         $branchId = $menu_item->branch_id;
         $this->deleteMenuImageFromPublicDisk($menu_item->image_url);
@@ -297,7 +297,18 @@ class MenuController extends Controller
 
         return to_route('menu.index', [
             'branch_id' => $branchId,
+            'tab' => 'items',
         ]);
+    }
+
+    /**
+     * Ensure current user can manage menu for a branch.
+     */
+    private function ensureCanManageMenu(int $branchId): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user?->hasBranchPermission($branchId, 'manage-menu'), 403);
     }
 
     /**

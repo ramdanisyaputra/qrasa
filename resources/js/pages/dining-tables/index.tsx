@@ -1,5 +1,5 @@
 import { Form, Head, usePage } from '@inertiajs/react';
-import { ArrowUpDown, ChevronDown, Plus, Table2, Trash2 } from 'lucide-react';
+import { ArrowUpDown, ChevronDown, Copy, ExternalLink, Plus, Printer, Table2, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -17,6 +17,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -28,6 +29,8 @@ import {
     update,
 } from '@/routes/dining-tables';
 import { index as ordersIndex } from '@/routes/orders';
+import { show as showQrMenu } from '@/routes/qr-menu';
+import { toast } from 'sonner';
 
 type BranchOption = {
     id: number;
@@ -43,10 +46,19 @@ type DiningTableItem = {
     status: 'available' | 'occupied' | 'reserved' | 'maintenance';
 };
 
+type TableQrItem = {
+    id: number;
+    branch_name: string | null;
+    code: string;
+    menu_url: string;
+    qr_svg: string;
+};
+
 type Props = {
     branches: BranchOption[];
     selectedBranchId: number | null;
     tables: DiningTableItem[];
+    allTableQrs: TableQrItem[];
     metrics: {
         total: number;
         available: number;
@@ -65,6 +77,7 @@ export default function DiningTablesIndex({
     branches,
     selectedBranchId,
     tables,
+    allTableQrs,
     metrics,
     canManageDiningTables,
 }: Props) {
@@ -78,6 +91,18 @@ export default function DiningTablesIndex({
     const [tableRowsPerPage, setTableRowsPerPage] = useState<10 | 25 | 50>(10);
     const [tablePage, setTablePage] = useState(1);
     const [showAllMobileRows, setShowAllMobileRows] = useState(false);
+
+    const qrByTableId = useMemo(
+        () => new Map<number, TableQrItem>(allTableQrs.map((tableQr) => [tableQr.id, tableQr])),
+        [allTableQrs],
+    );
+
+    const printableTableQrs = useMemo(
+        () => tables
+            .map((table) => qrByTableId.get(table.id))
+            .filter((tableQr): tableQr is TableQrItem => tableQr !== undefined),
+        [qrByTableId, tables],
+    );
 
     const branchNamesById = useMemo(
         () => new Map<number, string>(branches.map((branch) => [branch.id, branch.name])),
@@ -145,6 +170,164 @@ export default function DiningTablesIndex({
         setTableSortDirection('asc');
     };
 
+    const getTableGuestUrl = (table: DiningTableItem): string => {
+        const tableQr = qrByTableId.get(table.id);
+
+        if (tableQr?.menu_url) {
+            return tableQr.menu_url;
+        }
+
+        const relativeGuestUrl = showQrMenu.url(table.qr_token);
+
+        return new URL(relativeGuestUrl, window.location.origin).toString();
+    };
+
+    const openGuestExperience = (table: DiningTableItem): void => {
+        const guestUrl = getTableGuestUrl(table);
+
+        window.open(guestUrl, '_blank', 'noopener,noreferrer');
+    };
+
+    const copyGuestUrl = async (table: DiningTableItem): Promise<void> => {
+        const guestUrl = getTableGuestUrl(table);
+
+        if (!navigator.clipboard) {
+            toast.error('Clipboard tidak tersedia di browser ini.');
+
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(guestUrl);
+            toast.success(`URL QR ${table.code} berhasil disalin.`);
+        } catch {
+            toast.error('Gagal menyalin URL QR.');
+        }
+    };
+
+    const escaped = (value: string): string => value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const buildQrPrintHtml = (title: string, items: TableQrItem[], compact: boolean): string => {
+        const qrSize = compact ? 120 : 200;
+        const cardWidth = compact ? 220 : 320;
+
+        const cards = items
+            .map((item) => {
+                return `
+                    <article class="card">
+                        <h2 class="table-title">Meja ${escaped(item.code)}</h2>
+                        <p class="branch">${escaped(item.branch_name ?? '-')}</p>
+                        <div class="qr">${item.qr_svg}</div>
+                    </article>
+                `;
+            })
+            .join('');
+
+        return `<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escaped(title)}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 16px; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; color: #111827; }
+        h1 { margin: 0 0 14px; font-size: 18px; }
+        .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(${cardWidth}px, 1fr)); }
+        .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; page-break-inside: avoid; }
+        .table-title { margin: 0; font-size: 14px; font-weight: 700; }
+        .branch { margin: 4px 0 8px; color: #6b7280; font-size: 11px; }
+        .qr { display: flex; justify-content: center; align-items: center; border: 1px dashed #d1d5db; border-radius: 8px; background: #fff; padding: 8px; }
+        .qr svg { width: ${qrSize}px; height: ${qrSize}px; }
+        @media print {
+            body { padding: 8px; }
+            .card { border-color: #d1d5db; }
+        }
+    </style>
+</head>
+<body>
+    <h1>${escaped(title)}</h1>
+    <section class="grid">${cards}</section>
+</body>
+</html>`;
+    };
+
+    const printHtml = (html: string): void => {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.position = 'fixed';
+        frame.style.right = '0';
+        frame.style.bottom = '0';
+        frame.style.width = '0';
+        frame.style.height = '0';
+        frame.style.border = '0';
+
+        document.body.appendChild(frame);
+
+        const frameWindow = frame.contentWindow;
+        const frameDoc = frameWindow?.document;
+
+        if (!frameWindow || !frameDoc) {
+            frame.remove();
+            toast.error('Tidak dapat menyiapkan dokumen print.');
+
+            return;
+        }
+
+        frameDoc.open();
+        frameDoc.write(html);
+        frameDoc.close();
+
+        let printed = false;
+        const triggerPrint = () => {
+            if (printed) {
+                return;
+            }
+
+            printed = true;
+            frameWindow.focus();
+            frameWindow.print();
+
+            window.setTimeout(() => {
+                frame.remove();
+            }, 1500);
+        };
+
+        frame.onload = triggerPrint;
+        window.setTimeout(triggerPrint, 300);
+    };
+
+    const printTableQr = (table: DiningTableItem): void => {
+        const tableQr = qrByTableId.get(table.id);
+
+        if (!tableQr) {
+            toast.error('QR meja belum tersedia. Coba refresh halaman.');
+
+            return;
+        }
+
+        const html = buildQrPrintHtml(`QR Meja ${tableQr.code}`, [tableQr], true);
+
+        printHtml(html);
+    };
+
+    const printAllTableQrs = (): void => {
+        if (printableTableQrs.length === 0) {
+            toast.error('Belum ada QR meja untuk dicetak.');
+
+            return;
+        }
+
+        const html = buildQrPrintHtml('QR Semua Meja', printableTableQrs, true);
+
+        printHtml(html);
+    };
+
 
     return (
         <>
@@ -178,30 +361,32 @@ export default function DiningTablesIndex({
                     </div>
                 </section>
 
-                <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
+                {branches.length > 1 ? (
+                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
 
-                        <Form
-                            {...diningTablesIndex.form()}
-                            className="w-full sm:w-auto"
-                        >
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={selectedBranchId ?? ''}
-                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            <Form
+                                {...diningTablesIndex.form()}
+                                className="w-full sm:w-auto"
                             >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </Form>
-                    </div>
-                </section>
+                                <select
+                                    id="branch_id"
+                                    name="branch_id"
+                                    defaultValue={selectedBranchId ?? ''}
+                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                >
+                                    {branches.map((branch) => (
+                                        <option key={branch.id} value={branch.id}>
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Form>
+                        </div>
+                    </section>
+                ) : null}
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="mb-4 space-y-4">
@@ -212,81 +397,90 @@ export default function DiningTablesIndex({
                                 </div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">Daftar Meja</h2>
                             </div>
-                            {canManageDiningTables ? (
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
-                                            <Plus className="size-4" />
-                                            Tambah Meja
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
-                                        <DialogHeader>
-                                            <DialogTitle>Tambah Meja</DialogTitle>
-                                            <DialogDescription>
-                                                Meja baru otomatis dibuat untuk cabang yang sedang dipilih.
-                                            </DialogDescription>
-                                        </DialogHeader>
+                            <div className="flex items-center gap-2">
+                                {printableTableQrs.length > 0 ? (
+                                    <Button type="button" variant="outline" onClick={printAllTableQrs}>
+                                        <Printer className="size-4" />
+                                        Print Semua QR
+                                    </Button>
+                                ) : null}
 
-                                        <Form {...store.form()} className="grid gap-4 md:grid-cols-2">
-                                            {({ processing, errors }) => (
-                                                <>
-                                                    <input type="hidden" name="branch_id" value={selectedBranchId ?? ''} />
+                                {canManageDiningTables ? (
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
+                                                <Plus className="size-4" />
+                                                Tambah Meja
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                                            <DialogHeader>
+                                                <DialogTitle>Tambah Meja</DialogTitle>
+                                                <DialogDescription>
+                                                    Meja baru otomatis dibuat untuk cabang yang sedang dipilih.
+                                                </DialogDescription>
+                                            </DialogHeader>
 
-                                                    <div className="grid gap-2">
-                                                        <Label htmlFor="code">Kode meja</Label>
-                                                        <Input id="code" name="code" placeholder="A7" required />
-                                                        <InputError message={errors.code} />
-                                                    </div>
+                                            <Form {...store.form()} className="grid gap-4 md:grid-cols-2">
+                                                {({ processing, errors }) => (
+                                                    <>
+                                                        <input type="hidden" name="branch_id" value={selectedBranchId ?? ''} />
 
-                                                    <div className="grid gap-2">
-                                                        <Label htmlFor="seats">Kapasitas kursi</Label>
-                                                        <Input
-                                                            id="seats"
-                                                            name="seats"
-                                                            type="number"
-                                                            min={1}
-                                                            max={20}
-                                                            defaultValue={4}
-                                                            required
-                                                        />
-                                                        <InputError message={errors.seats} />
-                                                    </div>
+                                                        <div className="grid gap-2">
+                                                            <Label htmlFor="code">Kode meja</Label>
+                                                            <Input id="code" name="code" placeholder="A7" required />
+                                                            <InputError message={errors.code} />
+                                                        </div>
 
-                                                    <div className="grid gap-2 md:col-span-2">
-                                                        <Label htmlFor="status">Status awal</Label>
-                                                        <select
-                                                            id="status"
-                                                            name="status"
-                                                            defaultValue="available"
-                                                            className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                            required
-                                                        >
-                                                            {statusOptions.map((status) => (
-                                                                <option key={status} value={status}>
-                                                                    {status}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                        <InputError message={errors.status} />
-                                                        <InputError message={errors.branch_id} />
-                                                    </div>
+                                                        <div className="grid gap-2">
+                                                            <Label htmlFor="seats">Kapasitas kursi</Label>
+                                                            <Input
+                                                                id="seats"
+                                                                name="seats"
+                                                                type="number"
+                                                                min={1}
+                                                                max={20}
+                                                                defaultValue={4}
+                                                                required
+                                                            />
+                                                            <InputError message={errors.seats} />
+                                                        </div>
 
-                                                    <div className="md:col-span-2">
-                                                        <Button
-                                                            type="submit"
-                                                            className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                                            disabled={processing || branches.length === 0 || selectedBranchId === null}
-                                                        >
-                                                            {processing ? 'Menyimpan...' : 'Simpan meja'}
-                                                        </Button>
-                                                    </div>
-                                                </>
-                                            )}
-                                        </Form>
-                                    </DialogContent>
-                                </Dialog>
-                            ) : null}
+                                                        <div className="grid gap-2 md:col-span-2">
+                                                            <Label htmlFor="status">Status awal</Label>
+                                                            <select
+                                                                id="status"
+                                                                name="status"
+                                                                defaultValue="available"
+                                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                                required
+                                                            >
+                                                                {statusOptions.map((status) => (
+                                                                    <option key={status} value={status}>
+                                                                        {status}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                            <InputError message={errors.status} />
+                                                            <InputError message={errors.branch_id} />
+                                                        </div>
+
+                                                        <div className="md:col-span-2">
+                                                            <Button
+                                                                type="submit"
+                                                                className="bg-[#b11226] text-white hover:bg-[#920f1f]"
+                                                                disabled={processing || branches.length === 0 || selectedBranchId === null}
+                                                            >
+                                                                {processing ? 'Menyimpan...' : 'Simpan meja'}
+                                                            </Button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        </DialogContent>
+                                    </Dialog>
+                                ) : null}
+                            </div>
                         </div>
                         <hr></hr>
                         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -352,29 +546,42 @@ export default function DiningTablesIndex({
                                         </div>
 
                                         <div className="mt-3">
-                                            {canManageDiningTables ? (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button type="button" variant="outline" size="sm" className="w-full justify-between">
-                                                            Action
-                                                            <ChevronDown className="size-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onClick={() => setEditingTable(table)}>
-                                                            Edit meja
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem
-                                                            onClick={() => setDeletingTable(table)}
-                                                            className="text-rose-700 focus:text-rose-800"
-                                                        >
-                                                            Hapus meja
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            ) : (
-                                                <span className="text-xs text-neutral-500">-</span>
-                                            )}
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button type="button" variant="outline" size="sm" className="w-full justify-between">
+                                                        Action
+                                                        <ChevronDown className="size-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem onClick={() => openGuestExperience(table)}>
+                                                        <ExternalLink className="size-4" />
+                                                        Lihat halaman guest
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => void copyGuestUrl(table)}>
+                                                        <Copy className="size-4" />
+                                                        Salin URL QR
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => printTableQr(table)}>
+                                                        <Printer className="size-4" />
+                                                        Print QR
+                                                    </DropdownMenuItem>
+                                                    {canManageDiningTables ? (
+                                                        <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem onClick={() => setEditingTable(table)}>
+                                                                Edit meja
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={() => setDeletingTable(table)}
+                                                                className="text-rose-700 focus:text-rose-800"
+                                                            >
+                                                                Hapus meja
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    ) : null}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </div>
                                     </article>
                                 ))}
@@ -440,29 +647,42 @@ export default function DiningTablesIndex({
                                                 <Badge className="bg-[#b11226] text-white">{table.status}</Badge>
                                             </td>
                                             <td className="px-3 py-3">
-                                                {canManageDiningTables ? (
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button type="button" variant="outline" size="sm">
-                                                                Action
-                                                                <ChevronDown className="size-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem onClick={() => setEditingTable(table)}>
-                                                                Edit meja
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem
-                                                                onClick={() => setDeletingTable(table)}
-                                                                className="text-rose-700 focus:text-rose-800"
-                                                            >
-                                                                Hapus meja
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                ) : (
-                                                    <span className="text-xs text-neutral-500">-</span>
-                                                )}
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button type="button" variant="outline" size="sm">
+                                                            Action
+                                                            <ChevronDown className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem onClick={() => openGuestExperience(table)}>
+                                                            <ExternalLink className="size-4" />
+                                                            Lihat halaman guest
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => void copyGuestUrl(table)}>
+                                                            <Copy className="size-4" />
+                                                            Salin URL QR
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => printTableQr(table)}>
+                                                            <Printer className="size-4" />
+                                                            Print QR
+                                                        </DropdownMenuItem>
+                                                        {canManageDiningTables ? (
+                                                            <>
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem onClick={() => setEditingTable(table)}>
+                                                                    Edit meja
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    onClick={() => setDeletingTable(table)}
+                                                                    className="text-rose-700 focus:text-rose-800"
+                                                                >
+                                                                    Hapus meja
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        ) : null}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </td>
                                         </tr>
                                     ))}

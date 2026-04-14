@@ -342,7 +342,7 @@ export default function BranchesIndex({
                                                             </Link>
                                                         </DropdownMenuItem>
                                                         <Form
-                                                            {...destroy.form([branch.id])}
+                                                            {...destroy.form([branch.slug])}
                                                             onSubmit={(event) => {
                                                                 if (!confirm(`Hapus cabang ${branch.name}?`)) {
                                                                     event.preventDefault();
@@ -476,7 +476,7 @@ export default function BranchesIndex({
                                                                 </Link>
                                                             </DropdownMenuItem>
                                                             <Form
-                                                                {...destroy.form([branch.id])}
+                                                                {...destroy.form([branch.slug])}
                                                                 onSubmit={(event) => {
                                                                     if (!confirm(`Hapus cabang ${branch.name}?`)) {
                                                                         event.preventDefault();
@@ -570,7 +570,7 @@ export default function BranchesIndex({
 
                         {editingBranch ? (
                             <Form
-                                {...update.form([editingBranch.id])}
+                                {...update.form([editingBranch.slug])}
                                 className="grid gap-4 md:grid-cols-2"
                                 onSuccess={() => setEditingBranch(null)}
                             >
