@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { dashboard, login, register } from '@/routes';
 
 const bentoFeatures = [
@@ -145,8 +146,8 @@ export default function Welcome({
 }: {
     canRegister?: boolean;
 }) {
-    const { auth, currentTeam } = usePage().props;
-    const dashboardUrl = currentTeam ? dashboard(currentTeam.slug) : '/';
+    const { auth } = usePage<{ auth: { user?: unknown } }>().props;
+    const dashboardUrl = dashboard();
 
     useEffect(() => {
         document.body.classList.add('js-motion');
@@ -201,12 +202,12 @@ export default function Welcome({
                 <header className="sticky top-0 z-30 border-b border-[#e5e7eb] bg-white/95 backdrop-blur-xl">
                     <nav className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4 lg:px-10">
                         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b11226] text-base font-bold text-white sm:h-10 sm:w-10 sm:text-lg">
-                                Q
+                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fef2f3] ring-1 ring-[#f5d2d8] sm:h-10 sm:w-10">
+                                <AppLogoIcon className="h-6 w-6 object-contain sm:h-7 sm:w-7" />
                             </div>
                             <div className="min-w-0">
                                 <p className="truncate font-[Plus_Jakarta_Sans] text-sm font-bold tracking-tight text-[#111827]">
-                                    QRasa POS
+                                    QRasa
                                 </p>
                                 <p className="hidden text-xs text-[#6b7280] sm:block">
                                     Sistem kasir restoran modern
@@ -562,7 +563,7 @@ export default function Welcome({
                                 </Link>
                             ) : null}
                             <a
-                                href="mailto:sales@qrasa.app?subject=Demo%20QRasa%20POS"
+                                href="mailto:sales@qrasa.app?subject=Demo%20QRasa"
                                 className="rounded-xl border border-slate-500 px-6 py-3 text-sm font-semibold text-white transition hover:border-[#f9a7b3] hover:text-[#f9a7b3]"
                             >
                                 Jadwalkan Demo
@@ -577,12 +578,12 @@ export default function Welcome({
                             {/* Company Info */}
                             <div className="space-y-4">
                                 <div className="flex items-center gap-2">
-                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b11226] text-base font-bold text-white">
-                                        Q
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fef2f3] ring-1 ring-[#f5d2d8]">
+                                        <AppLogoIcon className="h-6 w-6 object-contain" />
                                     </div>
                                     <div>
                                         <p className="font-[Plus_Jakarta_Sans] text-sm font-bold tracking-tight text-[#111827]">
-                                            QRasa POS
+                                            QRasa
                                         </p>
                                         <p className="text-xs text-[#6b7280]">
                                             Sistem kasir restoran modern
@@ -686,7 +687,7 @@ export default function Welcome({
                         <div className="mt-12 border-t border-[#e5e7eb] pt-8">
                             <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
                                 <p className="text-sm text-[#6b7280]">
-                                    © 2024 QRasa POS. Semua hak dilindungi. Dibuat dengan ❤️ untuk restoran Indonesia.
+                                    © 2024 QRasa. Semua hak dilindungi. Dibuat dengan ❤️ untuk restoran Indonesia.
                                 </p>
                                 <div className="flex gap-4">
                                     <a href="#" className="text-[#6b7280] transition hover:text-[#b11226]" title="Facebook">

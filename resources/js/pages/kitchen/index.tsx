@@ -1,7 +1,7 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -88,6 +88,22 @@ export default function KitchenBoard({
         filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES,
     );
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+
+    useEffect(() => {
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            router.reload({
+                only: ['sections', 'metrics'],
+            });
+        }, 5000);
+
+        return () => {
+            window.clearInterval(intervalId);
+        };
+    }, []);
 
     const { data, setData, patch, processing, errors } = useForm({
         status: '',

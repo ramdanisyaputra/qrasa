@@ -1,0 +1,752 @@
+import { Form, Head, useForm } from '@inertiajs/react';
+import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { index as cashierOrdersIndex, store as cashierOrdersStore } from '@/routes/cashier-orders';
+import { toast } from 'sonner';
+
+type BranchOption = {
+    id: number;
+    name: string;
+};
+
+type MenuItemOption = {
+    id: number;
+    name: string;
+    category_name: string | null;
+    price: number;
+    track_inventory: boolean;
+    stock_quantity: number | null;
+    customization_options: Array<{
+        label: string;
+        values: string[];
+    }>;
+};
+
+type TableOption = {
+    id: number;
+    code: string;
+    status: string;
+    seats: number;
+};
+
+type Props = {
+    branches: BranchOption[];
+    selectedBranchId: number | null;
+    menuItems: MenuItemOption[];
+    tables: TableOption[];
+    canCreateCashierOrders: boolean;
+};
+
+type FormItemsPayload = Array<{
+    menu_item_id: number;
+    quantity: number;
+    notes: string | null;
+}>;
+
+type CartLine = {
+    cart_key: string;
+    menu_item_id: number;
+    name: string;
+    unit_price: number;
+    quantity: number;
+    notes: string;
+    track_inventory: boolean;
+    stock_quantity: number | null;
+    customization_options: Array<{
+        label: string;
+        values: string[];
+    }>;
+    selected_options: Record<string, string>;
+};
+
+const currencyFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+});
+
+const getDefaultSelectedOptions = (menuItem: MenuItemOption): Record<string, string> =>
+    Object.fromEntries(
+        menuItem.customization_options
+            .filter((option) => option.values.length > 0)
+            .map((option) => [option.label, option.values[0]]),
+    );
+
+const serializeSelectedOptions = (selectedOptions: Record<string, string>): string =>
+    Object.entries(selectedOptions)
+        .sort(([leftLabel], [rightLabel]) => leftLabel.localeCompare(rightLabel, 'id-ID'))
+        .map(([label, value]) => `${label}=${value}`)
+        .join('|');
+
+const buildCartKey = (menuItemId: number, selectedOptions: Record<string, string>): string =>
+    `${menuItemId}:${serializeSelectedOptions(selectedOptions)}`;
+
+const formatSelectedOptions = (selectedOptions: Record<string, string>): string =>
+    Object.entries(selectedOptions)
+        .map(([label, value]) => `${label}: ${value}`)
+        .join(', ');
+
+const formatLineNotes = (lineItem: CartLine): string | null => {
+    const selectedOptions = formatSelectedOptions(lineItem.selected_options);
+    const customNotes = lineItem.notes.trim();
+    const noteParts = [selectedOptions, customNotes].filter((part) => part !== '');
+
+    if (noteParts.length === 0) {
+        return null;
+    }
+
+    return noteParts.join(' | ').slice(0, 500);
+};
+
+export default function CashierOrdersIndex({
+    branches,
+    selectedBranchId,
+    menuItems,
+    tables,
+    canCreateCashierOrders,
+}: Props) {
+    const [search, setSearch] = useState('');
+    const [activeItemId, setActiveItemId] = useState<number | null>(null);
+    const [activeItemQuantity, setActiveItemQuantity] = useState(1);
+    const [activeItemNotes, setActiveItemNotes] = useState('');
+    const [activeItemSelectedOptions, setActiveItemSelectedOptions] = useState<Record<string, string>>({});
+    const [cart, setCart] = useState<Record<string, CartLine>>({});
+
+    const form = useForm({
+        branch_id: selectedBranchId ? String(selectedBranchId) : '',
+        dining_table_id: '',
+        customer_name: '',
+        customer_phone: '',
+        notes: '',
+        items: [] as FormItemsPayload,
+    });
+
+    useEffect(() => {
+        form.setData('branch_id', selectedBranchId ? String(selectedBranchId) : '');
+        setCart({});
+        setActiveItemId(null);
+        setActiveItemQuantity(1);
+        setActiveItemNotes('');
+        setActiveItemSelectedOptions({});
+    }, [selectedBranchId]);
+
+    const visibleMenuItems = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+
+        if (keyword === '') {
+            return menuItems;
+        }
+
+        return menuItems.filter((item) => {
+            return [item.name, item.category_name ?? '']
+                .join(' ')
+                .toLowerCase()
+                .includes(keyword);
+        });
+    }, [menuItems, search]);
+
+    const activeItem = useMemo(
+        () => menuItems.find((item) => item.id === activeItemId) ?? null,
+        [activeItemId, menuItems],
+    );
+
+    const cartItems = useMemo(
+        () => Object.values(cart).filter((item) => item.quantity > 0),
+        [cart],
+    );
+
+    const itemQuantities = useMemo(() => {
+        return cartItems.reduce<Record<number, number>>((totals, item) => {
+            totals[item.menu_item_id] = (totals[item.menu_item_id] ?? 0) + item.quantity;
+
+            return totals;
+        }, {});
+    }, [cartItems]);
+
+    const subtotal = useMemo(() => {
+        return cartItems.reduce((sum, item) => {
+            return sum + (item.unit_price * item.quantity);
+        }, 0);
+    }, [cartItems]);
+
+    const activeItemRemainingStock = useMemo(() => {
+        if (!activeItem || !activeItem.track_inventory) {
+            return null;
+        }
+
+        return Math.max(0, (activeItem.stock_quantity ?? 0) - (itemQuantities[activeItem.id] ?? 0));
+    }, [activeItem, itemQuantities]);
+
+    const upsertCartLine = (
+        menuItem: MenuItemOption,
+        quantity: number,
+        selectedOptions: Record<string, string> = getDefaultSelectedOptions(menuItem),
+        notes = '',
+    ): void => {
+        setCart((previousCart) => {
+            const nextQuantity = Math.max(0, quantity);
+            const cartKey = buildCartKey(menuItem.id, selectedOptions);
+            const existing = previousCart[cartKey];
+
+            if (nextQuantity === 0) {
+                const nextCart = { ...previousCart };
+                delete nextCart[cartKey];
+
+                return nextCart;
+            }
+
+            return {
+                ...previousCart,
+                [cartKey]: {
+                    cart_key: cartKey,
+                    menu_item_id: menuItem.id,
+                    name: menuItem.name,
+                    unit_price: menuItem.price,
+                    quantity: nextQuantity,
+                    notes: notes || existing?.notes || '',
+                    track_inventory: menuItem.track_inventory,
+                    stock_quantity: menuItem.stock_quantity,
+                    customization_options: menuItem.customization_options,
+                    selected_options: selectedOptions,
+                },
+            };
+        });
+    };
+
+    const setCartLineQuantity = (lineItem: CartLine, nextQuantity: number): void => {
+        setCart((previousCart) => {
+            const existing = previousCart[lineItem.cart_key];
+
+            if (!existing) {
+                return previousCart;
+            }
+
+            const otherVariantQuantity = Object.values(previousCart).reduce((sum, item) => {
+                if (item.menu_item_id !== existing.menu_item_id || item.cart_key === existing.cart_key) {
+                    return sum;
+                }
+
+                return sum + item.quantity;
+            }, 0);
+
+            const stockLimit = existing.track_inventory
+                ? Math.max(0, existing.stock_quantity ?? 0)
+                : 99;
+            const maxQuantity = existing.track_inventory
+                ? Math.max(0, stockLimit - otherVariantQuantity)
+                : 99;
+            const clampedQuantity = Math.max(0, Math.min(nextQuantity, maxQuantity));
+
+            if (clampedQuantity === 0) {
+                const nextCart = { ...previousCart };
+                delete nextCart[existing.cart_key];
+
+                return nextCart;
+            }
+
+            return {
+                ...previousCart,
+                [existing.cart_key]: {
+                    ...existing,
+                    quantity: clampedQuantity,
+                },
+            };
+        });
+    };
+
+    const openItemDetail = (menuItem: MenuItemOption): void => {
+        setActiveItemId(menuItem.id);
+        setActiveItemSelectedOptions(getDefaultSelectedOptions(menuItem));
+        setActiveItemQuantity(1);
+        setActiveItemNotes('');
+    };
+
+    const closeItemDetail = (): void => {
+        setActiveItemId(null);
+        setActiveItemQuantity(1);
+        setActiveItemNotes('');
+        setActiveItemSelectedOptions({});
+    };
+
+    const commitActiveItemToCart = (): void => {
+        if (!activeItem) {
+            return;
+        }
+
+        const stockLimit = activeItem.track_inventory
+            ? Math.max(0, activeItem.stock_quantity ?? 0)
+            : null;
+        const existingQuantity = itemQuantities[activeItem.id] ?? 0;
+
+        if (stockLimit !== null && (existingQuantity + activeItemQuantity) > stockLimit) {
+            toast.error(`Stok ${activeItem.name} tidak mencukupi.`);
+
+            return;
+        }
+
+        const cartKey = buildCartKey(activeItem.id, activeItemSelectedOptions);
+        const existingLine = cart[cartKey];
+        const mergedNotes = activeItemNotes.trim() !== ''
+            ? activeItemNotes
+            : (existingLine?.notes ?? '');
+
+        upsertCartLine(
+            activeItem,
+            (existingLine?.quantity ?? 0) + activeItemQuantity,
+            activeItemSelectedOptions,
+            mergedNotes,
+        );
+
+        closeItemDetail();
+    };
+
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+
+        if (!canCreateCashierOrders) {
+            toast.error('Anda tidak memiliki izin membuat pesanan kasir.');
+
+            return;
+        }
+
+        if (cartItems.length === 0) {
+            toast.error('Pilih minimal satu item untuk membuat pesanan.');
+
+            return;
+        }
+
+        form.transform((data) => ({
+            ...data,
+            branch_id: Number(data.branch_id),
+            dining_table_id: data.dining_table_id !== '' ? Number(data.dining_table_id) : null,
+            items: cartItems.map((item) => ({
+                menu_item_id: item.menu_item_id,
+                quantity: item.quantity,
+                notes: formatLineNotes(item),
+            })),
+        }));
+
+        form.post(cashierOrdersStore.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success('Pesanan kasir berhasil dibuat.');
+                setCart({});
+                form.reset('dining_table_id', 'customer_name', 'customer_phone', 'notes');
+            },
+            onError: (errors: Record<string, string>) => {
+                toast.error((Object.values(errors)[0] as string) ?? 'Gagal membuat pesanan kasir.');
+            },
+        });
+    };
+
+    return (
+        <>
+            <Head title="Pesanan Kasir" />
+
+            <div className="space-y-6 p-4 md:p-6">
+                <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
+                    <Heading
+                        variant="small"
+                        title="Pesanan Kasir"
+                        description="Input pesanan langsung dari kasir tanpa scan QR."
+                    />
+
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
+                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Varian Di Keranjang</p>
+                            <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">{cartItems.length}</p>
+                        </article>
+                        <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
+                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Subtotal</p>
+                            <p className="mt-1 text-2xl font-semibold text-[#b11226]">{currencyFormatter.format(subtotal)}</p>
+                        </article>
+                    </div>
+                </section>
+
+                {branches.length > 1 ? (
+                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
+
+                            <Form {...cashierOrdersIndex.form()} className="w-full sm:w-auto">
+                                <select
+                                    id="branch_id"
+                                    name="branch_id"
+                                    defaultValue={selectedBranchId ?? ''}
+                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                    className="h-10 w-full min-w-[240px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                >
+                                    {branches.map((branch) => (
+                                        <option key={branch.id} value={branch.id}>
+                                            {branch.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </Form>
+                        </div>
+                    </section>
+                ) : null}
+
+                <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-3">
+                    <section className="space-y-4 rounded-2xl border border-[#efd3d8] bg-white p-5 lg:col-span-2 md:p-6">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Pilih Menu</h2>
+                            <Badge className="bg-[#fdeef1] text-[#b11226]">{visibleMenuItems.length} item</Badge>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="menu_search">Cari menu</Label>
+                            <Input
+                                id="menu_search"
+                                value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Cari nama menu atau kategori..."
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            {visibleMenuItems.map((menuItem) => {
+                                const quantity = itemQuantities[menuItem.id] ?? 0;
+                                const inventoryLimit = menuItem.track_inventory
+                                    ? Math.max(0, menuItem.stock_quantity ?? 0)
+                                    : null;
+
+                                return (
+                                    <article
+                                        key={menuItem.id}
+                                        className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3"
+                                    >
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="truncate font-medium text-[#1d1d1d]">{menuItem.name}</p>
+                                                <p className="text-xs text-neutral-500">{menuItem.category_name ?? '-'}</p>
+                                                <p className="mt-1 text-sm font-semibold text-[#b11226]">
+                                                    {currencyFormatter.format(menuItem.price)}
+                                                </p>
+                                                {menuItem.track_inventory ? (
+                                                    <p className="text-xs text-neutral-500">
+                                                        Stok: {inventoryLimit}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+
+                                            <div className="flex flex-col items-end gap-2">
+                                                {quantity > 0 ? (
+                                                    <p className="text-xs font-medium text-neutral-500">
+                                                        {quantity} di keranjang
+                                                    </p>
+                                                ) : null}
+
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => openItemDetail(menuItem)}
+                                                >
+                                                    <Plus className="size-4" />
+                                                    Tambah
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+
+                            {visibleMenuItems.length === 0 ? (
+                                <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
+                                    Tidak ada menu yang cocok dengan kata kunci pencarian.
+                                </p>
+                            ) : null}
+                        </div>
+                    </section>
+
+                    <section className="space-y-4 rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
+                        <div className="flex items-center gap-2">
+                            <ShoppingCart className="size-5 text-[#b11226]" />
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Detail Pesanan</h2>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="cashier_table">Meja (opsional)</Label>
+                            <select
+                                id="cashier_table"
+                                value={form.data.dining_table_id}
+                                onChange={(event) => form.setData('dining_table_id', event.target.value)}
+                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            >
+                                <option value="">Tanpa meja (take away)</option>
+                                {tables.map((table) => (
+                                    <option key={table.id} value={table.id}>
+                                        Meja {table.code} - {table.status}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={form.errors.dining_table_id} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="cashier_customer_name">Nama pelanggan (opsional)</Label>
+                            <Input
+                                id="cashier_customer_name"
+                                value={form.data.customer_name}
+                                onChange={(event) => form.setData('customer_name', event.target.value)}
+                                placeholder="Contoh: Bapak Andi"
+                            />
+                            <InputError message={form.errors.customer_name} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="cashier_customer_phone">No. HP (opsional)</Label>
+                            <Input
+                                id="cashier_customer_phone"
+                                value={form.data.customer_phone}
+                                onChange={(event) => form.setData('customer_phone', event.target.value)}
+                                placeholder="08xxxxxxxxxx"
+                            />
+                            <InputError message={form.errors.customer_phone} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="cashier_notes">Catatan order (opsional)</Label>
+                            <textarea
+                                id="cashier_notes"
+                                value={form.data.notes}
+                                onChange={(event) => form.setData('notes', event.target.value)}
+                                rows={3}
+                                className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                placeholder="Catatan umum untuk dapur"
+                            />
+                            <InputError message={form.errors.notes} />
+                        </div>
+
+                        <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3">
+                            <p className="text-sm font-semibold text-[#1d1d1d]">Ringkasan Item</p>
+                            <div className="mt-2 space-y-2">
+                                {cartItems.length > 0 ? (
+                                    cartItems.map((item) => {
+                                        const totalWithoutCurrent = (itemQuantities[item.menu_item_id] ?? 0) - item.quantity;
+                                        const maxQuantity = item.track_inventory
+                                            ? Math.max(0, (item.stock_quantity ?? 0) - totalWithoutCurrent)
+                                            : 99;
+
+                                        return (
+                                            <article
+                                                key={item.cart_key}
+                                                className="rounded-lg border border-[#efdde1] bg-white p-2.5"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-medium text-[#1d1d1d]">
+                                                            {item.name}
+                                                        </p>
+                                                        {formatSelectedOptions(item.selected_options) !== '' ? (
+                                                            <p className="text-xs text-neutral-500">
+                                                                {formatSelectedOptions(item.selected_options)}
+                                                            </p>
+                                                        ) : null}
+                                                        {item.notes.trim() !== '' ? (
+                                                            <p className="text-xs text-neutral-500">
+                                                                Catatan: {item.notes}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        className="h-7 px-2 text-xs text-neutral-500"
+                                                        onClick={() => setCartLineQuantity(item, 0)}
+                                                    >
+                                                        Hapus
+                                                    </Button>
+                                                </div>
+
+                                                <div className="mt-2 flex items-center justify-between gap-2">
+                                                    <div className="flex items-center gap-1 rounded-md border border-[#e7d5d9] bg-white p-1">
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7"
+                                                            onClick={() => setCartLineQuantity(item, item.quantity - 1)}
+                                                        >
+                                                            <Minus className="size-4" />
+                                                        </Button>
+                                                        <span className="min-w-6 text-center text-sm font-medium text-[#1d1d1d]">
+                                                            {item.quantity}
+                                                        </span>
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7"
+                                                            onClick={() => setCartLineQuantity(item, item.quantity + 1)}
+                                                            disabled={item.track_inventory && item.quantity >= maxQuantity}
+                                                        >
+                                                            <Plus className="size-4" />
+                                                        </Button>
+                                                    </div>
+
+                                                    <p className="text-sm font-semibold text-[#1d1d1d]">
+                                                        {currencyFormatter.format(item.unit_price * item.quantity)}
+                                                    </p>
+                                                </div>
+                                            </article>
+                                        );
+                                    })
+                                ) : (
+                                    <p className="text-sm text-neutral-500">Belum ada item dipilih.</p>
+                                )}
+                            </div>
+                            <hr className="my-3 border-[#efdde1]" />
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm text-neutral-600">Subtotal</span>
+                                <span className="font-semibold text-[#1d1d1d]">{currencyFormatter.format(subtotal)}</span>
+                            </div>
+                        </div>
+
+                        <InputError message={form.errors.items} />
+
+                        <Button
+                            type="submit"
+                            className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
+                            disabled={form.processing || !canCreateCashierOrders}
+                        >
+                            {form.processing ? 'Menyimpan...' : 'Buat Pesanan Kasir'}
+                        </Button>
+                    </section>
+                </form>
+            </div>
+
+            <Dialog open={activeItem !== null} onOpenChange={(open) => !open && closeItemDetail()}>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-lg">
+                    {activeItem ? (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>{activeItem.name}</DialogTitle>
+                                <DialogDescription>{activeItem.category_name ?? 'Menu item'}</DialogDescription>
+                            </DialogHeader>
+
+                            <p className="text-sm font-semibold text-[#b11226]">
+                                {currencyFormatter.format(activeItem.price)}
+                            </p>
+
+                            {activeItem.track_inventory ? (
+                                <p className="text-xs text-neutral-500">
+                                    Stok tersedia: {activeItem.stock_quantity ?? 0}
+                                </p>
+                            ) : null}
+
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveItemQuantity((previous) => Math.max(1, previous - 1))}
+                                    className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
+                                    aria-label={`Kurangi ${activeItem.name}`}
+                                >
+                                    <Minus className="size-4" />
+                                </button>
+                                <span className="min-w-8 text-center text-sm font-semibold text-[#1d1d1d]">
+                                    {activeItemQuantity}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setActiveItemQuantity((previous) => {
+                                            const maxQuantity = activeItemRemainingStock ?? 99;
+
+                                            return Math.min(previous + 1, Math.max(1, maxQuantity));
+                                        });
+                                    }}
+                                    className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
+                                    aria-label={`Tambah ${activeItem.name}`}
+                                    disabled={activeItemRemainingStock !== null && activeItemRemainingStock <= 0}
+                                >
+                                    <Plus className="size-4" />
+                                </button>
+                            </div>
+
+                            <div className="grid gap-3">
+                                {activeItem.customization_options
+                                    .filter((option) => option.values.length > 0)
+                                    .map((option, index) => (
+                                        <div key={`${activeItem.id}-${option.label}-${index}`} className="grid gap-2">
+                                            <Label htmlFor={`cashier_item_option_${index}`}>{option.label}</Label>
+                                            <select
+                                                id={`cashier_item_option_${index}`}
+                                                value={activeItemSelectedOptions[option.label] ?? option.values[0] ?? ''}
+                                                onChange={(event) => {
+                                                    setActiveItemSelectedOptions((previous) => ({
+                                                        ...previous,
+                                                        [option.label]: event.target.value,
+                                                    }));
+                                                }}
+                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                            >
+                                                {option.values.map((value) => (
+                                                    <option key={`${option.label}-${value}`} value={value}>
+                                                        {value}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    ))}
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="cashier_item_note">Catatan item</Label>
+                                    <Input
+                                        id="cashier_item_note"
+                                        value={activeItemNotes}
+                                        onChange={(event) => setActiveItemNotes(event.target.value)}
+                                        placeholder="Contoh: tanpa daun bawang"
+                                    />
+                                </div>
+                            </div>
+
+                            <Button
+                                type="button"
+                                className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
+                                onClick={commitActiveItemToCart}
+                                disabled={activeItemRemainingStock !== null && activeItemRemainingStock <= 0}
+                            >
+                                Tambah ke Keranjang
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="w-full"
+                                onClick={closeItemDetail}
+                            >
+                                Tutup
+                            </Button>
+                        </>
+                    ) : null}
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+CashierOrdersIndex.layout = () => ({
+    breadcrumbs: [
+        {
+            title: 'Pesanan Kasir',
+            href: cashierOrdersIndex(),
+        },
+    ],
+});

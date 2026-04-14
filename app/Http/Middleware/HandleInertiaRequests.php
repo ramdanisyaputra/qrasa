@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\OrderStatus;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -37,6 +39,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $userBranches = $user?->branches()->with('members')->get() ?? collect();
+        $newQrOrdersCount = $this->resolveNewQrOrdersCount($request);
 
         return [
             ...parent::share($request),
@@ -46,9 +49,45 @@ class HandleInertiaRequests extends Middleware
                 'permissions' => [
                     'canManageBranches' => $user?->canManageAnyBranch() ?? false,
                 ],
+                'notifications' => [
+                    'newQrOrdersCount' => $newQrOrdersCount,
+                ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'userBranches' => fn () => $userBranches,
         ];
+    }
+
+    /**
+     * Resolve count of incoming orders for branches manageable by the current user.
+     */
+    private function resolveNewQrOrdersCount(Request $request): int
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return 0;
+        }
+
+        $manageableBranchIds = $user
+            ->allAccessibleBranches()
+            ->filter(fn ($branch) => $user->hasBranchPermission((int) $branch->id, 'manage-orders'))
+            ->pluck('id')
+            ->map(fn ($branchId): int => (int) $branchId)
+            ->values()
+            ->all();
+
+        if ($manageableBranchIds === []) {
+            return 0;
+        }
+
+        return Order::query()
+            ->whereIn('branch_id', $manageableBranchIds)
+            ->whereIn('channel', ['qr', 'cashier'])
+            ->whereIn('status', [
+                OrderStatus::New->value,
+                OrderStatus::Confirmed->value,
+            ])
+            ->count();
     }
 }

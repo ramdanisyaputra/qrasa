@@ -1,16 +1,17 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 
-export default function AppLogo() {
+type AppLogoProps = {
+    containerClassName?: string;
+    iconClassName?: string;
+};
+
+export default function AppLogo({
+    containerClassName = 'flex h-9 w-9 items-center justify-center',
+    iconClassName = 'h-8 w-8 object-contain',
+}: AppLogoProps) {
     return (
-        <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-[#b11226] text-white">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
-            </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-semibold">
-                    QRasa POS
-                </span>
-            </div>
-        </>
+        <div className={containerClassName}>
+            <AppLogoIcon className={iconClassName} />
+        </div>
     );
 }

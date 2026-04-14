@@ -1,8 +1,7 @@
-    import { Form, Head, usePage } from '@inertiajs/react';
-import { ArrowUpDown, CheckCircle2, ChevronDown, Eye, Pencil, ShoppingBag, Timer } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Form, Head, router } from '@inertiajs/react';
+import { ArrowUpDown, ChevronDown, Eye, ShoppingBag, Timer } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -90,6 +89,16 @@ const statusColorMap: Record<string, string> = {
     cancelled: 'bg-rose-600 text-white',
 };
 
+const validStatusTransitions: Record<string, string[]> = {
+    new: ['confirmed', 'cancelled'],
+    confirmed: ['preparing', 'cancelled'],
+    preparing: ['ready', 'cancelled'],
+    ready: ['served', 'cancelled'],
+    served: ['completed'],
+    completed: [],
+    cancelled: [],
+};
+
 export default function OrdersIndex({
     branches,
     orders,
@@ -106,8 +115,23 @@ export default function OrdersIndex({
     const [rowsPerPage, setRowsPerPage] = useState<10 | 25 | 50>(10);
     const [page, setPage] = useState(1);
     const [showAllMobileRows, setShowAllMobileRows] = useState(false);
-    const [editingOrder, setEditingOrder] = useState<OrderItem | null>(null);
     const [detailOrder, setDetailOrder] = useState<OrderItem | null>(null);
+
+    useEffect(() => {
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            router.reload({
+                only: ['orders', 'metrics'],
+            });
+        }, 5000);
+
+        return () => {
+            window.clearInterval(intervalId);
+        };
+    }, []);
 
     const toggleSort = (nextKey: 'order_number' | 'total_amount' | 'placed_at' | 'status_label') => {
         if (sortKey === nextKey) {
@@ -167,6 +191,15 @@ export default function OrdersIndex({
 
         return visibleOrders.slice(start, start + rowsPerPage);
     }, [currentPage, rowsPerPage, visibleOrders]);
+
+    const getAvailableStatusOptions = (currentStatus: string): StatusOption[] => {
+        const allowedStatuses = new Set([
+            currentStatus,
+            ...(validStatusTransitions[currentStatus] ?? []),
+        ]);
+
+        return statusOptions.filter((statusOption) => allowedStatuses.has(statusOption.value));
+    };
 
 
     return (
@@ -324,9 +357,35 @@ export default function OrdersIndex({
                                                 <p className="text-xs text-neutral-500">{order.customer_name ?? 'Guest'}</p>
                                                 <p className="text-xs text-neutral-500">{order.branch_name ?? 'Unknown branch'} • Meja {order.table_code ?? '-'}</p>
                                             </div>
-                                            <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
-                                                {order.status_label}
-                                            </Badge>
+                                            {canUpdateOrders ? (
+                                                (() => {
+                                                    const availableStatusOptions = getAvailableStatusOptions(order.status);
+
+                                                    return (
+                                                <Form
+                                                    {...updateStatus.form([order.id])}
+                                                    className="min-w-[132px]"
+                                                >
+                                                    <select
+                                                        name="status"
+                                                        defaultValue={order.status}
+                                                        onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                                        className="h-8 w-full rounded-md border border-[#ebd5d9] bg-white px-2 text-xs text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                                    >
+                                                        {availableStatusOptions.map((statusOption) => (
+                                                            <option key={`mobile-${order.id}-${statusOption.value}`} value={statusOption.value}>
+                                                                {statusOption.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </Form>
+                                                    );
+                                                })()
+                                            ) : (
+                                                <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
+                                                    {order.status_label}
+                                                </Badge>
+                                            )}
                                         </div>
 
                                         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
@@ -357,12 +416,6 @@ export default function OrdersIndex({
                                                         <Eye className="size-4" />
                                                         Detail
                                                     </DropdownMenuItem>
-                                                    {canUpdateOrders ? (
-                                                        <DropdownMenuItem onClick={() => setEditingOrder(order)}>
-                                                            <Pencil className="size-4" />
-                                                            Edit
-                                                        </DropdownMenuItem>
-                                                    ) : null}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>
@@ -427,9 +480,35 @@ export default function OrdersIndex({
                                                     {order.order_number}
                                                 </a>
                                                 <p className="text-xs text-neutral-600">{order.customer_name ?? 'Guest'}</p>
-                                                {order.customer_phone ? (
-                                                    <p className="text-xs text-neutral-500">{order.customer_phone}</p>
-                                                ) : null}
+                                                    {canUpdateOrders ? (
+                                                        (() => {
+                                                            const availableStatusOptions = getAvailableStatusOptions(order.status);
+
+                                                            return (
+                                                        <Form
+                                                            {...updateStatus.form([order.id])}
+                                                            className="w-[180px]"
+                                                        >
+                                                            <select
+                                                                name="status"
+                                                                defaultValue={order.status}
+                                                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                                                className="h-9 w-full rounded-md border border-[#ebd5d9] bg-white px-2.5 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                                            >
+                                                                {availableStatusOptions.map((statusOption) => (
+                                                                    <option key={`desktop-${order.id}-${statusOption.value}`} value={statusOption.value}>
+                                                                        {statusOption.label}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        </Form>
+                                                            );
+                                                        })()
+                                                    ) : (
+                                                        <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
+                                                            {order.status_label}
+                                                        </Badge>
+                                                    )}
                                                 <p className="mt-1 text-xs text-neutral-500">
                                                     <span className="inline-flex items-center gap-1">
                                                         <Timer className="size-3.5" />
@@ -471,12 +550,6 @@ export default function OrdersIndex({
                                                             <Eye className="size-4" />
                                                             Detail
                                                         </DropdownMenuItem>
-                                                        {canUpdateOrders ? (
-                                                            <DropdownMenuItem onClick={() => setEditingOrder(order)}>
-                                                                <Pencil className="size-4" />
-                                                                Edit
-                                                            </DropdownMenuItem>
-                                                        ) : null}
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </td>
@@ -606,69 +679,6 @@ export default function OrdersIndex({
                                     <p className="text-base text-neutral-700">{detailOrder.notes?.trim() ? detailOrder.notes : '-'}</p>
                                 </div>
                             </div>
-                        ) : null}
-                    </DialogContent>
-                </Dialog>
-
-                <Dialog
-                    open={editingOrder !== null}
-                    onOpenChange={(open) => {
-                        if (!open) {
-                            setEditingOrder(null);
-                        }
-                    }}
-                >
-                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-md">
-                        <DialogHeader>
-                            <DialogTitle>Update Status Order</DialogTitle>
-                            <DialogDescription>
-                                {editingOrder
-                                    ? `Ubah status untuk ${editingOrder.order_number}.`
-                                    : 'Ubah status order.'}
-                            </DialogDescription>
-                        </DialogHeader>
-
-                        {editingOrder ? (
-                            <Form
-                                {...updateStatus.form([editingOrder.id])}
-                                className="space-y-4"
-                                onSuccess={() => setEditingOrder(null)}
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="edit_order_status">Status</Label>
-                                            <select
-                                                id="edit_order_status"
-                                                name="status"
-                                                defaultValue={editingOrder.status}
-                                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
-                                            >
-                                                {statusOptions.map((status) => (
-                                                    <option key={`${editingOrder.id}-${status.value}`} value={status.value}>
-                                                        {status.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <InputError message={errors.status} />
-                                        </div>
-
-                                        <div className="flex justify-end gap-2">
-                                            <Button type="button" variant="outline" onClick={() => setEditingOrder(null)}>
-                                                Batal
-                                            </Button>
-                                            <Button
-                                                type="submit"
-                                                disabled={processing}
-                                                className="bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                            >
-                                                <CheckCircle2 className="size-4" />
-                                                {processing ? 'Menyimpan...' : 'Simpan'}
-                                            </Button>
-                                        </div>
-                                    </>
-                                )}
-                            </Form>
                         ) : null}
                     </DialogContent>
                 </Dialog>

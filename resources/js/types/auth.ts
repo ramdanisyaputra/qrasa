@@ -12,6 +12,12 @@ export type User = {
 
 export type Auth = {
     user: User;
+    permissions?: {
+        canManageBranches?: boolean;
+    };
+    notifications?: {
+        newQrOrdersCount?: number;
+    };
 };
 
 export type TwoFactorSetupData = {

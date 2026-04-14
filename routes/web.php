@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Branches\BranchController;
+use App\Http\Controllers\Cashier\CashierOrderController;
 use App\Http\Controllers\DiningTables\DiningTableController;
 use App\Http\Controllers\Kitchen\KitchenBoardController;
 use App\Http\Controllers\Menu\MenuController;
@@ -62,10 +63,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.update-status');
 
+    Route::get('cashier-orders', [CashierOrderController::class, 'index'])->name('cashier-orders.index');
+    Route::post('cashier-orders', [CashierOrderController::class, 'store'])->name('cashier-orders.store');
+
     Route::get('kitchen', [KitchenBoardController::class, 'index'])->name('kitchen.index');
     Route::patch('kitchen/{order}/status', [KitchenBoardController::class, 'updateStatus'])->name('kitchen.update-status');
 
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
 
     Route::get('promos', [PromoController::class, 'index'])->name('promos.index');

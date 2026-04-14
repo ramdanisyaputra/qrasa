@@ -23,7 +23,7 @@ export default function AuthSplitLayout({
                             <AppLogoIcon className="size-7 fill-current text-white" />
                         </div>
                         <div>
-                            <p className="leading-tight font-semibold">QRasa POS</p>
+                            <p className="leading-tight font-semibold">QRasa</p>
                             <p className="text-xs text-white/80">{name}</p>
                         </div>
                     </Link>
@@ -53,7 +53,7 @@ export default function AuthSplitLayout({
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#b11226] text-white">
                             <AppLogoIcon className="size-5 fill-current text-white" />
                         </div>
-                        <span className="text-sm font-semibold text-[#141414]">QRasa POS</span>
+                        <span className="text-sm font-semibold text-[#141414]">QRasa</span>
                     </Link>
 
                     <div className="mb-6 flex flex-col gap-2 text-left">

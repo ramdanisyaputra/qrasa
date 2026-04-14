@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     BadgeDollarSign,
     Building2,
@@ -7,6 +7,7 @@ import {
     NotebookText,
     ScanLine,
     Search,
+    ShoppingCart,
     Table,
     UtensilsCrossed,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -62,6 +64,8 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const dashboardUrl = dashboard();
     const ordersUrl = ordersIndex();
     const paymentsUrl = paymentsIndex();
+    const cashierOrdersUrl = cashierOrdersIndex();
+    const newQrOrdersCount = auth.notifications?.newQrOrdersCount ?? 0;
 
     const rightNavItems: NavItem[] = [
         {
@@ -86,6 +90,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             title: 'QR Orders',
             href: ordersUrl,
             icon: ScanLine,
+            badge: newQrOrdersCount,
+        },
+        {
+            title: 'Pesanan Kasir',
+            href: cashierOrdersUrl,
+            icon: ShoppingCart,
         },
     ];
 
@@ -130,6 +140,13 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 keywords: ['order', 'pesanan', 'qr'],
             },
             {
+                title: 'Pesanan Kasir',
+                description: 'Input pesanan langsung dari kasir tanpa QR.',
+                href: cashierOrdersUrl,
+                icon: ShoppingCart,
+                keywords: ['cashier', 'kasir', 'order', 'pesanan'],
+            },
+            {
                 title: 'Papan Dapur',
                 description: 'Proses antrian pesanan dapur.',
                 href: kitchenIndex(),
@@ -144,7 +161,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 keywords: ['payment', 'pembayaran', 'transaksi'],
             },
         ],
-        [dashboardUrl, ordersUrl, paymentsUrl],
+        [cashierOrdersUrl, dashboardUrl, ordersUrl, paymentsUrl],
     );
 
     const filteredPages = useMemo(() => {
@@ -167,6 +184,23 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         setSearchQuery('');
         router.visit(typeof href === 'string' ? href : href.url);
     };
+
+    useEffect(() => {
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            router.reload({
+                only: ['auth'],
+                preserveScroll: true,
+            });
+        }, 5000);
+
+        return () => {
+            window.clearInterval(intervalId);
+        };
+    }, []);
 
     return (
         <>
@@ -208,6 +242,11 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                                 <item.icon className="mr-2 h-4 w-4" />
                                             )}
                                             {item.title}
+                                            {item.badge && item.badge > 0 ? (
+                                                <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-[#b11226] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                                                    {item.badge > 99 ? '99+' : item.badge}
+                                                </span>
+                                            ) : null}
                                         </Link>
                                         {isCurrentUrl(item.href) && (
                                             <div className="absolute bottom-0 left-0 h-0.5 w-full translate-y-px bg-black dark:bg-white"></div>

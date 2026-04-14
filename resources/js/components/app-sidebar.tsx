@@ -6,6 +6,7 @@ import {
     NotebookText,
     ScanLine,
     ShieldCheck,
+    ShoppingCart,
     Table,
     UtensilsCrossed,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -40,10 +42,14 @@ export function AppSidebar() {
             permissions?: {
                 canManageBranches?: boolean;
             };
+            notifications?: {
+                newQrOrdersCount?: number;
+            };
         };
     };
 
     const canManageBranches = page.auth?.permissions?.canManageBranches ?? false;
+    const newQrOrdersCount = page.auth?.notifications?.newQrOrdersCount ?? 0;
 
     const mainNavItems: NavItem[] = [
         {
@@ -74,6 +80,12 @@ export function AppSidebar() {
             title: 'Pesanan QR',
             href: ordersIndex(),
             icon: ScanLine,
+            badge: newQrOrdersCount,
+        },
+        {
+            title: 'Pesanan Kasir',
+            href: cashierOrdersIndex(),
+            icon: ShoppingCart,
         },
         {
             title: 'Papan Dapur',
@@ -102,19 +114,23 @@ export function AppSidebar() {
             className="border-r-0 bg-gradient-to-b from-[#b11226] to-[#8f1020] [&_[data-sidebar=sidebar]]:bg-gradient-to-b [&_[data-sidebar=sidebar]]:from-[#b11226] [&_[data-sidebar=sidebar]]:to-[#8f1020] [&_[data-sidebar=sidebar]]:text-[#fff4f6]"
         >
             <SidebarHeader className="gap-3 border-b border-white/25 p-3">
-                <SidebarMenu>
+                <SidebarMenu className="w-full">
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="rounded-xl border border-white/35 bg-white text-[#7d1120] shadow-sm"
+                            className="h-16 rounded-xl border border-white/35 bg-white text-[#7d1120] shadow-sm"
                         >
                             <Link
                                 href={dashboard()}
                                 prefetch
+                                className="flex w-full items-center justify-center"
                                 onClick={() => setOpenMobile(false)}
                             >
-                                <AppLogo />
+                                <AppLogo
+                                    containerClassName="flex h-12 w-12 items-center justify-center"
+                                    iconClassName="h-11 w-11 object-contain"
+                                />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

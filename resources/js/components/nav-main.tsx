@@ -34,7 +34,12 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                                 onClick={() => setOpenMobile(false)}
                             >
                                 {item.icon && <item.icon />}
-                                <span>{item.title}</span>
+                                <span className="truncate">{item.title}</span>
+                                {item.badge && item.badge > 0 ? (
+                                    <div className="ml-auto inline-flex min-w-5 rounded-full bg-[#fff0f3] px-1.5 py-0.5 text-center text-[10px] font-semibold text-[#8f1020] group-data-[collapsible=icon]:hidden">
+                                        {item.badge > 99 ? '99+' : item.badge}
+                                    </div>
+                                ) : null}
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

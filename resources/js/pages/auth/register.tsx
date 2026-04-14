@@ -126,6 +126,6 @@ export default function Register() {
 }
 
 Register.layout = {
-    title: 'Mulai uji coba QRasa POS',
+    title: 'Mulai uji coba QRasa',
     description: 'Daftarkan restoran Anda dan aktifkan flow QR menu + kasir dalam hitungan menit.',
 };

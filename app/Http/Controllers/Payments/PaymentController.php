@@ -9,13 +9,15 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\Payment;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PaymentController extends Controller
 {
@@ -24,7 +26,11 @@ class PaymentController extends Controller
      */
     private function getAccessibleBranches(): Collection
     {
-        $user = auth()->user();
+        $user = Auth::user();
+
+        if ($user === null) {
+            return collect();
+        }
 
         return Branch::query()
             ->where(function ($query) use ($user) {
@@ -93,7 +99,7 @@ class PaymentController extends Controller
             ->values();
 
         $paymentHistoryQuery = Payment::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
             ->when($selectedPaymentStatus !== null, fn ($query) => $query->where('status', $selectedPaymentStatus))
             ->when(
                 $selectedBranchId !== null,
@@ -154,16 +160,16 @@ class PaymentController extends Controller
             'metrics' => [
                 'orders_awaiting_payment' => (clone $ordersAwaitingPaymentQuery)->count(),
                 'pending_payments' => Payment::query()
-                    ->whereIn('branch_id', $branchIds)
+                    ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
                     ->where('status', 'pending')
                     ->count(),
                 'paid_count_today' => Payment::query()
-                    ->whereIn('branch_id', $branchIds)
+                    ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->count(),
                 'paid_amount_today' => round((float) Payment::query()
-                    ->whereIn('branch_id', $branchIds)
+                    ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->sum('amount'), 2),
@@ -173,9 +179,34 @@ class PaymentController extends Controller
     }
 
     /**
+     * Show printable receipt for a payment transaction.
+     */
+    public function receipt(Request $request, Payment $payment): View
+    {
+        $payment->loadMissing([
+            'order:id,branch_id,dining_table_id,order_number,channel,customer_name,customer_phone,notes,status,subtotal,tax_amount,service_amount,discount_amount,total_amount,placed_at,paid_at',
+            'order.branch:id,name',
+            'order.diningTable:id,code',
+            'order.items:id,order_id,item_name,quantity,unit_price,line_subtotal,notes',
+        ]);
+
+        /** @var Order|null $order */
+        $order = $payment->order;
+        abort_if($order === null, 404);
+
+        abort_unless($request->user()?->hasBranchPermission((int) $order->branch_id, 'manage-payments'), 403);
+
+        return view('payments.receipt', [
+            'payment' => $payment,
+            'order' => $order,
+            'items' => $order->items,
+        ]);
+    }
+
+    /**
      * Store a new payment record and sync order settlement state.
      */
-    public function store(StorePaymentRequest $request): RedirectResponse
+    public function store(StorePaymentRequest $request): HttpResponse
     {
         $payload = $request->validated();
         $branches = $this->getAccessibleBranches();
@@ -191,7 +222,7 @@ class PaymentController extends Controller
 
         $amount = round((float) $payload['amount'], 2);
 
-        DB::transaction(function () use ($request, $payload, $order, $amount): void {
+        $payment = DB::transaction(function () use ($request, $payload, $order, $amount): Payment {
             $paidTotalBefore = round((float) $order->payments
                 ->where('status', 'paid')
                 ->sum('amount'), 2);
@@ -225,12 +256,12 @@ class PaymentController extends Controller
             ]);
 
             if ($payment->status !== 'paid') {
-                return;
+                return $payment;
             }
 
             $paidTotalAfter = round($paidTotalBefore + $amount, 2);
             if ($paidTotalAfter + 0.001 < $orderTotal) {
-                return;
+                return $payment;
             }
 
             $currentStatus = OrderStatus::tryFrom($order->status);
@@ -259,9 +290,21 @@ class PaymentController extends Controller
             if ($order->diningTable !== null) {
                 $order->diningTable->update(['status' => 'available']);
             }
+
+            return $payment;
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
+
+        if ($payment->status === 'paid') {
+            $receiptUrl = route('payments.receipt', $payment);
+
+            if ($request->header('X-Inertia') !== null) {
+                return Inertia::location($receiptUrl);
+            }
+
+            return redirect()->to($receiptUrl);
+        }
 
         return back();
     }
