@@ -1,8 +1,9 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { getEcho } from '@/lib/echo';
 import {
     Dialog,
     DialogContent,
@@ -62,6 +63,21 @@ type Props = {
     canUpdateOrders: boolean;
 };
 
+type SharedProps = {
+    auth: {
+        user: {
+            id: number;
+        };
+    };
+};
+
+type OperationsUpdatedPayload = {
+    branch_id: number;
+    order_id: number | null;
+    reason: string;
+    updated_at: string;
+};
+
 const ALL_BRANCHES = 'all';
 
 function formatMinutesElapsed(timestamp: string | undefined): Minute {
@@ -83,27 +99,43 @@ export default function KitchenBoard({
     metrics,
     canUpdateOrders,
 }: Props) {
-    
+    const {
+        auth: {
+            user: { id: userId },
+        },
+    } = usePage<SharedProps>().props;
+
     const [selectedBranchId, setSelectedBranchId] = useState<string>(
         filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES,
     );
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
     useEffect(() => {
-        const intervalId = window.setInterval(() => {
-            if (document.visibilityState !== 'visible') {
+        const echo = getEcho();
+
+        if (echo === null) {
+            return;
+        }
+
+        const channel = echo.private(`users.${userId}`);
+
+        const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
+            if (filters.branch_id !== null && payload.branch_id !== filters.branch_id) {
                 return;
             }
 
             router.reload({
                 only: ['sections', 'metrics'],
+                preserveScroll: true,
             });
-        }, 5000);
+        };
+
+        channel.listen('.operations.updated', handleOperationsUpdated);
 
         return () => {
-            window.clearInterval(intervalId);
+            channel.stopListening('.operations.updated', handleOperationsUpdated);
         };
-    }, []);
+    }, [filters.branch_id, userId]);
 
     const { data, setData, patch, processing, errors } = useForm({
         status: '',

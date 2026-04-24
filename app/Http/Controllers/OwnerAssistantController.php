@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Ai\Agents\OwnerAssistant;
+use App\Events\OwnerAssistantResponseReady;
 use App\Http\Requests\OwnerAssistantPromptRequest;
 use App\Support\OwnerAssistantContextBuilder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Str;
 use Throwable;
 
 class OwnerAssistantController extends Controller
@@ -23,6 +25,7 @@ class OwnerAssistantController extends Controller
 
         $payload = $request->validated();
         $context = $contextBuilder->build($user, $payload['period'] ?? '7d');
+        $requestId = $payload['request_id'] ?? (string) Str::uuid();
 
         $agent = OwnerAssistant::make(user: $user);
 
@@ -40,9 +43,17 @@ class OwnerAssistantController extends Controller
                 )
             );
 
+            broadcast(new OwnerAssistantResponseReady(
+                userId: (int) $user->id,
+                requestId: $requestId,
+                message: $response->text,
+                conversationId: $response->conversationId,
+            ));
+
             return response()->json([
                 'message' => $response->text,
                 'conversation_id' => $response->conversationId,
+                'request_id' => $requestId,
             ]);
         } catch (Throwable $exception) {
             report($exception);

@@ -38,6 +38,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
+import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
@@ -55,6 +56,13 @@ type Props = {
 
 const activeItemStyles =
     'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
+
+type OperationsUpdatedPayload = {
+    branch_id: number;
+    order_id: number | null;
+    reason: string;
+    updated_at: string;
+};
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
@@ -186,21 +194,33 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     };
 
     useEffect(() => {
-        const intervalId = window.setInterval(() => {
-            if (document.visibilityState !== 'visible') {
-                return;
-            }
+        const userId = auth.user?.id;
 
+        if (typeof userId !== 'number') {
+            return;
+        }
+
+        const echo = getEcho();
+
+        if (echo === null) {
+            return;
+        }
+
+        const channel = echo.private(`users.${userId}`);
+
+        const handleOperationsUpdated = (_payload: OperationsUpdatedPayload): void => {
             router.reload({
                 only: ['auth'],
                 preserveScroll: true,
             });
-        }, 5000);
+        };
+
+        channel.listen('.operations.updated', handleOperationsUpdated);
 
         return () => {
-            window.clearInterval(intervalId);
+            channel.stopListening('.operations.updated', handleOperationsUpdated);
         };
-    }, []);
+    }, [auth.user?.id]);
 
     return (
         <>

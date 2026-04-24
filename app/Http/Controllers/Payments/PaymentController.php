@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payments;
 
 use App\Enums\OrderStatus;
+use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Models\Branch;
@@ -293,6 +294,12 @@ class PaymentController extends Controller
 
             return $payment;
         });
+
+        broadcast(new OperationsUpdated(
+            branchId: (int) $order->branch_id,
+            reason: 'payment.recorded',
+            orderId: (int) $order->id,
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
 

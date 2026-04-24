@@ -61,6 +61,8 @@ type MenuItemData = {
     is_available: boolean;
     track_inventory: boolean;
     stock_quantity: number | null;
+    stock_reset_frequency: 'daily' | 'weekly' | 'monthly' | null;
+    stock_reset_quantity: number | null;
     customization_options: Array<{
         label: string;
         values: string[];
@@ -142,6 +144,22 @@ const getMenuTabFromUrl = (url: string): 'categories' | 'items' => {
     const tab = new URLSearchParams(query).get('tab');
 
     return tab === 'items' ? 'items' : 'categories';
+};
+
+const stockResetFrequencyLabelMap: Record<'daily' | 'weekly' | 'monthly', string> = {
+    daily: 'Daily',
+    weekly: 'Weekly',
+    monthly: 'Monthly',
+};
+
+const formatStockResetPolicy = (item: MenuItemData): string => {
+    if (!item.track_inventory || item.stock_reset_frequency === null || item.stock_reset_quantity === null) {
+        return '-';
+    }
+
+    const frequencyLabel = stockResetFrequencyLabelMap[item.stock_reset_frequency] ?? item.stock_reset_frequency;
+
+    return `${frequencyLabel} → ${item.stock_reset_quantity}`;
 };
 
 export default function MenuIndex({
@@ -741,6 +759,8 @@ export default function MenuIndex({
                                             'price',
                                             'image',
                                             'stock_quantity',
+                                            'stock_reset_frequency',
+                                            'stock_reset_quantity',
                                         ]}
                                         onSuccess={() => setCreatePriceDisplay('')}
                                         encType="multipart/form-data"
@@ -991,6 +1011,40 @@ export default function MenuIndex({
                                                     <InputError message={errors.stock_quantity} />
                                                 </div>
 
+                                                <div className="grid gap-2 md:grid-cols-2">
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="create_item_stock_reset_frequency">
+                                                            Reset stok
+                                                        </Label>
+                                                        <select
+                                                            id="create_item_stock_reset_frequency"
+                                                            name="stock_reset_frequency"
+                                                            defaultValue=""
+                                                            className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                        >
+                                                            <option value="">Tidak otomatis</option>
+                                                            <option value="daily">Daily</option>
+                                                            <option value="weekly">Weekly</option>
+                                                            <option value="monthly">Monthly</option>
+                                                        </select>
+                                                        <InputError message={errors.stock_reset_frequency} />
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="create_item_stock_reset_quantity">
+                                                            Qty reset
+                                                        </Label>
+                                                        <Input
+                                                            id="create_item_stock_reset_quantity"
+                                                            type="number"
+                                                            min={0}
+                                                            name="stock_reset_quantity"
+                                                            placeholder="0"
+                                                        />
+                                                        <InputError message={errors.stock_reset_quantity} />
+                                                    </div>
+                                                </div>
+
                                                 <Button
                                                     type="submit"
                                                     className="bg-[#b11226] text-white hover:bg-[#920f1f]"
@@ -1085,6 +1139,10 @@ export default function MenuIndex({
                                             </div>
                                         </div>
 
+                                        <p className="mt-2 text-[11px] text-neutral-500">
+                                            Reset: {formatStockResetPolicy(item)}
+                                        </p>
+
                                         <p className="mt-2 text-[11px] text-neutral-500">Slug: {item.slug}</p>
 
                                         {canManageMenus ? (
@@ -1144,6 +1202,7 @@ export default function MenuIndex({
                                         <th className="px-3 py-2">Harga</th>
                                         <th className="px-3 py-2">Ketersediaan</th>
                                         <th className="px-3 py-2">Stok</th>
+                                        <th className="px-3 py-2">Reset Stok</th>
                                         <th className="px-3 py-2">Slug</th>
                                         <th className="px-3 py-2">Aksi</th>
                                     </tr>
@@ -1171,6 +1230,9 @@ export default function MenuIndex({
                                                 {item.track_inventory
                                                     ? (item.stock_quantity ?? 0)
                                                     : '-'}
+                                            </td>
+                                            <td className="px-3 py-3 text-neutral-700">
+                                                {formatStockResetPolicy(item)}
                                             </td>
                                             <td className="px-3 py-3 text-neutral-700">{item.slug}</td>
                                             <td className="px-3 py-3">
@@ -1572,6 +1634,40 @@ export default function MenuIndex({
                                                         defaultValue={editingItem.stock_quantity ?? ''}
                                                     />
                                                     <InputError message={errors.stock_quantity} />
+                                                </div>
+
+                                                <div className="grid gap-2 md:grid-cols-2">
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="edit_item_stock_reset_frequency">
+                                                            Reset stok
+                                                        </Label>
+                                                        <select
+                                                            id="edit_item_stock_reset_frequency"
+                                                            name="stock_reset_frequency"
+                                                            defaultValue={editingItem.stock_reset_frequency ?? ''}
+                                                            className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                        >
+                                                            <option value="">Tidak otomatis</option>
+                                                            <option value="daily">Daily</option>
+                                                            <option value="weekly">Weekly</option>
+                                                            <option value="monthly">Monthly</option>
+                                                        </select>
+                                                        <InputError message={errors.stock_reset_frequency} />
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="edit_item_stock_reset_quantity">
+                                                            Qty reset
+                                                        </Label>
+                                                        <Input
+                                                            id="edit_item_stock_reset_quantity"
+                                                            type="number"
+                                                            min={0}
+                                                            name="stock_reset_quantity"
+                                                            defaultValue={editingItem.stock_reset_quantity ?? ''}
+                                                        />
+                                                        <InputError message={errors.stock_reset_quantity} />
+                                                    </div>
                                                 </div>
                                             </div>
 

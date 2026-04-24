@@ -38,6 +38,9 @@ class MenuItemFactory extends Factory
                     ? fake()->numberBetween(0, 120)
                     : null;
             },
+            'stock_reset_frequency' => null,
+            'stock_reset_quantity' => null,
+            'last_stock_reset_at' => null,
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Menu;
 
+use App\Enums\StockResetFrequency;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,17 @@ class SaveMenuItemRequest extends FormRequest
             'track_inventory' => ['nullable', 'boolean'],
             'stock_quantity' => [
                 Rule::requiredIf(fn (): bool => $this->boolean('track_inventory')),
+                'integer',
+                'min:0',
+                'max:999999',
+            ],
+            'stock_reset_frequency' => [
+                'nullable',
+                Rule::in(StockResetFrequency::values()),
+            ],
+            'stock_reset_quantity' => [
+                Rule::requiredIf(fn (): bool => $this->boolean('track_inventory') && filled($this->input('stock_reset_frequency'))),
+                'nullable',
                 'integer',
                 'min:0',
                 'max:999999',

@@ -26,6 +26,7 @@ class OwnerAssistantPromptRequest extends FormRequest
         return [
             'prompt' => ['required', 'string', 'min:2', 'max:2000'],
             'conversation_id' => ['nullable', 'string', 'uuid'],
+            'request_id' => ['nullable', 'string', 'uuid'],
             'period' => ['nullable', Rule::in(['today', '7d', '30d'])],
         ];
     }

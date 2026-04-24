@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Menu;
 
+use App\Enums\StockResetFrequency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Menu\SaveMenuCategoryRequest;
 use App\Http\Requests\Menu\SaveMenuItemRequest;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -24,7 +26,7 @@ class MenuController extends Controller
      */
     private function getAccessibleBranches(): Collection
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         return Branch::query()
             ->where(function ($query) use ($user) {
@@ -103,6 +105,8 @@ class MenuController extends Controller
                     'is_available' => $item->is_available,
                     'track_inventory' => $item->track_inventory,
                     'stock_quantity' => $item->stock_quantity,
+                    'stock_reset_frequency' => StockResetFrequency::tryFrom((string) $item->stock_reset_frequency)?->value,
+                    'stock_reset_quantity' => $item->stock_reset_quantity,
                     'customization_options' => $this->resolveItemCustomizationOptions($item),
                 ])
                 ->values(),
@@ -210,6 +214,9 @@ class MenuController extends Controller
         $this->ensureCanManageMenu((int) $payload['branch_id']);
 
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
+        $stockResetFrequency = $trackInventory
+            ? StockResetFrequency::tryFrom((string) ($payload['stock_reset_frequency'] ?? ''))
+            : null;
         $imagePath = $this->storeMenuImage($request->file('image'));
         $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
 
@@ -224,6 +231,11 @@ class MenuController extends Controller
             'is_available' => $payload['is_available'] ?? true,
             'track_inventory' => $trackInventory,
             'stock_quantity' => $trackInventory ? $payload['stock_quantity'] : null,
+            'stock_reset_frequency' => $stockResetFrequency?->value,
+            'stock_reset_quantity' => $stockResetFrequency !== null
+                ? ($payload['stock_reset_quantity'] ?? null)
+                : null,
+            'last_stock_reset_at' => null,
             'customization_options' => $customizationOptions,
         ]);
 
@@ -247,6 +259,9 @@ class MenuController extends Controller
         $payload = $request->validated();
         $this->ensureCanManageMenu((int) $payload['branch_id']);
         $trackInventory = (bool) ($payload['track_inventory'] ?? false);
+        $stockResetFrequency = $trackInventory
+            ? StockResetFrequency::tryFrom((string) ($payload['stock_reset_frequency'] ?? ''))
+            : null;
         $customizationOptions = $this->parseCustomizationOptions($payload['customization_options'] ?? null);
         $shouldRegenerateSlug =
             $menu_item->name !== $payload['name'] ||
@@ -270,6 +285,13 @@ class MenuController extends Controller
             'is_available' => $payload['is_available'] ?? true,
             'track_inventory' => $trackInventory,
             'stock_quantity' => $trackInventory ? $payload['stock_quantity'] : null,
+            'stock_reset_frequency' => $stockResetFrequency?->value,
+            'stock_reset_quantity' => $stockResetFrequency !== null
+                ? ($payload['stock_reset_quantity'] ?? null)
+                : null,
+            'last_stock_reset_at' => $stockResetFrequency !== null
+                ? $menu_item->last_stock_reset_at
+                : null,
             'customization_options' => $customizationOptions,
         ]);
 
@@ -306,7 +328,7 @@ class MenuController extends Controller
      */
     private function ensureCanManageMenu(int $branchId): void
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         abort_unless($user?->hasBranchPermission($branchId, 'manage-menu'), 403);
     }

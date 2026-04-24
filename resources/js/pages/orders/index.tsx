@@ -1,7 +1,8 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { ArrowUpDown, ChevronDown, Eye, ShoppingBag, Timer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import Heading from '@/components/heading';
+import { getEcho } from '@/lib/echo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -73,6 +74,21 @@ type Props = {
     canUpdateOrders: boolean;
 };
 
+type SharedProps = {
+    auth: {
+        user: {
+            id: number;
+        };
+    };
+};
+
+type OperationsUpdatedPayload = {
+    branch_id: number;
+    order_id: number | null;
+    reason: string;
+    updated_at: string;
+};
+
 const currencyFormatter = new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
@@ -107,8 +123,14 @@ export default function OrdersIndex({
     metrics,
     canUpdateOrders,
 }: Props) {
+    const {
+        auth: {
+            user: { id: userId },
+        },
+    } = usePage<SharedProps>().props;
+
     const mobileRowPreviewLimit = 4;
-    
+
     const [orderSearch, setOrderSearch] = useState('');
     const [sortKey, setSortKey] = useState<'order_number' | 'total_amount' | 'placed_at' | 'status_label'>('placed_at');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
@@ -118,20 +140,30 @@ export default function OrdersIndex({
     const [detailOrder, setDetailOrder] = useState<OrderItem | null>(null);
 
     useEffect(() => {
-        const intervalId = window.setInterval(() => {
-            if (document.visibilityState !== 'visible') {
+        const echo = getEcho();
+
+        if (echo === null) {
+            return;
+        }
+
+        const channel = echo.private(`users.${userId}`);
+
+        const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
+            if (filters.branch_id !== null && payload.branch_id !== filters.branch_id) {
                 return;
             }
 
             router.reload({
                 only: ['orders', 'metrics'],
             });
-        }, 5000);
+        };
+
+        channel.listen('.operations.updated', handleOperationsUpdated);
 
         return () => {
-            window.clearInterval(intervalId);
+            channel.stopListening('.operations.updated', handleOperationsUpdated);
         };
-    }, []);
+    }, [filters.branch_id, userId]);
 
     const toggleSort = (nextKey: 'order_number' | 'total_amount' | 'placed_at' | 'status_label') => {
         if (sortKey === nextKey) {

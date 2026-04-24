@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Branches\BranchController;
 use App\Http\Controllers\Cashier\CashierOrderController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiningTables\DiningTableController;
 use App\Http\Controllers\Kitchen\KitchenBoardController;
 use App\Http\Controllers\Menu\MenuController;
@@ -26,7 +27,7 @@ Route::post('qr/{dining_table:qr_token}/orders', [QrOrderingController::class, '
 Route::get('qr/{dining_table:qr_token}/orders/{order}', [QrOrderingController::class, 'showOrder'])->name('qr-orders.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('assistant', OwnerAssistantController::class)->name('assistant.ask');
 
     // Branch management

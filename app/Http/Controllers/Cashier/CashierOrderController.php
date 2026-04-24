@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Cashier;
 
 use App\Enums\OrderStatus;
+use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cashier\StoreCashierOrderRequest;
 use App\Models\Branch;
@@ -278,6 +279,12 @@ class CashierOrderController extends Controller
 
             return $order;
         });
+
+        broadcast(new OperationsUpdated(
+            branchId: (int) $order->branch_id,
+            reason: 'cashier-order.created',
+            orderId: (int) $order->id,
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Cashier order created.')]);
 

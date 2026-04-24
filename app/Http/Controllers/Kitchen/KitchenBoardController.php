@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kitchen;
 
 use App\Enums\OrderStatus;
+use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
@@ -11,6 +12,7 @@ use App\Models\OrderStatusLog;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -23,7 +25,7 @@ class KitchenBoardController extends Controller
      */
     private function getAccessibleBranches(): Collection
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         return Branch::query()
             ->where(function ($query) use ($user) {
@@ -225,6 +227,12 @@ class KitchenBoardController extends Controller
                 $order->diningTable->update(['status' => 'occupied']);
             }
         });
+
+        broadcast(new OperationsUpdated(
+            branchId: (int) $order->branch_id,
+            reason: 'kitchen.status.updated',
+            orderId: (int) $order->id,
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Order status updated.')]);
 

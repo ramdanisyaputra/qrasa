@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Qr;
 
 use App\Enums\OrderStatus;
+use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Qr\StoreQrOrderRequest;
 use App\Models\DiningTable;
@@ -274,6 +275,12 @@ class QrOrderingController extends Controller
 
             return $order;
         });
+
+        broadcast(new OperationsUpdated(
+            branchId: (int) $order->branch_id,
+            reason: 'qr-order.created',
+            orderId: (int) $order->id,
+        ));
 
         return to_route('qr-orders.show', [
             'dining_table' => $dining_table->qr_token,
