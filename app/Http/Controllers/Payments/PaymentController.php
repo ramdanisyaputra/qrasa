@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Payments;
 
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
+use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Models\Branch;
@@ -301,13 +302,27 @@ class PaymentController extends Controller
             orderId: (int) $order->id,
         ));
 
+        if ($order->channel === 'qr') {
+            $order->loadMissing('diningTable:id,qr_token');
+
+            if (filled($order->diningTable?->qr_token) && filled($order->public_token)) {
+                broadcast(new QrOrderUpdated(
+                    orderPublicToken: (string) $order->public_token,
+                    tableToken: (string) $order->diningTable?->qr_token,
+                    reason: 'payment.recorded',
+                ));
+            }
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Payment recorded.')]);
 
         if ($payment->status === 'paid') {
             $receiptUrl = route('payments.receipt', $payment);
 
             if ($request->header('X-Inertia') !== null) {
-                return Inertia::location($receiptUrl);
+                Inertia::flash('receiptUrl', $receiptUrl);
+
+                return back();
             }
 
             return redirect()->to($receiptUrl);

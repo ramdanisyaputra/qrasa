@@ -2,10 +2,14 @@
 
 use App\Events\OperationsUpdated;
 use App\Events\OwnerAssistantResponseReady;
+use App\Events\QrOrderUpdated;
 use App\Models\Branch;
+use App\Models\DiningTable;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\Order;
 use App\Models\User;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -69,6 +73,26 @@ test('assistant response event uses user private channel payload', function () {
         ]);
 });
 
+test('qr order updated event uses public order channel payload', function () {
+    $event = new QrOrderUpdated(
+        orderPublicToken: 'order-public-token',
+        tableToken: 'table-qr-token',
+        reason: 'kitchen.status.updated',
+    );
+
+    $channels = $event->broadcastOn();
+
+    expect($channels)->toHaveCount(1);
+    expect($channels[0])->toBeInstanceOf(Channel::class);
+    expect($channels[0]->name)->toBe('qr-orders.table-qr-token.order-public-token');
+    expect($event->broadcastAs())->toBe('qr-order.updated');
+    expect($event->broadcastWith())
+        ->toMatchArray([
+            'order_public_token' => 'order-public-token',
+            'reason' => 'kitchen.status.updated',
+        ]);
+});
+
 test('creating cashier order broadcasts operations update event', function () {
     Event::fake([OperationsUpdated::class]);
 
@@ -103,5 +127,47 @@ test('creating cashier order broadcasts operations update event', function () {
         return $event->branchId === (int) $branch->id
             && $event->reason === 'cashier-order.created'
             && $event->orderId !== null;
+    });
+});
+
+test('updating qr order status broadcasts qr order updated event', function () {
+    Event::fake([OperationsUpdated::class, QrOrderUpdated::class]);
+
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var DiningTable $table */
+    $table = DiningTable::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+
+    $order = Order::query()->create([
+        'branch_id' => $branch->id,
+        'dining_table_id' => $table->id,
+        'order_number' => 'ORD-QR-0001',
+        'channel' => 'qr',
+        'customer_name' => 'Pelanggan QR',
+        'notes' => null,
+        'status' => 'confirmed',
+        'subtotal' => 22000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 22000,
+        'placed_at' => now(),
+        'paid_at' => null,
+    ]);
+
+    $this->actingAs($owner)
+        ->patch(route('orders.update-status', $order), [
+            'status' => 'preparing',
+        ])
+        ->assertRedirect();
+
+    Event::assertDispatched(QrOrderUpdated::class, function (QrOrderUpdated $event) use ($order, $table): bool {
+        return $event->orderPublicToken === $order->public_token
+            && $event->tableToken === $table->qr_token
+            && $event->reason === 'order.status.updated';
     });
 });

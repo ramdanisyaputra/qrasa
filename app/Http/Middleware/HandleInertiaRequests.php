@@ -40,6 +40,11 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $userBranches = $user?->branches()->with('members')->get() ?? collect();
         $newQrOrdersCount = $this->resolveNewQrOrdersCount($request);
+        $accessibleBranchIds = $user?->allAccessibleBranches()
+            ->pluck('id')
+            ->map(fn ($branchId): int => (int) $branchId)
+            ->values()
+            ->all() ?? [];
 
         return [
             ...parent::share($request),
@@ -48,6 +53,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
                 'permissions' => [
                     'canManageBranches' => $user?->canManageAnyBranch() ?? false,
+                    'canViewReports' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'view-reports') ?? false,
+                    'canManageTaxSettings' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-tax-settings') ?? false,
                 ],
                 'notifications' => [
                     'newQrOrdersCount' => $newQrOrdersCount,

@@ -1,5 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock3, UtensilsCrossed } from 'lucide-react';
+import { useEffect } from 'react';
+import { getEcho } from '@/lib/echo';
 import { show as showQrMenu } from '@/routes/qr-menu';
 
 type OrderLine = {
@@ -28,7 +30,7 @@ type Props = {
         name: string | null;
     };
     order: {
-        id: number;
+        public_token: string;
         order_number: string;
         status: string;
         status_label: string;
@@ -49,6 +51,31 @@ const currencyFormatter = new Intl.NumberFormat('id-ID', {
 });
 
 export default function QrOrderStatus({ table, branch, order, statusTimeline }: Props) {
+    useEffect(() => {
+        const echo = getEcho();
+
+        if (echo === null) {
+            return;
+        }
+
+        const channelName = `qr-orders.${table.qr_token}.${order.public_token}`;
+        const channel = echo.channel(channelName);
+
+        const handleQrOrderUpdated = (): void => {
+            router.reload({
+                only: ['order', 'statusTimeline'],
+                preserveScroll: true,
+            });
+        };
+
+        channel.listen('.qr-order.updated', handleQrOrderUpdated);
+
+        return () => {
+            channel.stopListening('.qr-order.updated', handleQrOrderUpdated);
+            echo.leaveChannel(channelName);
+        };
+    }, [order.public_token, table.qr_token]);
+
     return (
         <>
             <Head title={`Status Order • ${order.order_number}`} />

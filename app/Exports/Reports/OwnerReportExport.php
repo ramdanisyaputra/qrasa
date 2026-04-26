@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Exports\Reports;
+
+use App\Exports\Reports\Sheets\OwnerSummarySheet;
+use App\Exports\Reports\Sheets\TabularReportSheet;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+
+class OwnerReportExport implements WithMultipleSheets
+{
+    private const CURRENCY_FORMAT = '"Rp" #,##0';
+
+    /**
+     * @param  array<string, mixed>  $report
+     */
+    public function __construct(
+        private readonly array $report,
+    ) {}
+
+    public function sheets(): array
+    {
+        $subtitle = sprintf(
+            'Cabang %s | Periode %s',
+            $this->report['selectedBranch']['name'],
+            $this->report['period_label'],
+        );
+
+        return [
+            new OwnerSummarySheet($this->report),
+            new TabularReportSheet(
+                'Tren Harian',
+                $subtitle,
+                ['Tanggal', 'Jumlah Order', 'Omzet'],
+                array_map(fn (array $point) => [
+                    $point['date'],
+                    $point['orders_count'],
+                    $point['gross_revenue'],
+                ], $this->report['trend']),
+                [
+                    'C' => self::CURRENCY_FORMAT,
+                ],
+            ),
+            new TabularReportSheet(
+                'Channel Penjualan',
+                $subtitle,
+                ['Channel', 'Jumlah Order', 'Share (%)', 'Omzet'],
+                array_map(fn (array $point) => [
+                    $point['label'],
+                    $point['orders_count'],
+                    $point['share_percent'],
+                    $point['gross_revenue'],
+                ], $this->report['channelBreakdown']),
+                [
+                    'C' => NumberFormat::FORMAT_NUMBER_00,
+                    'D' => self::CURRENCY_FORMAT,
+                ],
+            ),
+            new TabularReportSheet(
+                'Metode Pembayaran',
+                $subtitle,
+                ['Metode', 'Jumlah Transaksi', 'Share (%)', 'Nominal'],
+                array_map(fn (array $point) => [
+                    $point['label'],
+                    $point['transactions_count'],
+                    $point['share_percent'],
+                    $point['total_amount'],
+                ], $this->report['paymentMethods']),
+                [
+                    'C' => NumberFormat::FORMAT_NUMBER_00,
+                    'D' => self::CURRENCY_FORMAT,
+                ],
+            ),
+            new TabularReportSheet(
+                'Status Order',
+                $subtitle,
+                ['Status', 'Jumlah Order', 'Share (%)'],
+                array_map(fn (array $point) => [
+                    $point['label'],
+                    $point['orders_count'],
+                    $point['share_percent'],
+                ], $this->report['statusBreakdown']),
+                [
+                    'C' => NumberFormat::FORMAT_NUMBER_00,
+                ],
+            ),
+            new TabularReportSheet(
+                'Menu Terlaris',
+                $subtitle,
+                ['Menu', 'Porsi Terjual', 'Omzet'],
+                array_map(fn (array $item) => [
+                    $item['item_name'],
+                    $item['total_quantity'],
+                    $item['total_revenue'],
+                ], $this->report['topItems']),
+                [
+                    'C' => self::CURRENCY_FORMAT,
+                ],
+                [
+                    'A' => 34,
+                ],
+            ),
+            new TabularReportSheet(
+                'Detail Pesanan',
+                $subtitle,
+                [
+                    'No. Order',
+                    'Waktu Order',
+                    'Waktu Bayar',
+                    'Channel',
+                    'Status',
+                    'Pelanggan',
+                    'No. HP',
+                    'Meja',
+                    'Qty Item',
+                    'Ringkasan Item',
+                    'Subtotal',
+                    'Pajak',
+                    'Service',
+                    'Diskon',
+                    'Total',
+                    'Metode Bayar',
+                    'Referensi',
+                    'Catatan',
+                ],
+                array_map(fn (array $order) => [
+                    $order['order_number'],
+                    $order['placed_at'],
+                    $order['paid_at'],
+                    $order['channel'],
+                    $order['status'],
+                    $order['customer_name'],
+                    $order['customer_phone'],
+                    $order['table_code'],
+                    $order['items_count'],
+                    $order['items_summary'],
+                    $order['subtotal'],
+                    $order['tax_amount'],
+                    $order['service_amount'],
+                    $order['discount_amount'],
+                    $order['total_amount'],
+                    $order['payment_method'],
+                    $order['payment_reference'],
+                    $order['notes'],
+                ], $this->report['orderDetails']),
+                [
+                    'K' => self::CURRENCY_FORMAT,
+                    'L' => self::CURRENCY_FORMAT,
+                    'M' => self::CURRENCY_FORMAT,
+                    'N' => self::CURRENCY_FORMAT,
+                    'O' => self::CURRENCY_FORMAT,
+                ],
+                [
+                    'A' => 18,
+                    'B' => 18,
+                    'C' => 18,
+                    'D' => 14,
+                    'E' => 16,
+                    'F' => 20,
+                    'G' => 16,
+                    'H' => 10,
+                    'I' => 10,
+                    'J' => 42,
+                    'P' => 16,
+                    'Q' => 20,
+                    'R' => 28,
+                ],
+                ['J', 'R'],
+            ),
+        ];
+    }
+}

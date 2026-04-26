@@ -3,7 +3,6 @@ import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { getEcho } from '@/lib/echo';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { getEcho } from '@/lib/echo';
 import kitchen from '@/routes/kitchen';
 
 type Minute = `${number}` | `${number}${number}`;
@@ -78,7 +78,39 @@ type OperationsUpdatedPayload = {
     updated_at: string;
 };
 
+type StatusOption = {
+    value: string;
+    label: string;
+};
+
 const ALL_BRANCHES = 'all';
+
+const kitchenStatusOptions: Record<string, StatusOption[]> = {
+    new: [
+        {
+            value: 'confirmed',
+            label: 'Konfirmasi Pesanan',
+        },
+    ],
+    confirmed: [
+        {
+            value: 'preparing',
+            label: 'Sedang Disiapkan',
+        },
+    ],
+    preparing: [
+        {
+            value: 'ready',
+            label: 'Siap Diantar',
+        },
+    ],
+    ready: [
+        {
+            value: 'served',
+            label: 'Diantar',
+        },
+    ],
+};
 
 function formatMinutesElapsed(timestamp: string | undefined): Minute {
     if (!timestamp) {
@@ -141,9 +173,14 @@ export default function KitchenBoard({
         status: '',
     });
 
+    const getAvailableStatusOptions = (currentStatus: string): StatusOption[] =>
+        kitchenStatusOptions[currentStatus] ?? [];
+
     const handleStatusChange = (order: Order) => {
+        const nextOptions = getAvailableStatusOptions(order.status);
+
         setEditingOrder(order);
-        setData('status', order.status || 'preparing');
+        setData('status', nextOptions[0]?.value ?? '');
     };
 
     const handleUpdateStatus = (event: FormEvent<HTMLFormElement>) => {
@@ -174,6 +211,10 @@ export default function KitchenBoard({
 
         window.location.href = url.toString();
     };
+
+    const availableStatusOptions = editingOrder
+        ? getAvailableStatusOptions(editingOrder.status)
+        : [];
 
     const OrderCard = ({ order, section }: { order: Order; section: Section }) => {
         const elapsedMinutes = formatMinutesElapsed(order.placed_at);
@@ -387,18 +428,31 @@ export default function KitchenBoard({
                                 <label className="text-sm font-medium text-neutral-700">
                                     Status
                                 </label>
-                                <Select value={String(data.status || 'preparing')} onValueChange={(value) => setData('status', value)}>
+                                <Select
+                                    value={data.status}
+                                    onValueChange={(value) => setData('status', value)}
+                                >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Pilih status" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="preparing">Sedang Disiapkan</SelectItem>
-                                        <SelectItem value="ready">Siap Diantar</SelectItem>
-                                        <SelectItem value="served">Diantar</SelectItem>
+                                        {availableStatusOptions.map((statusOption) => (
+                                            <SelectItem
+                                                key={statusOption.value}
+                                                value={statusOption.value}
+                                            >
+                                                {statusOption.label}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 {errors.status && (
                                     <p className="text-sm text-red-600">{errors.status}</p>
+                                )}
+                                {availableStatusOptions.length === 1 && (
+                                    <p className="text-xs text-neutral-500">
+                                        Status berikutnya mengikuti alur operasional dapur.
+                                    </p>
                                 )}
                             </div>
 

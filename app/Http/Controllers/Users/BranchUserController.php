@@ -90,6 +90,7 @@ class BranchUserController extends Controller
             'manage-payments',
             'view-payments',
             'view-reports',
+            'manage-tax-settings',
         ];
 
         $permissionOrder = array_flip($permissionCatalog);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kitchen;
 
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
+use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
@@ -54,7 +55,7 @@ class KitchenBoardController extends Controller
             : ($request->user()?->hasAnyBranchPermissionIn($branchIds, 'manage-orders') ?? false);
 
         // Map statuses to kitchen board sections
-        $incomingStatusValues = [OrderStatus::New->value, OrderStatus::Confirmed->value];
+        $incomingStatusValues = [OrderStatus::Confirmed->value];
         $preparingStatusValues = [OrderStatus::Preparing->value];
         $readyStatusValues = [OrderStatus::Ready->value];
 
@@ -83,7 +84,7 @@ class KitchenBoardController extends Controller
             ];
         };
 
-        // Get incoming orders (New, Confirmed) - ordered by time
+        // Get incoming orders that are already confirmed by cashier.
         $incomingOrders = Order::query()
             ->whereIn('branch_id', $branches->pluck('id'))
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
@@ -233,6 +234,18 @@ class KitchenBoardController extends Controller
             reason: 'kitchen.status.updated',
             orderId: (int) $order->id,
         ));
+
+        if ($order->channel === 'qr') {
+            $order->loadMissing('diningTable:id,qr_token');
+
+            if (filled($order->diningTable?->qr_token) && filled($order->public_token)) {
+                broadcast(new QrOrderUpdated(
+                    orderPublicToken: (string) $order->public_token,
+                    tableToken: (string) $order->diningTable?->qr_token,
+                    reason: 'kitchen.status.updated',
+                ));
+            }
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Order status updated.')]);
 

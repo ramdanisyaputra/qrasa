@@ -4,6 +4,7 @@ use App\Http\Controllers\Branches\BranchMemberController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TaxServiceChargeController;
+use App\Models\Branch;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -25,9 +26,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('settings/branches/{branch}/members', [BranchMemberController::class, 'store'])->name('branches.members.store');
     Route::delete('settings/branches/{branch}/members/{membership}', [BranchMemberController::class, 'destroy'])->name('branches.members.destroy');
 
-    Route::prefix('{branch:slug}')
-        ->group(function () {
-            Route::get('settings/tax-service-charge', [TaxServiceChargeController::class, 'index'])->name('tax-service-charge.index');
-            Route::patch('settings/tax-service-charge', [TaxServiceChargeController::class, 'update'])->name('tax-service-charge.update');
-        });
+    Route::get('tax-service-charge', [TaxServiceChargeController::class, 'index'])->name('tax-service-charge.index');
+    Route::patch('tax-service-charge/{branch:slug}', [TaxServiceChargeController::class, 'update'])->name('tax-service-charge.update');
+
+    Route::get('{branch:slug}/settings/tax-service-charge', function (Branch $branch) {
+        return to_route('tax-service-charge.index', ['branch' => $branch->slug]);
+    });
 });

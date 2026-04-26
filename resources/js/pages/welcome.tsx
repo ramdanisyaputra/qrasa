@@ -723,10 +723,10 @@ export default function Welcome({
                     </div>
                 </header>
 
-                <main className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-16">
+                <main className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-3 sm:px-6 sm:pb-12 sm:pt-5 lg:px-10 lg:pb-16 lg:pt-6">
                     <motion.section
                         id="hero"
-                        className="scroll-mt-28 grid items-center gap-10 pb-20 pt-4 sm:scroll-mt-32 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24"
+                        className="scroll-mt-28 grid items-center gap-10 pb-20 pt-0 sm:scroll-mt-32 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24"
                         {...revealProps}
                         variants={staggerVariants}
                     >

@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BadgeDollarSign,
+    BarChart3,
     Building2,
+    Landmark,
     LayoutGrid,
     NotebookText,
     ScanLine,
@@ -26,12 +28,13 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
+import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
 import { index as diningTablesIndex } from '@/routes/dining-tables';
 import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
-import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
+import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -41,6 +44,8 @@ export function AppSidebar() {
         auth?: {
             permissions?: {
                 canManageBranches?: boolean;
+                canViewReports?: boolean;
+                canManageTaxSettings?: boolean;
             };
             notifications?: {
                 newQrOrdersCount?: number;
@@ -49,6 +54,8 @@ export function AppSidebar() {
     };
 
     const canManageBranches = page.auth?.permissions?.canManageBranches ?? false;
+    const canViewReports = page.auth?.permissions?.canViewReports ?? false;
+    const canManageTaxSettings = page.auth?.permissions?.canManageTaxSettings ?? false;
     const newQrOrdersCount = page.auth?.notifications?.newQrOrdersCount ?? 0;
 
     const mainNavItems: NavItem[] = [
@@ -97,6 +104,24 @@ export function AppSidebar() {
             href: paymentsIndex(),
             icon: BadgeDollarSign,
         },
+        ...(canManageTaxSettings
+            ? [
+                {
+                    title: 'Pajak & Service',
+                    href: taxServiceChargeIndex(),
+                    icon: Landmark,
+                },
+            ]
+            : []),
+        ...(canViewReports
+            ? [
+                {
+                    title: 'Laporan',
+                    href: '/reports',
+                    icon: BarChart3,
+                },
+            ]
+            : []),
     ];
 
     const footerNavItems: NavItem[] = [

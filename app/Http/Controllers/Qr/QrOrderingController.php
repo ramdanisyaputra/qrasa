@@ -284,7 +284,7 @@ class QrOrderingController extends Controller
 
         return to_route('qr-orders.show', [
             'dining_table' => $dining_table->qr_token,
-            'order' => $order->id,
+            'order' => $order->public_token,
         ]);
     }
 
@@ -316,7 +316,7 @@ class QrOrderingController extends Controller
                 'name' => $dining_table->branch?->name,
             ],
             'order' => [
-                'id' => $order->id,
+                'public_token' => $order->public_token,
                 'order_number' => $order->order_number,
                 'status' => $order->status,
                 'status_label' => $status?->label() ?? str($order->status)->headline()->toString(),

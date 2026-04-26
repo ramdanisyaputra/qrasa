@@ -312,12 +312,7 @@ KPI experience:
 6. Sistem mendukung lebih dari satu tenant dengan data terisolasi.
 7. Seluruh flow utama berjalan dalam Bahasa Indonesia dan format IDR.
 
-## 17. Kebutuhan Integrasi
-1. Payment gateway: Midtrans atau Xendit.
-2. Channel notifikasi internal untuk real-time update status.
-3. Printer receipt (network atau USB bridge sesuai perangkat tenant).
-
-## 18. Catatan Implementasi Teknis
+## 17. Catatan Implementasi Teknis
 1. Gunakan pendekatan tenant-aware di seluruh query dan authorization.
 2. Pisahkan domain customer ordering dan admin operations untuk menjaga skalabilitas.
 3. Siapkan event-driven flow untuk status order dan pembayaran.
@@ -326,7 +321,7 @@ KPI experience:
 6. Untuk AI assistant, gunakan arsitektur tool-based dengan guard tenant di setiap tool call (bukan akses data bebas berbasis prompt saja).
 7. Tetapkan daftar action yang boleh dieksekusi AI secara eksplisit (allowlist) dengan approval step per role.
 
-## 19. Open Product Decisions (Optional for Sprint Planning)
+## 18. Open Product Decisions (Optional for Sprint Planning)
 1. Model pricing SaaS: per outlet, per user, atau per transaksi.
 2. SLA support untuk tenant enterprise.
 3. Kebutuhan hardware POS specific per segmen tenant.

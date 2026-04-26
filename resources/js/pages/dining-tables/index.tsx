@@ -1,6 +1,7 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { ArrowUpDown, ChevronDown, Copy, ExternalLink, Plus, Printer, Table2, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -28,9 +29,7 @@ import {
     store,
     update,
 } from '@/routes/dining-tables';
-import { index as ordersIndex } from '@/routes/orders';
 import { show as showQrMenu } from '@/routes/qr-menu';
-import { toast } from 'sonner';
 
 type BranchOption = {
     id: number;
@@ -73,6 +72,28 @@ const statusOptions: Array<DiningTableItem['status']> = [
     'maintenance',
 ];
 
+const tableStatusMeta: Record<DiningTableItem['status'], { label: string; className: string }> = {
+    available: {
+        label: 'Tersedia',
+        className: 'border border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    occupied: {
+        label: 'Terisi',
+        className: 'border border-rose-200 bg-rose-50 text-rose-700',
+    },
+    reserved: {
+        label: 'Dipesan',
+        className: 'border border-amber-200 bg-amber-50 text-amber-700',
+    },
+    maintenance: {
+        label: 'Perawatan',
+        className: 'border border-slate-200 bg-slate-100 text-slate-700',
+    },
+};
+
+const getTableStatusLabel = (status: DiningTableItem['status']): string => tableStatusMeta[status].label;
+const getTableStatusClassName = (status: DiningTableItem['status']): string => tableStatusMeta[status].className;
+
 export default function DiningTablesIndex({
     branches,
     selectedBranchId,
@@ -82,7 +103,7 @@ export default function DiningTablesIndex({
     canManageDiningTables,
 }: Props) {
     const mobileRowPreviewLimit = 4;
-    
+
     const [tableSearch, setTableSearch] = useState('');
     const [editingTable, setEditingTable] = useState<DiningTableItem | null>(null);
     const [deletingTable, setDeletingTable] = useState<DiningTableItem | null>(null);
@@ -108,6 +129,7 @@ export default function DiningTablesIndex({
         () => new Map<number, string>(branches.map((branch) => [branch.id, branch.name])),
         [branches],
     );
+
     const visibleTables = useMemo(() => {
         const keyword = tableSearch.trim().toLowerCase();
 
@@ -115,8 +137,9 @@ export default function DiningTablesIndex({
             ? tables
             : tables.filter((table) => {
                   const branchName = branchNamesById.get(table.branch_id) ?? '';
+                  const statusLabel = getTableStatusLabel(table.status);
 
-                  return [table.code, table.status, branchName]
+                  return [table.code, table.status, statusLabel, branchName]
                       .join(' ')
                       .toLowerCase()
                       .includes(keyword);
@@ -135,7 +158,7 @@ export default function DiningTablesIndex({
             }
 
             if (tableSort === 'status') {
-                return first.status.localeCompare(second.status);
+                return getTableStatusLabel(first.status).localeCompare(getTableStatusLabel(second.status), 'id-ID');
             }
 
             return first.code.localeCompare(second.code);
@@ -331,20 +354,20 @@ export default function DiningTablesIndex({
 
     return (
         <>
-            <Head title="Dining Tables" />
+            <Head title="Daftar Meja" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
                     <Heading
                         variant="small"
-                        title="Dining Tables"
+                        title="Daftar Meja"
                         description="Kelola meja restoran per cabang untuk alur QR ordering yang rapi dan cepat."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
                             <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
-                                Total Tables
+                                Total Meja
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
                                 {metrics.total}
@@ -352,9 +375,9 @@ export default function DiningTablesIndex({
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
                             <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
-                                Available Now
+                                Meja Tersedia
                             </p>
-                            <p className="mt-1 text-2xl font-semibold text-[#b11226]">
+                            <p className="mt-1 text-2xl font-semibold text-[#0d8f4a]">
                                 {metrics.available}
                             </p>
                         </article>
@@ -401,7 +424,7 @@ export default function DiningTablesIndex({
                                 {printableTableQrs.length > 0 ? (
                                     <Button type="button" variant="outline" onClick={printAllTableQrs}>
                                         <Printer className="size-4" />
-                                        Print Semua QR
+                                        Cetak Semua QR
                                     </Button>
                                 ) : null}
 
@@ -457,7 +480,7 @@ export default function DiningTablesIndex({
                                                             >
                                                                 {statusOptions.map((status) => (
                                                                     <option key={status} value={status}>
-                                                                        {status}
+                                                                        {getTableStatusLabel(status)}
                                                                     </option>
                                                                 ))}
                                                             </select>
@@ -537,11 +560,13 @@ export default function DiningTablesIndex({
                                                 <p className="font-semibold text-[#1d1d1d]">{table.code}</p>
                                                 <p className="text-xs text-neutral-500">{branchNamesById.get(table.branch_id) ?? 'Cabang'}</p>
                                             </div>
-                                            <Badge className="bg-[#b11226] text-white">{table.status}</Badge>
+                                            <Badge className={getTableStatusClassName(table.status)}>
+                                                {getTableStatusLabel(table.status)}
+                                            </Badge>
                                         </div>
 
                                         <div className="mt-3 rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2 text-xs text-neutral-600">
-                                            <p className="text-neutral-500">Seats</p>
+                                            <p className="text-neutral-500">Kursi</p>
                                             <p className="font-medium text-[#1d1d1d]">{table.seats}</p>
                                         </div>
 
@@ -549,14 +574,14 @@ export default function DiningTablesIndex({
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button type="button" variant="outline" size="sm" className="w-full justify-between">
-                                                        Action
+                                                        Aksi
                                                         <ChevronDown className="size-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuItem onClick={() => openGuestExperience(table)}>
                                                         <ExternalLink className="size-4" />
-                                                        Lihat halaman guest
+                                                        Lihat halaman pelanggan
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => void copyGuestUrl(table)}>
                                                         <Copy className="size-4" />
@@ -564,7 +589,7 @@ export default function DiningTablesIndex({
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => printTableQr(table)}>
                                                         <Printer className="size-4" />
-                                                        Print QR
+                                                        Cetak QR
                                                     </DropdownMenuItem>
                                                     {canManageDiningTables ? (
                                                         <>
@@ -617,7 +642,7 @@ export default function DiningTablesIndex({
                                                 onClick={() => toggleTableSort('seats')}
                                                 className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
                                             >
-                                                Seats
+                                                Kursi
                                                 <ArrowUpDown className="size-3.5" />
                                             </button>
                                         </th>
@@ -631,7 +656,7 @@ export default function DiningTablesIndex({
                                                 <ArrowUpDown className="size-3.5" />
                                             </button>
                                         </th>
-                                        <th className="px-3 py-2">Action</th>
+                                        <th className="px-3 py-2">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -644,20 +669,22 @@ export default function DiningTablesIndex({
                                             <td className="px-3 py-3 text-neutral-700">{branchNamesById.get(table.branch_id) ?? 'Cabang'}</td>
                                             <td className="px-3 py-3 text-neutral-700">{table.seats}</td>
                                             <td className="px-3 py-3">
-                                                <Badge className="bg-[#b11226] text-white">{table.status}</Badge>
+                                                <Badge className={getTableStatusClassName(table.status)}>
+                                                    {getTableStatusLabel(table.status)}
+                                                </Badge>
                                             </td>
                                             <td className="px-3 py-3">
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <Button type="button" variant="outline" size="sm">
-                                                            Action
+                                                            Aksi
                                                             <ChevronDown className="size-4" />
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuItem onClick={() => openGuestExperience(table)}>
                                                             <ExternalLink className="size-4" />
-                                                            Lihat halaman guest
+                                                            Lihat halaman pelanggan
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => void copyGuestUrl(table)}>
                                                             <Copy className="size-4" />
@@ -665,7 +692,7 @@ export default function DiningTablesIndex({
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => printTableQr(table)}>
                                                             <Printer className="size-4" />
-                                                            Print QR
+                                                            Cetak QR
                                                         </DropdownMenuItem>
                                                         {canManageDiningTables ? (
                                                             <>
@@ -714,25 +741,25 @@ export default function DiningTablesIndex({
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={currentTablePage <= 1}
-                                    onClick={() => setTablePage((previous) => Math.max(1, previous - 1))}
-                                >
-                                    Prev
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={currentTablePage >= tableTotalPages}
-                                    onClick={() => setTablePage((previous) => Math.min(tableTotalPages, previous + 1))}
-                                >
-                                    Next
-                                </Button>
-                            </div>
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={currentTablePage <= 1}
+                                onClick={() => setTablePage((previous) => Math.max(1, previous - 1))}
+                            >
+                                Sebelumnya
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={currentTablePage >= tableTotalPages}
+                                onClick={() => setTablePage((previous) => Math.min(tableTotalPages, previous + 1))}
+                            >
+                                Selanjutnya
+                            </Button>
                         </div>
+                    </div>
                     ) : null}
                 </section>
 
@@ -791,7 +818,7 @@ export default function DiningTablesIndex({
                                             >
                                                 {statusOptions.map((status) => (
                                                     <option key={status} value={status}>
-                                                        {status}
+                                                        {getTableStatusLabel(status)}
                                                     </option>
                                                 ))}
                                             </select>
@@ -860,11 +887,11 @@ export default function DiningTablesIndex({
     );
 }
 
-DiningTablesIndex.layout = (props: object) => ({
+DiningTablesIndex.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Dining Tables',
-            href: ordersIndex(),
+            title: 'Daftar Meja',
+            href: diningTablesIndex(),
         },
     ],
 });

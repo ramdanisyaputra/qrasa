@@ -16,24 +16,20 @@ const createEchoInstance = (): Echo<'reverb'> | null => {
     const scheme = import.meta.env.VITE_REVERB_SCHEME || window.location.protocol.replace(':', '');
     const forceTLS = scheme === 'https';
 
-    const pusherClient = new Pusher(appKey, {
+    return new Echo({
+        broadcaster: 'reverb',
+        key: appKey,
+        Pusher,
         cluster: '',
         wsHost,
         wsPort,
         wssPort: wsPort,
         forceTLS,
         enabledTransports: ['ws', 'wss'],
-    });
-
-    return new Echo({
-        broadcaster: 'reverb',
-        key: appKey,
-        wsHost,
-        wsPort,
-        wssPort: wsPort,
-        forceTLS,
-        enabledTransports: ['ws', 'wss'],
-        client: pusherClient,
+        authEndpoint: '/broadcasting/auth',
+        auth: {
+            headers: {},
+        },
     });
 };
 

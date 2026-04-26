@@ -1,5 +1,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ChevronDown, ChevronLeft, Pencil, Plus, Shield, Trash2, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -31,19 +33,17 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
-import { ChevronDown, ChevronLeft, Pencil, Plus, Shield, Trash2, UserPlus } from 'lucide-react';
+import {
+    destroy as destroyBranchRole,
+    store as storeBranchRole,
+    update as updateBranchRole,
+} from '@/routes/branch-roles';
 import {
     destroy as destroyBranchUser,
     index as branchUsersIndex,
     store as storeBranchUser,
     update as updateBranchUser,
 } from '@/routes/branch-users';
-import {
-    destroy as destroyBranchRole,
-    store as storeBranchRole,
-    update as updateBranchRole,
-} from '@/routes/branch-roles';
 import { index as branchesIndex } from '@/routes/branches';
 
 type Branch = {
@@ -99,9 +99,10 @@ const moduleLabelMap: Record<string, string> = {
     kitchen: 'Dapur',
     payments: 'Pembayaran',
     reports: 'Laporan',
+    'tax-settings': 'Pajak & Service',
 };
 
-const groupOrder = ['branches', 'members', 'menu', 'tables', 'orders', 'kitchen', 'payments', 'reports'];
+const groupOrder = ['branches', 'members', 'menu', 'tables', 'orders', 'kitchen', 'payments', 'reports', 'tax-settings'];
 
 const actionOrder: Record<string, number> = {
     manage: 1,

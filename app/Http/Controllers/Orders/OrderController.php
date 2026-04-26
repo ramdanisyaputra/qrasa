@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Orders;
 
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
+use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
@@ -222,6 +223,18 @@ class OrderController extends Controller
             reason: 'order.status.updated',
             orderId: (int) $order->id,
         ));
+
+        if ($order->channel === 'qr') {
+            $order->loadMissing('diningTable:id,qr_token');
+
+            if (filled($order->diningTable?->qr_token) && filled($order->public_token)) {
+                broadcast(new QrOrderUpdated(
+                    orderPublicToken: (string) $order->public_token,
+                    tableToken: (string) $order->diningTable?->qr_token,
+                    reason: 'order.status.updated',
+                ));
+            }
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Order status updated.')]);
 

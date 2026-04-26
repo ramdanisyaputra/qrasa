@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'branch_id',
     'dining_table_id',
     'order_number',
+    'public_token',
     'channel',
     'customer_name',
     'customer_phone',
@@ -26,6 +28,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Order extends Model
 {
+    protected static function booted(): void
+    {
+        static::creating(function (self $order): void {
+            if (blank($order->public_token)) {
+                $order->public_token = self::generatePublicToken();
+            }
+        });
+    }
+
+    private static function generatePublicToken(): string
+    {
+        do {
+            $token = Str::lower(Str::random(40));
+        } while (self::query()->where('public_token', $token)->exists());
+
+        return $token;
+    }
+
     /**
      * Get the branch where the order was placed.
      *

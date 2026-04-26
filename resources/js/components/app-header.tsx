@@ -1,8 +1,9 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
 import {
     BadgeDollarSign,
+    BarChart3,
     Building2,
+    Landmark,
     LayoutGrid,
     NotebookText,
     ScanLine,
@@ -11,6 +12,7 @@ import {
     Table,
     UtensilsCrossed,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -42,12 +44,13 @@ import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
+import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
 import { index as diningTablesIndex } from '@/routes/dining-tables';
 import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
-import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
+import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
@@ -56,13 +59,6 @@ type Props = {
 
 const activeItemStyles =
     'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
-
-type OperationsUpdatedPayload = {
-    branch_id: number;
-    order_id: number | null;
-    reason: string;
-    updated_at: string;
-};
 
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
@@ -73,6 +69,9 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const ordersUrl = ordersIndex();
     const paymentsUrl = paymentsIndex();
     const cashierOrdersUrl = cashierOrdersIndex();
+    const reportsUrl = '/reports';
+    const canViewReports = auth.permissions?.canViewReports ?? false;
+    const canManageTaxSettings = auth.permissions?.canManageTaxSettings ?? false;
     const newQrOrdersCount = auth.notifications?.newQrOrdersCount ?? 0;
 
     const rightNavItems: NavItem[] = [
@@ -110,69 +109,84 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const [isSearchDialogOpen, setIsSearchDialogOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
-    const searchablePages = useMemo(
-        () => [
-            {
-                title: 'Ringkasan',
-                description: 'Lihat metrik operasional utama.',
-                href: dashboardUrl,
-                icon: LayoutGrid,
-                keywords: ['overview', 'dashboard', 'ringkasan'],
-            },
-            {
-                title: 'Cabang',
-                description: 'Kelola daftar cabang restoran.',
-                href: branchesIndex(),
-                icon: Building2,
-                keywords: ['branch', 'cabang'],
-            },
-            {
-                title: 'Meja',
-                description: 'Kelola meja dan posisi duduk.',
-                href: diningTablesIndex(),
-                icon: Table,
-                keywords: ['meja', 'table'],
-            },
-            {
-                title: 'Menu',
-                description: 'Atur kategori dan item menu.',
-                href: menuIndex(),
-                icon: NotebookText,
-                keywords: ['menu', 'kategori', 'item'],
-            },
-            {
-                title: 'QR Orders',
-                description: 'Pantau pesanan dari QR menu.',
-                href: ordersUrl,
-                icon: ScanLine,
-                keywords: ['order', 'pesanan', 'qr'],
-            },
-            {
-                title: 'Pesanan Kasir',
-                description: 'Input pesanan langsung dari kasir tanpa QR.',
-                href: cashierOrdersUrl,
-                icon: ShoppingCart,
-                keywords: ['cashier', 'kasir', 'order', 'pesanan'],
-            },
-            {
-                title: 'Papan Dapur',
-                description: 'Proses antrian pesanan dapur.',
-                href: kitchenIndex(),
-                icon: UtensilsCrossed,
-                keywords: ['kitchen', 'dapur'],
-            },
-            {
-                title: 'Pembayaran',
-                description: 'Kelola pembayaran dan riwayat transaksi.',
-                href: paymentsUrl,
-                icon: BadgeDollarSign,
-                keywords: ['payment', 'pembayaran', 'transaksi'],
-            },
-        ],
-        [cashierOrdersUrl, dashboardUrl, ordersUrl, paymentsUrl],
-    );
+    const searchablePages = [
+        {
+            title: 'Ringkasan',
+            description: 'Lihat metrik operasional utama.',
+            href: dashboardUrl,
+            icon: LayoutGrid,
+            keywords: ['overview', 'dashboard', 'ringkasan'],
+        },
+        {
+            title: 'Cabang',
+            description: 'Kelola daftar cabang restoran.',
+            href: branchesIndex(),
+            icon: Building2,
+            keywords: ['branch', 'cabang'],
+        },
+        {
+            title: 'Meja',
+            description: 'Kelola meja dan posisi duduk.',
+            href: diningTablesIndex(),
+            icon: Table,
+            keywords: ['meja', 'table'],
+        },
+        {
+            title: 'Menu',
+            description: 'Atur kategori dan item menu.',
+            href: menuIndex(),
+            icon: NotebookText,
+            keywords: ['menu', 'kategori', 'item'],
+        },
+        {
+            title: 'QR Orders',
+            description: 'Pantau pesanan dari QR menu.',
+            href: ordersUrl,
+            icon: ScanLine,
+            keywords: ['order', 'pesanan', 'qr'],
+        },
+        {
+            title: 'Pesanan Kasir',
+            description: 'Input pesanan langsung dari kasir tanpa QR.',
+            href: cashierOrdersUrl,
+            icon: ShoppingCart,
+            keywords: ['cashier', 'kasir', 'order', 'pesanan'],
+        },
+        {
+            title: 'Papan Dapur',
+            description: 'Proses antrian pesanan dapur.',
+            href: kitchenIndex(),
+            icon: UtensilsCrossed,
+            keywords: ['kitchen', 'dapur'],
+        },
+        {
+            title: 'Pembayaran',
+            description: 'Kelola pembayaran dan riwayat transaksi.',
+            href: paymentsUrl,
+            icon: BadgeDollarSign,
+            keywords: ['payment', 'pembayaran', 'transaksi'],
+        },
+        ...(canManageTaxSettings
+            ? [{
+                title: 'Pajak & Service',
+                description: 'Atur pajak dan service charge per cabang tanpa masuk menu settings.',
+                href: taxServiceChargeIndex(),
+                icon: Landmark,
+                keywords: ['pajak', 'service', 'tax', 'charge'],
+            }]
+            : []),
+        ...(canViewReports
+            ? [{
+                title: 'Laporan',
+                description: 'Pantau omzet, transaksi, dan performa cabang.',
+                href: reportsUrl,
+                icon: BarChart3,
+                keywords: ['laporan', 'report', 'omzet', 'analitik'],
+            }]
+            : []),
+    ];
 
-    const filteredPages = useMemo(() => {
+    const filteredPages = (() => {
         const keyword = searchQuery.trim().toLowerCase();
 
         if (keyword === '') {
@@ -185,7 +199,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 .toLowerCase()
                 .includes(keyword);
         });
-    }, [searchQuery, searchablePages]);
+    })();
 
     const navigateFromSearch = (href: NavItem['href']): void => {
         setIsSearchDialogOpen(false);
@@ -208,7 +222,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
         const channel = echo.private(`users.${userId}`);
 
-        const handleOperationsUpdated = (_payload: OperationsUpdatedPayload): void => {
+        const handleOperationsUpdated = (): void => {
             router.reload({
                 only: ['auth'],
                 preserveScroll: true,

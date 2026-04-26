@@ -1,6 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { ArrowUpDown, ChevronDown, CreditCard, ReceiptText, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { index as paymentsIndex, receipt as paymentsReceipt, store as paymentsStore } from '@/routes/payments';
 import { index as ordersIndex } from '@/routes/orders';
+import { index as paymentsIndex, receipt as paymentsReceipt, store as paymentsStore } from '@/routes/payments';
 
 type BranchOption = {
     id: number;
@@ -83,6 +83,10 @@ type Props = {
     canRecordPayments: boolean;
 };
 
+type PaymentFlash = {
+    receiptUrl?: string;
+};
+
 const currencyFormatter = new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
@@ -107,6 +111,7 @@ export default function PaymentsIndex({
     canRecordPayments,
 }: Props) {
     const mobileRowPreviewLimit = 4;
+    const pendingReceiptWindowRef = useRef<Window | null>(null);
     const [awaitingSearch, setAwaitingSearch] = useState('');
     const [awaitingOrder, setAwaitingOrder] = useState<'due_desc' | 'due_asc' | 'latest'>('due_desc');
     const [historySearch, setHistorySearch] = useState('');
@@ -222,6 +227,50 @@ export default function PaymentsIndex({
 
         return sortedHistory.slice(start, start + historyRowsPerPage);
     }, [currentHistoryPage, historyRowsPerPage, sortedHistory]);
+
+    const closePendingReceiptWindow = () => {
+        const receiptWindow = pendingReceiptWindowRef.current;
+
+        if (receiptWindow !== null && !receiptWindow.closed) {
+            receiptWindow.close();
+        }
+
+        pendingReceiptWindowRef.current = null;
+    };
+
+    const openPendingReceiptWindow = () => {
+        closePendingReceiptWindow();
+
+        const receiptWindow = window.open('', '_blank');
+
+        if (receiptWindow === null) {
+            pendingReceiptWindowRef.current = null;
+
+            return;
+        }
+
+        receiptWindow.opener = null;
+        receiptWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8" /><title>Menyiapkan Struk</title></head><body style="margin:0;display:grid;min-height:100vh;place-items:center;background:#fff7f8;color:#7d1120;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"><div style="text-align:center;padding:24px;"><p style="margin:0 0 8px;font-size:18px;font-weight:700;">Menyiapkan struk pembayaran...</p><p style="margin:0;font-size:14px;color:#6b7280;">Tab ini akan otomatis menampilkan struk setelah pembayaran tersimpan.</p></div></body></html>`);
+        receiptWindow.document.close();
+        pendingReceiptWindowRef.current = receiptWindow;
+    };
+
+    const openReceiptInNewTab = (receiptUrl: string) => {
+        const receiptWindow = pendingReceiptWindowRef.current;
+
+        if (receiptWindow !== null && !receiptWindow.closed) {
+            receiptWindow.location.replace(receiptUrl);
+            pendingReceiptWindowRef.current = null;
+
+            return;
+        }
+
+        const fallbackWindow = window.open(receiptUrl, '_blank');
+
+        if (fallbackWindow !== null) {
+            fallbackWindow.opener = null;
+        }
+    };
 
 
     return (
@@ -765,8 +814,38 @@ export default function PaymentsIndex({
                             <Form
                                 {...paymentsStore.form()}
                                 className="grid gap-4 md:grid-cols-2"
+                                onSubmitCapture={(event) => {
+                                    const formData = new FormData(event.currentTarget);
+
+                                    if (formData.get('status') !== 'paid') {
+                                        return;
+                                    }
+
+                                    openPendingReceiptWindow();
+                                }}
+                                onFlash={(flash) => {
+                                    const receiptUrl = (flash as PaymentFlash).receiptUrl;
+
+                                    if (!receiptUrl) {
+                                        return;
+                                    }
+
+                                    openReceiptInNewTab(receiptUrl);
+                                }}
                                 onSuccess={() => {
                                     setPayingOrder(null);
+                                }}
+                                onError={() => {
+                                    closePendingReceiptWindow();
+                                }}
+                                onCancel={() => {
+                                    closePendingReceiptWindow();
+                                }}
+                                onHttpException={() => {
+                                    closePendingReceiptWindow();
+                                }}
+                                onNetworkError={() => {
+                                    closePendingReceiptWindow();
                                 }}
                             >
                                 {({ processing, errors }) => (
@@ -856,7 +935,7 @@ export default function PaymentsIndex({
     );
 }
 
-PaymentsIndex.layout = (props: object) => ({
+PaymentsIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Payment Operations',

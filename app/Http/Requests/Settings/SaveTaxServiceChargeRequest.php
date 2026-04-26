@@ -4,6 +4,7 @@ namespace App\Http\Requests\Settings;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class SaveTaxServiceChargeRequest extends FormRequest
 {
@@ -12,7 +13,10 @@ class SaveTaxServiceChargeRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $branch = $this->route('branch');
+
+        return $branch !== null
+            && ($this->user()?->hasBranchPermission($branch, 'manage-tax-settings') ?? false);
     }
 
     /**
@@ -23,13 +27,25 @@ class SaveTaxServiceChargeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => ['required', 'integer', 'exists:tax_service_charge_configurations,id'],
             'tax_type' => ['required', 'string', 'in:percent,nominal'],
-            'tax_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'tax_rate' => ['required', 'numeric', 'min:0'],
             'service_charge_type' => ['required', 'string', 'in:percent,nominal'],
-            'service_charge_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'service_charge_rate' => ['required', 'numeric', 'min:0'],
             'is_tax_active' => ['required', 'boolean'],
             'is_service_charge_active' => ['required', 'boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($this->string('tax_type')->toString() === 'percent' && (float) $this->input('tax_rate', 0) > 100) {
+                $validator->errors()->add('tax_rate', 'Persentase pajak maksimal 100%.');
+            }
+
+            if ($this->string('service_charge_type')->toString() === 'percent' && (float) $this->input('service_charge_rate', 0) > 100) {
+                $validator->errors()->add('service_charge_rate', 'Persentase service charge maksimal 100%.');
+            }
+        });
     }
 }

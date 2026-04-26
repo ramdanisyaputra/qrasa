@@ -85,3 +85,48 @@ test('paid cashier order moves from awaiting list to payment history', function 
             ->where('paymentHistory.0.reference', 'CASH-0001')
         );
 });
+
+test('inertia payment submission stays on payment page and flashes receipt url', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+
+    /** @var Order $order */
+    $order = Order::query()->create([
+        'branch_id' => $branch->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-TEST-0002',
+        'channel' => 'cashier',
+        'customer_name' => 'Walk In',
+        'customer_phone' => '081234567891',
+        'notes' => null,
+        'status' => OrderStatus::Confirmed->value,
+        'subtotal' => 64000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 64000,
+        'placed_at' => now(),
+        'paid_at' => null,
+    ]);
+
+    $response = $this->actingAs($owner)
+        ->from(route('payments.index'))
+        ->withHeader('X-Inertia', 'true')
+        ->post(route('payments.store'), [
+            'order_id' => $order->id,
+            'method' => 'cash',
+            'status' => 'paid',
+            'amount' => 64000,
+            'reference' => 'CASH-0002',
+        ]);
+
+    $payment = Payment::query()->where('order_id', $order->id)->first();
+
+    expect($payment)->not->toBeNull();
+
+    $response
+        ->assertRedirect(route('payments.index'))
+        ->assertSessionHas('inertia.flash_data.receiptUrl', route('payments.receipt', $payment));
+});

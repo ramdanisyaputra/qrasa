@@ -11,6 +11,7 @@ use App\Http\Controllers\OwnerAssistantController;
 use App\Http\Controllers\Payments\PaymentController;
 use App\Http\Controllers\Promos\PromoController;
 use App\Http\Controllers\Qr\QrOrderingController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Roles\BranchRoleController;
 use App\Http\Controllers\Roles\RoleController;
 use App\Http\Controllers\Users\BranchUserController;
@@ -24,7 +25,7 @@ Route::inertia('/', 'welcome', [
 Route::get('qr/{dining_table:qr_token}', [QrOrderingController::class, 'showMenu'])->name('qr-menu.show');
 Route::get('qr/{dining_table:qr_token}/cart', [QrOrderingController::class, 'showCart'])->name('qr-cart.show');
 Route::post('qr/{dining_table:qr_token}/orders', [QrOrderingController::class, 'store'])->name('qr-orders.store');
-Route::get('qr/{dining_table:qr_token}/orders/{order}', [QrOrderingController::class, 'showOrder'])->name('qr-orders.show');
+Route::get('qr/{dining_table:qr_token}/orders/{order:public_token}', [QrOrderingController::class, 'showOrder'])->name('qr-orders.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
+
+    Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
     Route::get('promos', [PromoController::class, 'index'])->name('promos.index');
     Route::post('promos', [PromoController::class, 'store'])->name('promos.store');

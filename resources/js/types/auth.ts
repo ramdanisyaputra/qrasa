@@ -14,6 +14,8 @@ export type Auth = {
     user: User;
     permissions?: {
         canManageBranches?: boolean;
+        canViewReports?: boolean;
+        canManageTaxSettings?: boolean;
     };
     notifications?: {
         newQrOrdersCount?: number;
