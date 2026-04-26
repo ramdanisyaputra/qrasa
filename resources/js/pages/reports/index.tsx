@@ -76,6 +76,14 @@ type ChannelPoint = {
     share_percent: number;
 };
 
+type OrderSourcePoint = {
+    order_source: string;
+    label: string;
+    orders_count: number;
+    gross_revenue: number;
+    share_percent: number;
+};
+
 type PaymentMethodPoint = {
     method: string;
     label: string;
@@ -118,6 +126,7 @@ type InsightValue = {
 
 type Insights = {
     top_channel: InsightValue;
+    top_order_source: InsightValue;
     top_payment_method: InsightValue;
     best_selling_item: InsightValue;
 };
@@ -130,6 +139,7 @@ type Props = {
     summary: Summary;
     trend: TrendPoint[];
     channelBreakdown: ChannelPoint[];
+    orderSourceBreakdown: OrderSourcePoint[];
     paymentMethods: PaymentMethodPoint[];
     statusBreakdown: StatusPoint[];
     topItems: TopItem[];
@@ -160,6 +170,7 @@ export default function ReportsIndex({
     summary,
     trend,
     channelBreakdown,
+    orderSourceBreakdown,
     paymentMethods,
     statusBreakdown,
     topItems,
@@ -319,7 +330,7 @@ export default function ReportsIndex({
                     />
                 </section>
 
-                <section className="grid gap-4 xl:grid-cols-3">
+                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <InsightCard
                         title="Channel Dominan"
                         value={insights.top_channel?.label ?? 'Belum ada data'}
@@ -327,6 +338,15 @@ export default function ReportsIndex({
                             insights.top_channel
                                 ? `${insights.top_channel.share_percent?.toFixed(1) ?? '0'}% order • ${currencyFormatter.format(insights.top_channel.gross_revenue ?? 0)}`
                                 : 'Filter ini belum memiliki channel penjualan dominan.'
+                        }
+                    />
+                    <InsightCard
+                        title="Sumber Pesanan Utama"
+                        value={insights.top_order_source?.label ?? 'Belum ada data'}
+                        description={
+                            insights.top_order_source
+                                ? `${insights.top_order_source.share_percent?.toFixed(1) ?? '0'}% order • ${currencyFormatter.format(insights.top_order_source.gross_revenue ?? 0)}`
+                                : 'Belum ada sumber pesanan dominan pada periode ini.'
                         }
                     />
                     <InsightCard
@@ -412,6 +432,37 @@ export default function ReportsIndex({
                 </section>
 
                 <section className="grid gap-6 xl:grid-cols-2">
+                    <ChartCard
+                        icon={<PieChartIcon className="size-4 text-[#8f1e31]" />}
+                        title="Sumber pesanan"
+                        description="Membedakan order dari QR Menu, manual kasir, Gojek, dan Grab."
+                    >
+                        {orderSourceBreakdown.length > 0 ? (
+                            <ResponsiveContainer width="100%" height={320}>
+                                <PieChart>
+                                    <Pie
+                                        data={orderSourceBreakdown}
+                                        dataKey="orders_count"
+                                        nameKey="label"
+                                        cx="50%"
+                                        cy="48%"
+                                        innerRadius={58}
+                                        outerRadius={96}
+                                        paddingAngle={3}
+                                    >
+                                        {orderSourceBreakdown.map((entry, index) => (
+                                            <Cell key={entry.order_source} fill={chartColors[index % chartColors.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip formatter={(value) => [`${numberFormatter.format(Number(value))} order`, 'Jumlah']} />
+                                    <Legend verticalAlign="bottom" height={36} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <ChartEmptyState message="Belum ada sumber pesanan pada periode ini." />
+                        )}
+                    </ChartCard>
+
                     <ChartCard
                         icon={<CreditCard className="size-4 text-[#0d8f4a]" />}
                         title="Komposisi metode pembayaran"

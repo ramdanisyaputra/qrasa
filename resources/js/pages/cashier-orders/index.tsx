@@ -1,6 +1,7 @@
 import { Form, Head, useForm } from '@inertiajs/react';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +16,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as cashierOrdersIndex, store as cashierOrdersStore } from '@/routes/cashier-orders';
-import { toast } from 'sonner';
 
 type BranchOption = {
     id: number;
@@ -42,11 +42,17 @@ type TableOption = {
     seats: number;
 };
 
+type OrderSourceOption = {
+    value: string;
+    label: string;
+};
+
 type Props = {
     branches: BranchOption[];
     selectedBranchId: number | null;
     menuItems: MenuItemOption[];
     tables: TableOption[];
+    orderSourceOptions: OrderSourceOption[];
     canCreateCashierOrders: boolean;
 };
 
@@ -111,11 +117,16 @@ const formatLineNotes = (lineItem: CartLine): string | null => {
     return noteParts.join(' | ').slice(0, 500);
 };
 
-export default function CashierOrdersIndex({
+export default function CashierOrdersIndex(props: Props) {
+    return <CashierOrdersContent key={props.selectedBranchId ?? 'no-branch'} {...props} />;
+}
+
+function CashierOrdersContent({
     branches,
     selectedBranchId,
     menuItems,
     tables,
+    orderSourceOptions,
     canCreateCashierOrders,
 }: Props) {
     const [search, setSearch] = useState('');
@@ -127,21 +138,13 @@ export default function CashierOrdersIndex({
 
     const form = useForm({
         branch_id: selectedBranchId ? String(selectedBranchId) : '',
+        order_source: 'manual',
         dining_table_id: '',
         customer_name: '',
         customer_phone: '',
         notes: '',
         items: [] as FormItemsPayload,
     });
-
-    useEffect(() => {
-        form.setData('branch_id', selectedBranchId ? String(selectedBranchId) : '');
-        setCart({});
-        setActiveItemId(null);
-        setActiveItemQuantity(1);
-        setActiveItemNotes('');
-        setActiveItemSelectedOptions({});
-    }, [selectedBranchId]);
 
     const visibleMenuItems = useMemo(() => {
         const keyword = search.trim().toLowerCase();
@@ -331,6 +334,7 @@ export default function CashierOrdersIndex({
         form.transform((data) => ({
             ...data,
             branch_id: Number(data.branch_id),
+            order_source: data.order_source,
             dining_table_id: data.dining_table_id !== '' ? Number(data.dining_table_id) : null,
             items: cartItems.map((item) => ({
                 menu_item_id: item.menu_item_id,
@@ -361,7 +365,7 @@ export default function CashierOrdersIndex({
                     <Heading
                         variant="small"
                         title="Pesanan Kasir"
-                        description="Input pesanan langsung dari kasir tanpa scan QR."
+                        description="Input pesanan manual, Gojek, atau Grab tanpa scan QR supaya operasional dan laporan tetap rapi."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -480,20 +484,58 @@ export default function CashierOrdersIndex({
                         </div>
 
                         <div className="grid gap-2">
+                            <Label htmlFor="cashier_order_source">Sumber pesanan</Label>
+                            <select
+                                id="cashier_order_source"
+                                value={form.data.order_source}
+                                onChange={(event) => {
+                                    const nextSource = event.target.value;
+
+                                    form.setData('order_source', nextSource);
+
+                                    if (nextSource !== 'manual') {
+                                        form.setData('dining_table_id', '');
+                                    }
+                                }}
+                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                            >
+                                {orderSourceOptions.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="text-xs text-neutral-500">
+                                Pilih asal pesanan supaya laporan penjualan lebih akurat.
+                            </p>
+                            <InputError message={form.errors.order_source} />
+                        </div>
+
+                        <div className="grid gap-2">
                             <Label htmlFor="cashier_table">Meja (opsional)</Label>
                             <select
                                 id="cashier_table"
                                 value={form.data.dining_table_id}
                                 onChange={(event) => form.setData('dining_table_id', event.target.value)}
+                                disabled={form.data.order_source !== 'manual'}
                                 className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
-                                <option value="">Tanpa meja (take away)</option>
+                                <option value="">
+                                    {form.data.order_source === 'manual'
+                                        ? 'Tanpa meja (take away)'
+                                        : 'Marketplace tidak memakai meja'}
+                                </option>
                                 {tables.map((table) => (
                                     <option key={table.id} value={table.id}>
                                         Meja {table.code} - {table.status}
                                     </option>
                                 ))}
                             </select>
+                            <p className="text-xs text-neutral-500">
+                                {form.data.order_source === 'manual'
+                                    ? 'Isi meja jika pesanan dine in. Kosongkan jika takeaway.'
+                                    : 'Pesanan Gojek dan Grab otomatis disimpan tanpa meja.'}
+                            </p>
                             <InputError message={form.errors.dining_table_id} />
                         </div>
 

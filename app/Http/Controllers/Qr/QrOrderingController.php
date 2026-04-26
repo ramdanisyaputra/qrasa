@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Qr;
 
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
@@ -207,6 +208,7 @@ class QrOrderingController extends Controller
                 'dining_table_id' => $dining_table->id,
                 'order_number' => $this->generateOrderNumber($branch->id),
                 'channel' => 'qr',
+                'order_source' => OrderSource::QrMenu->value,
                 'customer_name' => $payload['customer_name'] ?? null,
                 'customer_phone' => $payload['customer_phone'] ?? null,
                 'notes' => $payload['notes'] ?? null,

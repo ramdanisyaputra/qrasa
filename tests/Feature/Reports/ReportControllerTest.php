@@ -1,12 +1,13 @@
 <?php
 
-use Carbon\Carbon;
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -78,6 +79,7 @@ test('owner can view reports page with branch metrics', function () {
             ->where('summary.total_transactions', 1)
             ->where('statusBreakdown.0.label', 'Selesai')
             ->where('channelBreakdown.0.label', 'QR Menu')
+            ->where('orderSourceBreakdown.0.label', 'QR Menu')
             ->where('paymentMethods.0.label', 'QRIS')
             ->where('topItems.0.item_name', 'Nasi Goreng Spesial')
         );
@@ -97,6 +99,7 @@ test('owner can open reports page with default date filters', function () {
         'dining_table_id' => null,
         'order_number' => 'ORD-REPORT-0002',
         'channel' => 'cashier',
+        'order_source' => OrderSource::Gojek->value,
         'customer_name' => 'Sari',
         'customer_phone' => '081298765432',
         'notes' => null,
@@ -141,6 +144,7 @@ test('owner can open reports page with default date filters', function () {
             ->where('summary.paid_orders', 1)
             ->where('summary.total_transactions', 1)
             ->where('channelBreakdown.0.label', 'Kasir')
+            ->where('orderSourceBreakdown.0.label', 'Gojek')
             ->where('paymentMethods.0.label', 'Tunai')
             ->where('topItems.0.item_name', 'Mie Ayam Bakso')
         );
@@ -240,14 +244,19 @@ test('owner can export owner-ready report workbook', function () {
     expect($spreadsheet->getSheetNames())
         ->toContain('Ringkasan Owner')
         ->toContain('Tren Harian')
+        ->toContain('Sumber Pesanan')
         ->toContain('Detail Pesanan');
 
     expect($spreadsheet->getSheetByName('Ringkasan Owner')?->getCell('A1')->getValue())
         ->toBe('Laporan Owner QRasa');
     expect($spreadsheet->getSheetByName('Detail Pesanan')?->getCell('A4')->getValue())
         ->toBe('No. Order');
+    expect($spreadsheet->getSheetByName('Detail Pesanan')?->getCell('E4')->getValue())
+        ->toBe('Sumber Order');
     expect($spreadsheet->getSheetByName('Detail Pesanan')?->getCell('A5')->getValue())
         ->toBe('ORD-REPORT-EXPORT-0001');
+    expect($spreadsheet->getSheetByName('Detail Pesanan')?->getCell('E5')->getValue())
+        ->toBe('QR Menu');
 
     Carbon::setTestNow();
 });

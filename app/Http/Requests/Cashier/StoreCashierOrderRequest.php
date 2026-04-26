@@ -2,12 +2,32 @@
 
 namespace App\Http\Requests\Cashier;
 
+use App\Enums\OrderSource;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreCashierOrderRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $orderSource = $this->input('order_source');
+
+        if (! is_string($orderSource) || $orderSource === '') {
+            $orderSource = OrderSource::Manual->value;
+        }
+
+        $normalized = [
+            'order_source' => $orderSource,
+        ];
+
+        if ($orderSource !== OrderSource::Manual->value) {
+            $normalized['dining_table_id'] = null;
+        }
+
+        $this->merge($normalized);
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -33,6 +53,7 @@ class StoreCashierOrderRequest extends FormRequest
 
         return [
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'order_source' => ['required', Rule::enum(OrderSource::class)],
             'dining_table_id' => [
                 'nullable',
                 'integer',

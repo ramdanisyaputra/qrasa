@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrderSource;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
     'order_number',
     'public_token',
     'channel',
+    'order_source',
     'customer_name',
     'customer_phone',
     'notes',
@@ -35,6 +37,10 @@ class Order extends Model
             if (blank($order->public_token)) {
                 $order->public_token = self::generatePublicToken();
             }
+
+            if (blank($order->order_source)) {
+                $order->order_source = self::resolveDefaultOrderSource($order->channel);
+            }
         });
     }
 
@@ -45,6 +51,15 @@ class Order extends Model
         } while (self::query()->where('public_token', $token)->exists());
 
         return $token;
+    }
+
+    private static function resolveDefaultOrderSource(?string $channel): string
+    {
+        return match ($channel) {
+            'qr' => OrderSource::QrMenu->value,
+            'cashier' => OrderSource::Manual->value,
+            default => filled($channel) ? (string) $channel : OrderSource::Manual->value,
+        };
     }
 
     /**
@@ -105,6 +120,7 @@ class Order extends Model
     protected function casts(): array
     {
         return [
+            'order_source' => OrderSource::class,
             'subtotal' => 'decimal:2',
             'tax_amount' => 'decimal:2',
             'service_amount' => 'decimal:2',

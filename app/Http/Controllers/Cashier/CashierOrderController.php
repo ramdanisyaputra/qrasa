@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
 use App\Http\Controllers\Controller;
@@ -13,6 +14,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
 use App\Services\TaxServiceChargeService;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +23,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class CashierOrderController extends Controller
 {
@@ -33,7 +34,7 @@ class CashierOrderController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
@@ -129,6 +130,13 @@ class CashierOrderController extends Controller
             'selectedBranchId' => $selectedBranchId,
             'menuItems' => $menuItems,
             'tables' => $tables,
+            'orderSourceOptions' => collect(OrderSource::cases())
+                ->filter(fn (OrderSource $source): bool => $source !== OrderSource::QrMenu)
+                ->map(fn (OrderSource $source): array => [
+                    'value' => $source->value,
+                    'label' => $source->label(),
+                ])
+                ->values(),
             'canCreateCashierOrders' => true,
         ]);
     }
@@ -220,6 +228,7 @@ class CashierOrderController extends Controller
                 'dining_table_id' => $diningTable?->id,
                 'order_number' => $this->generateOrderNumber($branch->id),
                 'channel' => 'cashier',
+                'order_source' => $payload['order_source'],
                 'customer_name' => $payload['customer_name'] ?? null,
                 'customer_phone' => $payload['customer_phone'] ?? null,
                 'notes' => $payload['notes'] ?? null,

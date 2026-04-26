@@ -56,6 +56,7 @@ import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
 import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
 import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
+import { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports';
 import { index as stockTransactionsIndex } from '@/routes/supply-chain/stock-transactions';
 import { index as suppliersIndex } from '@/routes/supply-chain/suppliers';
 import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
@@ -213,6 +214,13 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                     href: stockTransactionsIndex(),
                     icon: ArrowLeftRight,
                     keywords: ['mutasi', 'ledger', 'stock transaction'],
+                },
+                {
+                    title: 'Laporan Supply Chain',
+                    description: 'Pantau nilai stok, bahan low stock, supplier, dan konsumsi bahan untuk owner.',
+                    href: supplyChainReportsIndex(),
+                    icon: BarChart3,
+                    keywords: ['laporan supply chain', 'stok', 'supplier', 'restock', 'pemakaian bahan'],
                 },
             ]
             : []),

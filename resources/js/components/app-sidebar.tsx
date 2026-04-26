@@ -40,6 +40,7 @@ import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
 import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
 import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
+import { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports';
 import { index as stockTransactionsIndex } from '@/routes/supply-chain/stock-transactions';
 import { index as suppliersIndex } from '@/routes/supply-chain/suppliers';
 import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
@@ -155,6 +156,11 @@ export function AppSidebar() {
                 title: 'Mutasi Stok',
                 href: stockTransactionsIndex(),
                 icon: ArrowLeftRight,
+            },
+            {
+                title: 'Laporan SC',
+                href: supplyChainReportsIndex(),
+                icon: BarChart3,
             },
         ]
         : [];

@@ -18,6 +18,7 @@ use App\Http\Controllers\SupplyChain\IngredientController;
 use App\Http\Controllers\SupplyChain\RecipeController;
 use App\Http\Controllers\SupplyChain\StockTransactionController;
 use App\Http\Controllers\SupplyChain\SupplierController;
+use App\Http\Controllers\SupplyChain\SupplyChainReportController;
 use App\Http\Controllers\Users\BranchUserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -96,6 +97,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('menu-items/{menu_item}/recipe', [RecipeController::class, 'destroy'])->name('recipes.destroy');
 
         Route::get('stock-transactions', [StockTransactionController::class, 'index'])->name('stock-transactions.index');
+        Route::get('reports/export', [SupplyChainReportController::class, 'export'])->name('reports.export');
+        Route::get('reports', [SupplyChainReportController::class, 'index'])->name('reports.index');
     });
 
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');

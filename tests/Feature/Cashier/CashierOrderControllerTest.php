@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\DiningTable;
@@ -74,6 +75,7 @@ test('owner can create cashier order without qr scan', function () {
 
     expect($order)->not->toBeNull();
     expect($order?->channel)->toBe('cashier');
+    expect($order?->order_source?->value)->toBe(OrderSource::Manual->value);
     expect($order?->status)->toBe(OrderStatus::Confirmed->value);
 
     $this->assertDatabaseHas('order_items', [
@@ -84,6 +86,53 @@ test('owner can create cashier order without qr scan', function () {
 
     expect($table->fresh()?->status)->toBe('occupied');
     expect((int) ($menuItem->fresh()?->stock_quantity ?? 0))->toBe(3);
+});
+
+test('cashier marketplace order stores source and clears dining table automatically', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var MenuCategory $category */
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+    /** @var MenuItem $menuItem */
+    $menuItem = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'price' => 32000,
+        'track_inventory' => false,
+        'is_available' => true,
+    ]);
+    /** @var DiningTable $table */
+    $table = DiningTable::factory()->create([
+        'branch_id' => $branch->id,
+        'status' => 'available',
+    ]);
+
+    $this->actingAs($owner)
+        ->post(route('cashier-orders.store'), [
+            'branch_id' => $branch->id,
+            'order_source' => OrderSource::Gojek->value,
+            'dining_table_id' => $table->id,
+            'customer_name' => 'Akun Gojek',
+            'items' => [
+                [
+                    'menu_item_id' => $menuItem->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ])
+        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+
+    /** @var Order $order */
+    $order = Order::query()->latest('id')->firstOrFail();
+
+    expect($order->order_source?->value)->toBe(OrderSource::Gojek->value)
+        ->and($order->dining_table_id)->toBeNull();
+
+    expect($table->fresh()?->status)->toBe('available');
 });
 
 test('cashier order increments navbar order notification count', function () {

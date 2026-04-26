@@ -49,6 +49,8 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
             ['Insight Cepat', 'Nilai'],
             ['Channel Dominan', $insights['top_channel']['label'] ?? '-'],
             ['Share Channel Dominan (%)', (float) ($insights['top_channel']['share_percent'] ?? 0)],
+            ['Sumber Order Dominan', $insights['top_order_source']['label'] ?? '-'],
+            ['Share Sumber Order (%)', (float) ($insights['top_order_source']['share_percent'] ?? 0)],
             ['Metode Bayar Dominan', $insights['top_payment_method']['label'] ?? '-'],
             ['Share Metode Bayar (%)', (float) ($insights['top_payment_method']['share_percent'] ?? 0)],
             ['Menu Terlaris', $insights['best_selling_item']['item_name'] ?? '-'],
@@ -76,8 +78,9 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
             'B16:B16' => self::CURRENCY_FORMAT,
             'B20:B20' => NumberFormat::FORMAT_NUMBER_00,
             'B22:B22' => NumberFormat::FORMAT_NUMBER_00,
-            'B24:B24' => NumberFormat::FORMAT_NUMBER,
-            'B25:B25' => self::CURRENCY_FORMAT,
+            'B24:B24' => NumberFormat::FORMAT_NUMBER_00,
+            'B26:B26' => NumberFormat::FORMAT_NUMBER,
+            'B27:B27' => self::CURRENCY_FORMAT,
         ];
     }
 
@@ -114,7 +117,7 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
                     ],
                 ]);
 
-                foreach ([5, 18, 27] as $headerRow) {
+                foreach ([5, 18, 29] as $headerRow) {
                     $sheet->getStyle("A{$headerRow}:B{$headerRow}")->applyFromArray([
                         'font' => [
                             'bold' => true,
@@ -142,7 +145,7 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
                     ],
                 ]);
 
-                $sheet->getStyle('A19:B25')->applyFromArray([
+                $sheet->getStyle('A19:B27')->applyFromArray([
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
@@ -151,7 +154,7 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
                     ],
                 ]);
 
-                $sheet->getStyle('A28:B29')->applyFromArray([
+                $sheet->getStyle('A30:B31')->applyFromArray([
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
@@ -160,10 +163,10 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
                     ],
                 ]);
 
-                $sheet->getStyle('A1:B29')->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
-                $sheet->getStyle('B6:B29')->getAlignment()->setWrapText(true);
+                $sheet->getStyle('A1:B31')->getAlignment()->setVertical(Alignment::VERTICAL_TOP);
+                $sheet->getStyle('B6:B31')->getAlignment()->setWrapText(true);
                 $sheet->getStyle('B8:B16')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-                $sheet->getStyle('B19:B25')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $sheet->getStyle('B19:B27')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
                 $sheet->getColumnDimension('A')->setWidth(30);
                 $sheet->getColumnDimension('B')->setWidth(34);
             },

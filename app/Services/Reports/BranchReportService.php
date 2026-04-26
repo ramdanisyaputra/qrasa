@@ -2,14 +2,15 @@
 
 namespace App\Services\Reports;
 
+use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
-use App\Support\PreferredBranchResolver;
 use App\Services\TaxServiceChargeService;
+use App\Support\PreferredBranchResolver;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -140,6 +141,28 @@ class BranchReportService
             })
             ->values();
 
+        $resolvedOrderSourceExpression = $this->resolvedOrderSourceExpression();
+
+        $orderSourceBreakdown = (clone $ordersPlacedQuery)
+            ->selectRaw("{$resolvedOrderSourceExpression} as order_source_key, COUNT(*) as orders_count, SUM(total_amount) as gross_revenue")
+            ->groupBy(DB::raw($resolvedOrderSourceExpression))
+            ->orderByDesc('orders_count')
+            ->get()
+            ->map(function ($row) use ($totalOrdersCount) {
+                $ordersCount = (int) $row->orders_count;
+
+                return [
+                    'order_source' => (string) $row->order_source_key,
+                    'label' => $this->orderSourceLabel((string) $row->order_source_key),
+                    'orders_count' => $ordersCount,
+                    'gross_revenue' => round((float) $row->gross_revenue, 2),
+                    'share_percent' => $totalOrdersCount > 0
+                        ? round(($ordersCount / $totalOrdersCount) * 100, 1)
+                        : 0.0,
+                ];
+            })
+            ->values();
+
         $paidAmountTotal = round((float) Payment::query()
             ->where('status', 'paid')
             ->whereBetween('paid_at', [$dateFrom, $dateTo])
@@ -217,6 +240,7 @@ class BranchReportService
         $canManageTaxSettings = $user->hasBranchPermission($selectedBranch, 'manage-tax-settings');
 
         $topChannel = $channelBreakdown->first();
+        $topOrderSource = $orderSourceBreakdown->first();
         $topPaymentMethod = $paymentMethods->first();
         $topItem = $topItems->first();
 
@@ -244,6 +268,7 @@ class BranchReportService
             'summary' => $summary,
             'trend' => $trend->all(),
             'channelBreakdown' => $channelBreakdown->all(),
+            'orderSourceBreakdown' => $orderSourceBreakdown->all(),
             'paymentMethods' => $paymentMethods->all(),
             'statusBreakdown' => $statusBreakdown->all(),
             'topItems' => $topItems->all(),
@@ -255,6 +280,13 @@ class BranchReportService
                         'label' => $topChannel['label'],
                         'share_percent' => $topChannel['share_percent'],
                         'gross_revenue' => $topChannel['gross_revenue'],
+                    ],
+                'top_order_source' => $topOrderSource === null
+                    ? null
+                    : [
+                        'label' => $topOrderSource['label'],
+                        'share_percent' => $topOrderSource['share_percent'],
+                        'gross_revenue' => $topOrderSource['gross_revenue'],
                     ],
                 'top_payment_method' => $topPaymentMethod === null
                     ? null
@@ -330,6 +362,10 @@ class BranchReportService
                     'placed_at' => $order->placed_at?->format('d-m-Y H:i') ?? '-',
                     'paid_at' => $order->paid_at?->format('d-m-Y H:i') ?? '-',
                     'channel' => $this->channelLabel($order->channel),
+                    'order_source' => $this->orderSourceLabel(
+                        $order->order_source instanceof OrderSource ? $order->order_source->value : $order->order_source,
+                        $order->channel,
+                    ),
                     'status' => $this->statusLabel($order->status),
                     'customer_name' => $order->customer_name ?: '-',
                     'customer_phone' => $order->customer_phone ?: '-',
@@ -360,6 +396,14 @@ class BranchReportService
         };
     }
 
+    private function orderSourceLabel(?string $orderSource, ?string $channel = null): string
+    {
+        $resolvedValue = $orderSource ?: $this->fallbackOrderSource($channel);
+        $enum = OrderSource::tryFrom($resolvedValue);
+
+        return $enum?->label() ?? str((string) $resolvedValue)->headline()->toString();
+    }
+
     private function paymentMethodLabel(?string $method): string
     {
         return match ($method) {
@@ -383,6 +427,25 @@ class BranchReportService
             OrderStatus::Completed->value => 'Selesai',
             OrderStatus::Cancelled->value => 'Dibatalkan',
             default => str((string) $status)->headline()->toString(),
+        };
+    }
+
+    private function resolvedOrderSourceExpression(): string
+    {
+        return sprintf(
+            "COALESCE(order_source, CASE WHEN channel = 'qr' THEN '%s' WHEN channel = 'cashier' THEN '%s' ELSE '%s' END)",
+            OrderSource::QrMenu->value,
+            OrderSource::Manual->value,
+            OrderSource::Manual->value,
+        );
+    }
+
+    private function fallbackOrderSource(?string $channel): string
+    {
+        return match ($channel) {
+            'qr' => OrderSource::QrMenu->value,
+            'cashier' => OrderSource::Manual->value,
+            default => OrderSource::Manual->value,
         };
     }
 
