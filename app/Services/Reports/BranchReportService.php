@@ -8,10 +8,12 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\PreferredBranchResolver;
 use App\Services\TaxServiceChargeService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -20,6 +22,7 @@ class BranchReportService
 {
     public function __construct(
         private readonly TaxServiceChargeService $taxServiceChargeService,
+        private readonly PreferredBranchResolver $preferredBranchResolver,
     ) {}
 
     /**
@@ -29,7 +32,7 @@ class BranchReportService
      */
     public function buildReportPayload(
         User $user,
-        ?int $selectedBranchId,
+        Request $request,
         string $dateFromValue = '',
         string $dateToValue = '',
         bool $includeOrderDetails = false,
@@ -37,10 +40,7 @@ class BranchReportService
         $branches = $this->accessibleBranches($user);
 
         abort_if($branches->isEmpty(), 403);
-
-        if (! $branches->contains(fn (Branch $branch) => (int) $branch->id === $selectedBranchId)) {
-            $selectedBranchId = (int) $branches->first()->id;
-        }
+        $selectedBranchId = $this->preferredBranchResolver->resolve($request, $branches);
 
         /** @var Branch $selectedBranch */
         $selectedBranch = $branches->firstWhere('id', $selectedBranchId);

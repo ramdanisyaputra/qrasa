@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class RecipeController extends Controller
 {
@@ -41,17 +42,16 @@ class RecipeController extends Controller
     /**
      * Display the recipe builder page.
      */
-    public function index(Request $request, RecipeService $recipeService): Response
+    public function index(
+        Request $request,
+        RecipeService $recipeService,
+        PreferredBranchResolver $preferredBranchResolver,
+    ): Response
     {
         $branches = $this->getManageableBranches();
 
         abort_if($branches->isEmpty(), 403);
-
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = (int) $branches->first()->id;
-        }
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches);
 
         $menuItems = MenuItem::query()
             ->where('branch_id', $selectedBranchId)

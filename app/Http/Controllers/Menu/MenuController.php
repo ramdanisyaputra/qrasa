@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class MenuController extends Controller
 {
@@ -41,15 +42,13 @@ class MenuController extends Controller
     /**
      * Display a listing of the menu categories and menu items.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getAccessibleBranches();
-
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = $branches->first()?->id;
-        }
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches);
+        $metricsBranchIds = $selectedBranchId !== null
+            ? [$selectedBranchId]
+            : $branches->pluck('id')->all();
 
         $categoriesQuery = MenuCategory::query()
             ->whereIn('branch_id', $branches->pluck('id'));
@@ -113,17 +112,17 @@ class MenuController extends Controller
                 ->values(),
             'metrics' => [
                 'categories' => MenuCategory::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->count(),
                 'items' => MenuItem::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->count(),
                 'available_items' => MenuItem::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->where('is_available', true)
                     ->count(),
                 'low_stock_items' => MenuItem::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->where('track_inventory', true)
                     ->whereNotNull('stock_quantity')
                     ->where('stock_quantity', '<=', 5)

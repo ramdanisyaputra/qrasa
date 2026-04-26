@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class SupplierController extends Controller
 {
@@ -37,17 +38,12 @@ class SupplierController extends Controller
     /**
      * Display supplier management page.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getManageableBranches();
 
         abort_if($branches->isEmpty(), 403);
-
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = (int) $branches->first()->id;
-        }
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches);
 
         $suppliers = Supplier::query()
             ->where('branch_id', $selectedBranchId)

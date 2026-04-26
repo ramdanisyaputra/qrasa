@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\SaveTaxServiceChargeRequest;
 use App\Models\Branch;
+use App\Support\PreferredBranchResolver;
 use App\Services\TaxServiceChargeService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -32,7 +33,11 @@ class TaxServiceChargeController extends Controller
     /**
      * Display tax and service charge page for manageable branches.
      */
-    public function index(Request $request, TaxServiceChargeService $taxServiceChargeService): Response
+    public function index(
+        Request $request,
+        TaxServiceChargeService $taxServiceChargeService,
+        PreferredBranchResolver $preferredBranchResolver,
+    ): Response
     {
         $user = $request->user();
         abort_if($user === null, 401);
@@ -43,10 +48,9 @@ class TaxServiceChargeController extends Controller
 
         abort_if($manageableBranches->isEmpty(), 403);
 
-        $requestedBranchSlug = $request->string('branch')->toString();
-
-        /** @var Branch $branch */
-        $branch = $manageableBranches->firstWhere('slug', $requestedBranchSlug) ?? $manageableBranches->first();
+        /** @var Branch|null $branch */
+        $branch = $preferredBranchResolver->resolveBySlug($request, $manageableBranches);
+        abort_if($branch === null, 404);
 
         $configuration = $taxServiceChargeService->getConfiguration($branch);
         $previewSubtotal = 100000.0;

@@ -14,6 +14,7 @@ uses(RefreshDatabase::class);
 test('dashboard shows real metrics from database', function () {
     /** @var User $owner */
     $owner = User::factory()->create();
+    $owner->branches()->delete();
     /** @var Branch $branch */
     $branch = Branch::factory()->create(['user_id' => $owner->id]);
 
@@ -170,10 +171,14 @@ test('dashboard shows real metrics from database', function () {
     ]);
 
     $this->actingAs($owner)
-        ->get(route('dashboard'))
+        ->get(route('dashboard', ['branch_id' => $branch->id]))
         ->assertSuccessful()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('dashboard')
+            ->where('filters.branch_id', $branch->id)
+            ->where('filters.show_all_branches', false)
+            ->where('selectedBranch.id', $branch->id)
+            ->has('branches', 1)
             ->where('metrics.incoming_orders', 2)
             ->where('metrics.incoming_delta_percent', 0)
             ->where('metrics.kitchen_queue', 2)
@@ -182,7 +187,89 @@ test('dashboard shows real metrics from database', function () {
             ->where('metrics.total_tables', 2)
             ->where('metrics.gross_today', 22000)
             ->where('metrics.order_sla_percent', 50)
+            ->has('overviewTrend', 7)
+            ->has('hourlyOrders', 12)
+            ->has('channelBreakdown')
+            ->has('branchPerformance', 1)
             ->has('liveOrders')
             ->has('statusProgress')
+        );
+});
+
+test('dashboard can be filtered to all branches or a specific branch', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    $owner->branches()->delete();
+    /** @var Branch $branchA */
+    $branchA = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'QRasa Tebet',
+    ]);
+    /** @var Branch $branchB */
+    $branchB = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'QRasa Bintaro',
+    ]);
+
+    Order::query()->create([
+        'branch_id' => $branchA->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-DASH-FILTER-001',
+        'channel' => 'qr',
+        'customer_name' => 'A',
+        'customer_phone' => '081111111111',
+        'notes' => null,
+        'status' => OrderStatus::New->value,
+        'subtotal' => 25000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 25000,
+        'placed_at' => now(),
+        'paid_at' => null,
+    ]);
+
+    Order::query()->create([
+        'branch_id' => $branchB->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-DASH-FILTER-002',
+        'channel' => 'cashier',
+        'customer_name' => 'B',
+        'customer_phone' => '082222222222',
+        'notes' => null,
+        'status' => OrderStatus::New->value,
+        'subtotal' => 35000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 35000,
+        'placed_at' => now(),
+        'paid_at' => null,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('dashboard', ['branch_id' => $branchB->id]))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('dashboard')
+            ->where('filters.branch_id', $branchB->id)
+            ->where('filters.show_all_branches', false)
+            ->where('selectedBranch.id', $branchB->id)
+            ->where('metrics.incoming_orders', 1)
+            ->has('liveOrders', 1)
+            ->where('liveOrders.0.branch_name', 'QRasa Bintaro')
+        );
+
+    $this->actingAs($owner)
+        ->get(route('dashboard', ['branch_id' => 'all']))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('dashboard')
+            ->where('filters.branch_id', null)
+            ->where('filters.show_all_branches', true)
+            ->where('selectedBranch', null)
+            ->where('metrics.incoming_orders', 2)
+            ->has('branchPerformance', 2)
+            ->has('liveOrders', 2)
         );
 });

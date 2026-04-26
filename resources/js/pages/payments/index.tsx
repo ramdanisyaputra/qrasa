@@ -70,6 +70,7 @@ type Props = {
     paymentHistory: PaymentHistoryItem[];
     filters: {
         branch_id: number | null;
+        show_all_branches: boolean;
         payment_status: string | null;
     };
     statusOptions: StatusOption[];
@@ -100,6 +101,8 @@ const paymentStatusClasses: Record<string, string> = {
     refunded: 'bg-indigo-600 text-white',
 };
 
+const ALL_BRANCHES = 'all';
+
 export default function PaymentsIndex({
     branches,
     ordersAwaitingPayment,
@@ -112,6 +115,7 @@ export default function PaymentsIndex({
 }: Props) {
     const mobileRowPreviewLimit = 4;
     const pendingReceiptWindowRef = useRef<Window | null>(null);
+    const expectsReceiptRef = useRef(false);
     const [awaitingSearch, setAwaitingSearch] = useState('');
     const [awaitingOrder, setAwaitingOrder] = useState<'due_desc' | 'due_asc' | 'latest'>('due_desc');
     const [historySearch, setHistorySearch] = useState('');
@@ -333,11 +337,11 @@ export default function PaymentsIndex({
                                 <select
                                     id="branch_id"
                                     name="branch_id"
-                                    defaultValue={filters.branch_id ?? ''}
+                                    defaultValue={filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ?? '')}
                                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                     className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                 >
-                                    <option value="">Semua cabang</option>
+                                    <option value={ALL_BRANCHES}>Semua cabang</option>
                                     {branches.map((branch) => (
                                         <option key={branch.id} value={branch.id}>
                                             {branch.name}
@@ -816,35 +820,44 @@ export default function PaymentsIndex({
                                 className="grid gap-4 md:grid-cols-2"
                                 onSubmitCapture={(event) => {
                                     const formData = new FormData(event.currentTarget);
+                                    const shouldOpenReceipt = formData.get('status') === 'paid';
 
-                                    if (formData.get('status') !== 'paid') {
+                                    expectsReceiptRef.current = shouldOpenReceipt;
+
+                                    if (!shouldOpenReceipt) {
+                                        closePendingReceiptWindow();
+
                                         return;
                                     }
 
                                     openPendingReceiptWindow();
                                 }}
-                                onFlash={(flash) => {
-                                    const receiptUrl = (flash as PaymentFlash).receiptUrl;
+                                onSuccess={(page) => {
+                                    const receiptUrl = (page.flash as PaymentFlash | undefined)?.receiptUrl;
 
-                                    if (!receiptUrl) {
-                                        return;
+                                    if (receiptUrl) {
+                                        openReceiptInNewTab(receiptUrl);
+                                    } else if (expectsReceiptRef.current) {
+                                        closePendingReceiptWindow();
                                     }
 
-                                    openReceiptInNewTab(receiptUrl);
-                                }}
-                                onSuccess={() => {
+                                    expectsReceiptRef.current = false;
                                     setPayingOrder(null);
                                 }}
                                 onError={() => {
+                                    expectsReceiptRef.current = false;
                                     closePendingReceiptWindow();
                                 }}
                                 onCancel={() => {
+                                    expectsReceiptRef.current = false;
                                     closePendingReceiptWindow();
                                 }}
-                                onHttpException={() => {
-                                    closePendingReceiptWindow();
-                                }}
-                                onNetworkError={() => {
+                                onFinish={() => {
+                                    if (!expectsReceiptRef.current) {
+                                        return;
+                                    }
+
+                                    expectsReceiptRef.current = false;
                                     closePendingReceiptWindow();
                                 }}
                             >

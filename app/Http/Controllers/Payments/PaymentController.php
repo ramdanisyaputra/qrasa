@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PaymentController extends Controller
@@ -44,15 +45,12 @@ class PaymentController extends Controller
     /**
      * Display payment operations for current tenant.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getAccessibleBranches();
         $branchIds = $branches->pluck('id')->toArray();
-
-        $selectedBranchId = $request->integer('branch_id');
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = null;
-        }
+        $showAllBranches = $preferredBranchResolver->wantsAllBranches($request);
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches, allowAll: true);
 
         $canRecordPayments = $selectedBranchId !== null
             ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-payments') ?? false)
@@ -142,6 +140,7 @@ class PaymentController extends Controller
             'paymentHistory' => $paymentHistory,
             'filters' => [
                 'branch_id' => $selectedBranchId,
+                'show_all_branches' => $showAllBranches,
                 'payment_status' => $selectedPaymentStatus,
             ],
             'statusOptions' => [
@@ -161,15 +160,27 @@ class PaymentController extends Controller
                 'orders_awaiting_payment' => (clone $ordersAwaitingPaymentQuery)->count(),
                 'pending_payments' => Payment::query()
                     ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
+                    ->when(
+                        $selectedBranchId !== null,
+                        fn ($query) => $query->whereHas('order', fn ($orderQuery) => $orderQuery->where('branch_id', $selectedBranchId)),
+                    )
                     ->where('status', 'pending')
                     ->count(),
                 'paid_count_today' => Payment::query()
                     ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
+                    ->when(
+                        $selectedBranchId !== null,
+                        fn ($query) => $query->whereHas('order', fn ($orderQuery) => $orderQuery->where('branch_id', $selectedBranchId)),
+                    )
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->count(),
                 'paid_amount_today' => round((float) Payment::query()
                     ->whereHas('order', fn ($orderQuery) => $orderQuery->whereIn('branch_id', $branchIds))
+                    ->when(
+                        $selectedBranchId !== null,
+                        fn ($query) => $query->whereHas('order', fn ($orderQuery) => $orderQuery->where('branch_id', $selectedBranchId)),
+                    )
                     ->where('status', 'paid')
                     ->whereDate('paid_at', $today)
                     ->sum('amount'), 2),

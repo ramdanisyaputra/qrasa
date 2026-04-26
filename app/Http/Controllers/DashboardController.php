@@ -8,8 +8,10 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,34 +35,30 @@ class DashboardController extends Controller
     /**
      * Display dashboard with live operational metrics.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $user = $request->user();
         abort_if($user === null, 401);
 
         $branches = $this->getAccessibleBranches($user);
-        $branchIds = $branches->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $branchIds = $branches->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
 
         if ($branchIds === []) {
-            return Inertia::render('dashboard', [
-                'metrics' => [
-                    'incoming_orders' => 0,
-                    'incoming_delta_percent' => null,
-                    'kitchen_queue' => 0,
-                    'critical_ready_orders' => 0,
-                    'active_tables' => 0,
-                    'total_tables' => 0,
-                    'gross_today' => 0.0,
-                    'order_sla_percent' => null,
-                    'sla_target_minutes' => 12,
-                ],
-                'liveOrders' => [],
-                'statusProgress' => [],
-            ]);
+            return Inertia::render('dashboard', $this->emptyPayload($branches));
         }
+
+        $showAllBranches = $preferredBranchResolver->wantsAllBranches($request);
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches, allowAll: true);
+        $scopedBranchIds = $selectedBranchId !== null ? [$selectedBranchId] : $branchIds;
+        /** @var Branch|null $selectedBranch */
+        $selectedBranch = $selectedBranchId !== null
+            ? $branches->firstWhere('id', $selectedBranchId)
+            : null;
 
         $today = now()->toDateString();
         $yesterday = now()->subDay()->toDateString();
+        $trendStart = now()->subDays(6)->startOfDay();
+        $trendEnd = now()->endOfDay();
 
         $incomingStatusValues = [
             OrderStatus::New->value,
@@ -75,18 +73,18 @@ class DashboardController extends Controller
             ->all();
 
         $incomingOrders = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $incomingStatusValues)
             ->count();
 
         $incomingToday = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $incomingStatusValues)
             ->whereDate('created_at', $today)
             ->count();
 
         $incomingYesterday = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $incomingStatusValues)
             ->whereDate('created_at', $yesterday)
             ->count();
@@ -96,28 +94,28 @@ class DashboardController extends Controller
             : null;
 
         $kitchenQueue = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $queueStatusValues)
             ->count();
 
         $criticalReadyOrders = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->where('status', OrderStatus::Ready->value)
             ->count();
 
         $totalTables = DiningTable::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->where('status', '!=', 'maintenance')
             ->count();
 
         $activeTables = DiningTable::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->where('status', 'occupied')
             ->count();
 
         $grossToday = (float) Payment::query()
             ->where('status', 'paid')
-            ->whereHas('order', fn ($query) => $query->whereIn('branch_id', $branchIds))
+            ->whereHas('order', fn ($query) => $query->whereIn('branch_id', $scopedBranchIds))
             ->where(function ($query) use ($today) {
                 $query->whereDate('paid_at', $today)
                     ->orWhere(fn ($subQuery) => $subQuery
@@ -127,7 +125,7 @@ class DashboardController extends Controller
             ->sum('amount');
 
         $completedTodayOrders = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->where('status', OrderStatus::Completed->value)
             ->whereDate('updated_at', $today)
             ->get(['placed_at', 'updated_at']);
@@ -144,7 +142,7 @@ class DashboardController extends Controller
             : null;
 
         $liveOrders = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $activeStatusValues)
             ->with([
                 'branch:id,name',
@@ -177,7 +175,7 @@ class DashboardController extends Controller
             ->values();
 
         $statusBreakdown = Order::query()
-            ->whereIn('branch_id', $branchIds)
+            ->whereIn('branch_id', $scopedBranchIds)
             ->whereIn('status', $activeStatusValues)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
@@ -200,7 +198,138 @@ class DashboardController extends Controller
             })
             ->values();
 
+        $trendRevenueRows = Payment::query()
+            ->selectRaw('DATE(COALESCE(paid_at, created_at)) as report_date, SUM(amount) as gross_revenue')
+            ->where('status', 'paid')
+            ->whereHas('order', fn ($query) => $query->whereIn('branch_id', $scopedBranchIds))
+            ->whereBetween(DB::raw('COALESCE(paid_at, created_at)'), [$trendStart, $trendEnd])
+            ->groupBy(DB::raw('DATE(COALESCE(paid_at, created_at))'))
+            ->orderBy('report_date')
+            ->get()
+            ->keyBy('report_date');
+
+        $trendOrderRows = Order::query()
+            ->selectRaw('DATE(COALESCE(placed_at, created_at)) as report_date, COUNT(*) as orders_count')
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween(DB::raw('COALESCE(placed_at, created_at)'), [$trendStart, $trendEnd])
+            ->groupBy(DB::raw('DATE(COALESCE(placed_at, created_at))'))
+            ->orderBy('report_date')
+            ->get()
+            ->keyBy('report_date');
+
+        $overviewTrend = collect();
+        $cursor = $trendStart->copy();
+
+        while ($cursor->lte($trendEnd)) {
+            $dateKey = $cursor->toDateString();
+            $revenueRow = $trendRevenueRows->get($dateKey);
+            $orderRow = $trendOrderRows->get($dateKey);
+
+            $overviewTrend->push([
+                'date' => $dateKey,
+                'label' => $cursor->translatedFormat('d M'),
+                'gross_revenue' => round((float) ($revenueRow->gross_revenue ?? 0), 2),
+                'orders_count' => (int) ($orderRow->orders_count ?? 0),
+            ]);
+
+            $cursor = $cursor->addDay();
+        }
+
+        $hourlyStart = now()->subHours(11)->startOfHour();
+        $hourlyEnd = now()->endOfHour();
+
+        $hourlyOrderRows = Order::query()
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween(DB::raw('COALESCE(placed_at, created_at)'), [$hourlyStart, $hourlyEnd])
+            ->get(['placed_at', 'created_at'])
+            ->groupBy(function (Order $order): string {
+                return ($order->placed_at ?? $order->created_at ?? now())
+                    ->copy()
+                    ->startOfHour()
+                    ->format('Y-m-d H:00:00');
+            });
+
+        $hourlyOrders = collect();
+        $hourCursor = $hourlyStart->copy();
+
+        while ($hourCursor->lte($hourlyEnd)) {
+            $key = $hourCursor->format('Y-m-d H:00:00');
+
+            $hourlyOrders->push([
+                'hour' => $key,
+                'label' => $hourCursor->format('H.i'),
+                'orders_count' => $hourlyOrderRows->has($key)
+                    ? $hourlyOrderRows->get($key)?->count() ?? 0
+                    : 0,
+            ]);
+
+            $hourCursor = $hourCursor->addHour();
+        }
+
+        $channelBreakdown = Order::query()
+            ->selectRaw('channel, COUNT(*) as orders_count, SUM(total_amount) as gross_revenue')
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween(DB::raw('COALESCE(placed_at, created_at)'), [$trendStart, $trendEnd])
+            ->groupBy('channel')
+            ->orderByDesc('orders_count')
+            ->get()
+            ->map(function ($row): array {
+                return [
+                    'channel' => (string) $row->channel,
+                    'label' => $this->channelLabel((string) $row->channel),
+                    'orders_count' => (int) $row->orders_count,
+                    'gross_revenue' => round((float) $row->gross_revenue, 2),
+                ];
+            })
+            ->values();
+
+        $branchOrderRows = Order::query()
+            ->selectRaw('branch_id, COUNT(*) as orders_count')
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween(DB::raw('COALESCE(placed_at, created_at)'), [$trendStart, $trendEnd])
+            ->groupBy('branch_id')
+            ->pluck('orders_count', 'branch_id');
+
+        $branchRevenueRows = Order::query()
+            ->selectRaw('branch_id, SUM(total_amount) as gross_revenue')
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$trendStart, $trendEnd])
+            ->groupBy('branch_id')
+            ->pluck('gross_revenue', 'branch_id');
+
+        $branchPerformance = $branches
+            ->filter(fn (Branch $branch): bool => in_array((int) $branch->id, $scopedBranchIds, true))
+            ->map(function (Branch $branch) use ($branchOrderRows, $branchRevenueRows): array {
+                return [
+                    'branch_id' => (int) $branch->id,
+                    'branch_name' => $branch->name,
+                    'orders_count' => (int) ($branchOrderRows[$branch->id] ?? 0),
+                    'gross_revenue' => round((float) ($branchRevenueRows[$branch->id] ?? 0), 2),
+                ];
+            })
+            ->sortByDesc('gross_revenue')
+            ->values();
+
         return Inertia::render('dashboard', [
+            'branches' => $branches
+                ->map(fn (Branch $branch) => [
+                    'id' => (int) $branch->id,
+                    'name' => $branch->name,
+                ])
+                ->values(),
+            'selectedBranch' => $selectedBranch === null ? null : [
+                'id' => (int) $selectedBranch->id,
+                'name' => $selectedBranch->name,
+            ],
+            'filters' => [
+                'branch_id' => $selectedBranchId,
+                'show_all_branches' => $showAllBranches,
+            ],
             'metrics' => [
                 'incoming_orders' => $incomingOrders,
                 'incoming_delta_percent' => $incomingDeltaPercent,
@@ -212,8 +341,58 @@ class DashboardController extends Controller
                 'order_sla_percent' => $orderSlaPercent,
                 'sla_target_minutes' => 12,
             ],
+            'overviewTrend' => $overviewTrend,
+            'hourlyOrders' => $hourlyOrders,
+            'channelBreakdown' => $channelBreakdown,
+            'branchPerformance' => $branchPerformance,
             'liveOrders' => $liveOrders,
             'statusProgress' => $statusProgress,
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptyPayload(Collection $branches): array
+    {
+        return [
+            'branches' => $branches
+                ->map(fn (Branch $branch) => [
+                    'id' => (int) $branch->id,
+                    'name' => $branch->name,
+                ])
+                ->values(),
+            'selectedBranch' => null,
+            'filters' => [
+                'branch_id' => null,
+                'show_all_branches' => false,
+            ],
+            'metrics' => [
+                'incoming_orders' => 0,
+                'incoming_delta_percent' => null,
+                'kitchen_queue' => 0,
+                'critical_ready_orders' => 0,
+                'active_tables' => 0,
+                'total_tables' => 0,
+                'gross_today' => 0.0,
+                'order_sla_percent' => null,
+                'sla_target_minutes' => 12,
+            ],
+            'overviewTrend' => [],
+            'hourlyOrders' => [],
+            'channelBreakdown' => [],
+            'branchPerformance' => [],
+            'liveOrders' => [],
+            'statusProgress' => [],
+        ];
+    }
+
+    private function channelLabel(string $channel): string
+    {
+        return match ($channel) {
+            'qr' => 'QR Menu',
+            'cashier' => 'Kasir',
+            default => str($channel)->headline()->toString(),
+        };
     }
 }

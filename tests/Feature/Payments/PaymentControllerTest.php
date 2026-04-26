@@ -36,7 +36,7 @@ test('paid cashier order moves from awaiting list to payment history', function 
     ]);
 
     $this->actingAs($owner)
-        ->get(route('payments.index'))
+        ->get(route('payments.index', ['branch_id' => $branch->id]))
         ->assertSuccessful()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('payments/index')
@@ -45,7 +45,7 @@ test('paid cashier order moves from awaiting list to payment history', function 
         );
 
     $response = $this->actingAs($owner)
-        ->withHeader('referer', route('payments.index'))
+        ->withHeader('referer', route('payments.index', ['branch_id' => $branch->id]))
         ->post(route('payments.store'), [
             'order_id' => $order->id,
             'method' => 'cash',
@@ -74,7 +74,7 @@ test('paid cashier order moves from awaiting list to payment history', function 
     expect(Payment::query()->where('order_id', $order->id)->count())->toBe(1);
 
     $this->actingAs($owner)
-        ->get(route('payments.index'))
+        ->get(route('payments.index', ['branch_id' => $branch->id]))
         ->assertSuccessful()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('payments/index')

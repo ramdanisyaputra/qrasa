@@ -24,7 +24,7 @@ class ReportController extends Controller
 
         $payload = $branchReportService->buildReportPayload(
             $user,
-            $request->integer('branch_id'),
+            $request,
             $request->string('date_from')->toString(),
             $request->string('date_to')->toString(),
         );
@@ -42,7 +42,7 @@ class ReportController extends Controller
 
         $payload = $branchReportService->buildReportPayload(
             $user,
-            $request->integer('branch_id'),
+            $request,
             $request->string('date_from')->toString(),
             $request->string('date_to')->toString(),
             true,

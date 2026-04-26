@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class DiningTableController extends Controller
 {
@@ -39,15 +40,13 @@ class DiningTableController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getAccessibleBranches();
-
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = $branches->first()?->id;
-        }
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches);
+        $metricsBranchIds = $selectedBranchId !== null
+            ? [$selectedBranchId]
+            : $branches->pluck('id')->all();
 
         $tablesQuery = DiningTable::query()
             ->whereIn('branch_id', $branches->pluck('id'));
@@ -97,10 +96,10 @@ class DiningTableController extends Controller
                 ->values(),
             'metrics' => [
                 'total' => DiningTable::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->count(),
                 'available' => DiningTable::query()
-                    ->whereIn('branch_id', $branches->pluck('id'))
+                    ->whereIn('branch_id', $metricsBranchIds)
                     ->where('status', 'available')
                     ->count(),
             ],

@@ -48,7 +48,8 @@ type Section = {
 type Props = {
     branches: Array<{ id: number; name: string }>;
     filters: {
-        branch_id?: number | null;
+        branch_id: number | null;
+        show_all_branches: boolean;
     };
     sections: {
         incoming: Section;
@@ -114,8 +115,8 @@ const kitchenStatusOptions: Record<string, StatusOption[]> = {
 
 function formatMinutesElapsed(timestamp: string | undefined): Minute {
     if (!timestamp) {
-return '0';
-}
+        return '0';
+    }
 
     const placed = new Date(timestamp);
     const now = new Date();
@@ -138,7 +139,7 @@ export default function KitchenBoard({
     } = usePage<SharedProps>().props;
 
     const [selectedBranchId, setSelectedBranchId] = useState<string>(
-        filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES,
+        filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES),
     );
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
@@ -152,13 +153,12 @@ export default function KitchenBoard({
         const channel = echo.private(`users.${userId}`);
 
         const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
-            if (filters.branch_id !== null && payload.branch_id !== filters.branch_id) {
+            if (!filters.show_all_branches && typeof filters.branch_id === 'number' && payload.branch_id !== filters.branch_id) {
                 return;
             }
 
             router.reload({
                 only: ['sections', 'metrics'],
-                preserveScroll: true,
             });
         };
 
@@ -167,7 +167,7 @@ export default function KitchenBoard({
         return () => {
             channel.stopListening('.operations.updated', handleOperationsUpdated);
         };
-    }, [filters.branch_id, userId]);
+    }, [filters.branch_id, filters.show_all_branches, userId]);
 
     const { data, setData, patch, processing, errors } = useForm({
         status: '',
@@ -191,7 +191,6 @@ export default function KitchenBoard({
         }
 
         patch(kitchen.updateStatus.url({ order: editingOrder.id }), {
-            data: { status: data.status },
             onSuccess: () => {
                 setEditingOrder(null);
             },
@@ -204,7 +203,7 @@ export default function KitchenBoard({
         const url = new URL(window.location.href);
 
         if (branchId === ALL_BRANCHES) {
-            url.searchParams.delete('branch_id');
+            url.searchParams.set('branch_id', ALL_BRANCHES);
         } else {
             url.searchParams.set('branch_id', branchId);
         }

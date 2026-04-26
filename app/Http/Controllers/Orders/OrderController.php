@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class OrderController extends Controller
 {
@@ -42,15 +43,11 @@ class OrderController extends Controller
     /**
      * Display a listing of orders for the active tenant.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getAccessibleBranches();
-
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = null;
-        }
+        $showAllBranches = $preferredBranchResolver->wantsAllBranches($request);
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches, allowAll: true);
 
         $selectedStatus = $request->string('status')->toString();
 
@@ -133,6 +130,7 @@ class OrderController extends Controller
             'orders' => $orders,
             'filters' => [
                 'branch_id' => $selectedBranchId,
+                'show_all_branches' => $showAllBranches,
                 'status' => $selectedStatus,
             ],
             'statusOptions' => collect(OrderStatus::cases())

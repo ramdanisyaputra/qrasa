@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class CashierOrderController extends Controller
 {
@@ -44,7 +45,7 @@ class CashierOrderController extends Controller
     /**
      * Show cashier order creation page.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $accessibleBranches = $this->getAccessibleBranches();
         $user = $request->user();
@@ -55,11 +56,7 @@ class CashierOrderController extends Controller
 
         abort_if($manageableBranches->isEmpty(), 403);
 
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $manageableBranches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = (int) $manageableBranches->first()->id;
-        }
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $manageableBranches);
 
         $menuItems = MenuItem::query()
             ->where('branch_id', $selectedBranchId)

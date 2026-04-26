@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use App\Support\PreferredBranchResolver;
 
 class KitchenBoardController extends Controller
 {
@@ -42,14 +43,11 @@ class KitchenBoardController extends Controller
     /**
      * Display kitchen board with orders grouped by status.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
     {
         $branches = $this->getAccessibleBranches();
-        $selectedBranchId = $request->integer('branch_id');
-
-        if (! $branches->contains(fn (Branch $branch) => $branch->id === $selectedBranchId)) {
-            $selectedBranchId = null;
-        }
+        $showAllBranches = $preferredBranchResolver->wantsAllBranches($request);
+        $selectedBranchId = $preferredBranchResolver->resolve($request, $branches, allowAll: true);
 
         $branchIds = $branches->pluck('id')->toArray();
         $canUpdateOrders = $selectedBranchId !== null
@@ -143,6 +141,7 @@ class KitchenBoardController extends Controller
                 ->values(),
             'filters' => [
                 'branch_id' => $selectedBranchId,
+                'show_all_branches' => $showAllBranches,
             ],
             'sections' => [
                 'incoming' => [

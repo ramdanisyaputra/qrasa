@@ -62,6 +62,7 @@ type Props = {
     orders: OrderItem[];
     filters: {
         branch_id: number | null;
+        show_all_branches: boolean;
         status: string | null;
     };
     statusOptions: StatusOption[];
@@ -104,6 +105,8 @@ const statusColorMap: Record<string, string> = {
     completed: 'bg-emerald-700 text-white',
     cancelled: 'bg-rose-600 text-white',
 };
+
+const ALL_BRANCHES = 'all';
 
 const validStatusTransitions: Record<string, string[]> = {
     new: ['confirmed', 'cancelled'],
@@ -149,7 +152,7 @@ export default function OrdersIndex({
         const channel = echo.private(`users.${userId}`);
 
         const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
-            if (filters.branch_id !== null && payload.branch_id !== filters.branch_id) {
+            if (!filters.show_all_branches && typeof filters.branch_id === 'number' && payload.branch_id !== filters.branch_id) {
                 return;
             }
 
@@ -163,7 +166,7 @@ export default function OrdersIndex({
         return () => {
             channel.stopListening('.operations.updated', handleOperationsUpdated);
         };
-    }, [filters.branch_id, userId]);
+    }, [filters.branch_id, filters.show_all_branches, userId]);
 
     const toggleSort = (nextKey: 'order_number' | 'total_amount' | 'placed_at' | 'status_label') => {
         if (sortKey === nextKey) {
@@ -296,11 +299,11 @@ export default function OrdersIndex({
                                 <select
                                     id="branch_id"
                                     name="branch_id"
-                                    defaultValue={filters.branch_id ?? ''}
+                                    defaultValue={filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ?? '')}
                                     onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                     className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                 >
-                                    <option value="">Semua cabang</option>
+                                    <option value={ALL_BRANCHES}>Semua cabang</option>
                                     {branches.map((branch) => (
                                         <option key={branch.id} value={branch.id}>
                                             {branch.name}
