@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kitchen;
 
 use App\Enums\OrderStatus;
+use App\Events\OrderStatusUpdated;
 use App\Events\OperationsUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
@@ -28,11 +29,12 @@ class KitchenBoardController extends Controller
     {
         $user = Auth::user();
 
-        return Branch::query()
-            ->where(function ($query) use ($user) {
-                $query->where('user_id', $user->id)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
-            })
+        if ($user === null) {
+            return new Collection();
+        }
+
+        return $user
+            ->accessibleBranchesQuery()
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -228,6 +230,14 @@ class KitchenBoardController extends Controller
                 $order->diningTable->update(['status' => 'occupied']);
             }
         });
+
+        $order->refresh();
+        event(new OrderStatusUpdated(
+            order: $order,
+            previousStatus: $currentStatus,
+            newStatus: $nextStatus,
+            changedByUserId: $request->user()?->id,
+        ));
 
         broadcast(new OperationsUpdated(
             branchId: (int) $order->branch_id,

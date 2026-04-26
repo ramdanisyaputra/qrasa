@@ -1,15 +1,19 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     BadgeDollarSign,
     BarChart3,
     Building2,
+    ChefHat,
     Landmark,
     LayoutGrid,
     NotebookText,
+    Package,
     ScanLine,
     ShieldCheck,
     ShoppingCart,
     Table,
+    Truck,
     UtensilsCrossed,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -34,6 +38,10 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
+import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
+import { index as stockTransactionsIndex } from '@/routes/supply-chain/stock-transactions';
+import { index as suppliersIndex } from '@/routes/supply-chain/suppliers';
 import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
 import type { NavItem } from '@/types';
 
@@ -46,6 +54,7 @@ export function AppSidebar() {
                 canManageBranches?: boolean;
                 canViewReports?: boolean;
                 canManageTaxSettings?: boolean;
+                canManageSupplyChain?: boolean;
             };
             notifications?: {
                 newQrOrdersCount?: number;
@@ -56,6 +65,7 @@ export function AppSidebar() {
     const canManageBranches = page.auth?.permissions?.canManageBranches ?? false;
     const canViewReports = page.auth?.permissions?.canViewReports ?? false;
     const canManageTaxSettings = page.auth?.permissions?.canManageTaxSettings ?? false;
+    const canManageSupplyChain = page.auth?.permissions?.canManageSupplyChain ?? false;
     const newQrOrdersCount = page.auth?.notifications?.newQrOrdersCount ?? 0;
 
     const mainNavItems: NavItem[] = [
@@ -124,6 +134,31 @@ export function AppSidebar() {
             : []),
     ];
 
+    const supplyChainNavItems: NavItem[] = canManageSupplyChain
+        ? [
+            {
+                title: 'Bahan Baku',
+                href: supplyChainIngredientsIndex(),
+                icon: Package,
+            },
+            {
+                title: 'Resep',
+                href: supplyChainRecipesIndex(),
+                icon: ChefHat,
+            },
+            {
+                title: 'Supplier',
+                href: suppliersIndex(),
+                icon: Truck,
+            },
+            {
+                title: 'Mutasi Stok',
+                href: stockTransactionsIndex(),
+                icon: ArrowLeftRight,
+            },
+        ]
+        : [];
+
     const footerNavItems: NavItem[] = [
         {
             title: 'Status Sistem',
@@ -164,6 +199,7 @@ export function AppSidebar() {
 
             <SidebarContent className="px-1 py-2">
                 <NavMain items={mainNavItems} />
+                {supplyChainNavItems.length > 0 ? <NavMain items={supplyChainNavItems} label="Supply Chain" /> : null}
             </SidebarContent>
 
             <SidebarFooter className="border-t border-white/25 p-3">

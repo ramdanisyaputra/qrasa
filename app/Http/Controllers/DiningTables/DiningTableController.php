@@ -26,11 +26,12 @@ class DiningTableController extends Controller
     {
         $user = auth()->user();
 
-        return Branch::query()
-            ->where(function ($query) use ($user) {
-                $query->where('user_id', $user->id)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
-            })
+        if ($user === null) {
+            return new Collection();
+        }
+
+        return $user
+            ->accessibleBranchesQuery()
             ->orderBy('name')
             ->get(['id', 'name']);
     }

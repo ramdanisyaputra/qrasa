@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $userBranches = $user?->branches()->with('members')->get() ?? collect();
+        $userBranches = $user?->accessibleBranchesQuery()->with('members')->get() ?? collect();
         $newQrOrdersCount = $this->resolveNewQrOrdersCount($request);
         $accessibleBranchIds = $user?->allAccessibleBranches()
             ->pluck('id')
@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                     'canManageBranches' => $user?->canManageAnyBranch() ?? false,
                     'canViewReports' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'view-reports') ?? false,
                     'canManageTaxSettings' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-tax-settings') ?? false,
+                    'canManageSupplyChain' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-supply-chain') ?? false,
                 ],
                 'notifications' => [
                     'newQrOrdersCount' => $newQrOrdersCount,

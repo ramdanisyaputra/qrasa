@@ -10,14 +10,14 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavItem } from '@/types';
 
-export function NavMain({ items = [] }: { items: NavItem[] }) {
+export function NavMain({ items = [], label = 'Operasional' }: { items: NavItem[]; label?: string }) {
     const { isCurrentUrl } = useCurrentUrl();
     const { setOpenMobile } = useSidebar();
 
     return (
         <SidebarGroup className="px-2 py-0">
             <SidebarGroupLabel className="px-3 text-[11px] font-semibold tracking-[0.12em] text-white/75 uppercase">
-                Operasional
+                {label}
             </SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (

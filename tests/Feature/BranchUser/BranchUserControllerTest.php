@@ -194,3 +194,20 @@ test('owner cannot create duplicate email', function () {
         ])
         ->assertInvalid('email');
 });
+
+test('branch owner is shown with full effective permissions', function () {
+    Permission::firstOrCreate(['name' => 'manage-supply-chain', 'guard_name' => 'web']);
+
+    $this->branch->members()->attach($this->owner->id);
+
+    $this->actingAs($this->owner)
+        ->get(route('branch-users.index', $this->branch))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('users.0.is_owner', true)
+            ->where('users.0.role', 'owner')
+            ->where('users.0.effective_permissions', fn ($permissions) => collect($permissions)->contains('manage-menu')
+                && collect($permissions)->contains('view-reports')
+                && collect($permissions)->contains('manage-supply-chain'))
+        );
+});

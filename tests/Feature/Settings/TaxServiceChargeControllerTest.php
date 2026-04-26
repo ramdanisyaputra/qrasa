@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -64,6 +65,29 @@ test('owner can update tax settings with large nominal service charge', function
     expect((float) $configuration->service_charge_rate)->toBe(5000.0);
     expect($configuration->is_tax_active)->toBeTrue();
     expect($configuration->is_service_charge_active)->toBeTrue();
+});
+
+test('global owner can view tax and service charge settings for any branch', function () {
+    Permission::firstOrCreate(['name' => 'manage-tax-settings', 'guard_name' => 'web']);
+    Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
+
+    /** @var User $globalOwner */
+    $globalOwner = User::factory()->create();
+    $globalOwner->assignRole('owner');
+
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create([
+        'user_id' => User::factory()->create()->id,
+        'name' => 'QRasa Any Branch',
+    ]);
+
+    $this->actingAs($globalOwner)
+        ->get(route('tax-service-charge.index', ['branch' => $branch->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('tax-service-charge/index')
+            ->where('branch.slug', $branch->slug)
+        );
 });
 
 test('branch member without tax settings permission cannot open tax settings page', function () {

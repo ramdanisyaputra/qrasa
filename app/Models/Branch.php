@@ -64,6 +64,46 @@ class Branch extends Model
     }
 
     /**
+     * Get all suppliers for this branch.
+     *
+     * @return HasMany<Supplier, $this>
+     */
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class);
+    }
+
+    /**
+     * Get all ingredients for this branch.
+     *
+     * @return HasMany<Ingredient, $this>
+     */
+    public function ingredients(): HasMany
+    {
+        return $this->hasMany(Ingredient::class);
+    }
+
+    /**
+     * Get all recipes linked to this branch.
+     *
+     * @return HasMany<Recipe, $this>
+     */
+    public function recipes(): HasMany
+    {
+        return $this->hasMany(Recipe::class);
+    }
+
+    /**
+     * Get all stock transactions for this branch.
+     *
+     * @return HasMany<StockTransaction, $this>
+     */
+    public function stockTransactions(): HasMany
+    {
+        return $this->hasMany(StockTransaction::class);
+    }
+
+    /**
      * Get all orders for this branch.
      *
      * @return HasMany<Order, $this>

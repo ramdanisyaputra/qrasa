@@ -25,9 +25,8 @@ class BranchController extends Controller
 
         abort_unless($user?->canManageAnyBranch(), 403);
 
-        // Get owned branches + branches where user is a member
-        $branches = Branch::where('user_id', $user->id)
-            ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id))
+        $branches = $user
+            ->accessibleBranchesQuery()
             ->latest('id')
             ->get()
             ->map(fn (Branch $branch) => [

@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,17 +18,14 @@ class DashboardController extends Controller
     /**
      * Get branches accessible by the current user.
      */
-    private function getAccessibleBranches(?int $userId): Collection
+    private function getAccessibleBranches(?User $user): Collection
     {
-        if ($userId === null) {
-            return collect();
+        if ($user === null) {
+            return new Collection();
         }
 
-        return Branch::query()
-            ->where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $userId));
-            })
+        return $user
+            ->accessibleBranchesQuery()
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -40,7 +38,7 @@ class DashboardController extends Controller
         $user = $request->user();
         abort_if($user === null, 401);
 
-        $branches = $this->getAccessibleBranches($user->id);
+        $branches = $this->getAccessibleBranches($user);
         $branchIds = $branches->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {

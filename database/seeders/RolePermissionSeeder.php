@@ -48,6 +48,9 @@ class RolePermissionSeeder extends Seeder
 
             // Tax & service charge settings
             'manage-tax-settings',
+
+            // Supply chain
+            'manage-supply-chain',
         ];
 
         foreach ($permissions as $permission) {
@@ -79,6 +82,7 @@ class RolePermissionSeeder extends Seeder
             'view-payments',
             'view-reports',
             'manage-tax-settings',
+            'manage-supply-chain',
         ]);
 
         $staffRole->syncPermissions([

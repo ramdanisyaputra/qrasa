@@ -29,17 +29,14 @@ class CashierOrderController extends Controller
      */
     private function getAccessibleBranches(): Collection
     {
-        $userId = Auth::id();
+        $user = Auth::user();
 
-        if ($userId === null) {
-            return collect();
+        if ($user === null) {
+            return new Collection();
         }
 
-        return Branch::query()
-            ->where(function ($query) use ($userId) {
-                $query->where('user_id', $userId)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $userId));
-            })
+        return $user
+            ->accessibleBranchesQuery()
             ->orderBy('name')
             ->get(['id', 'name']);
     }

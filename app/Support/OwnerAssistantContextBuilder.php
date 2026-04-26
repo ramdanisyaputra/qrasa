@@ -24,11 +24,8 @@ class OwnerAssistantContextBuilder
             default => $today->subDays(6),
         };
 
-        $branches = Branch::query()
-            ->where(function ($query) use ($user) {
-                $query->where('user_id', $user->id)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
-            })
+        $branches = $user
+            ->accessibleBranchesQuery()
             ->pluck('id')
             ->all();
 

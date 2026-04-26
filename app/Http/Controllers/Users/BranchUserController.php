@@ -27,53 +27,6 @@ class BranchUserController extends Controller
     {
         $this->authorize('manageMembers', $branch);
 
-        $users = $branch->memberships()
-            ->with(['user', 'role.permissions:id,name', 'extraPermissions:id,name'])
-            ->get()
-            ->map(function (BranchMembership $membership) use ($branch) {
-                $user = $membership->user;
-                $rolePermissionNames = $membership->role?->permissions->pluck('name')->values() ?? collect();
-                $additionalPermissionNames = $membership->extraPermissions->pluck('name')->values();
-
-                return [
-                    'id' => $user->id,
-                    'membership_id' => $membership->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'is_owner' => $branch->user_id === $user->id,
-                    'branch_role_id' => $membership->branch_role_id,
-                    'role' => $membership->role?->name,
-                    'role_permissions' => $rolePermissionNames->toArray(),
-                    'additional_permission_ids' => $membership->extraPermissions->pluck('id')->toArray(),
-                    'additional_permissions' => $additionalPermissionNames->toArray(),
-                    'effective_permissions' => $rolePermissionNames
-                        ->merge($additionalPermissionNames)
-                        ->unique()
-                        ->values()
-                        ->toArray(),
-                ];
-            });
-
-        // Get users that can be added to this branch
-        $addableUsers = User::whereNotIn('id', $branch->members()->pluck('user_id'))
-            ->where('id', '!=', auth()->id()) // Exclude current user
-            ->get(['id', 'name', 'email'])
-            ->toArray();
-
-        $branchRoles = $branch->roles()
-            ->with('permissions:id,name')
-            ->orderBy('name')
-            ->get()
-            ->map(function ($role) {
-                return [
-                    'id' => $role->id,
-                    'name' => $role->name,
-                    'description' => $role->description,
-                    'permission_ids' => $role->permissions->pluck('id')->toArray(),
-                    'permissions' => $role->permissions->pluck('name')->toArray(),
-                ];
-            });
-
         // Keep permissions aligned with actual app modules shown in sidebar and operational pages.
         $permissionCatalog = [
             'manage-branches',
@@ -91,6 +44,7 @@ class BranchUserController extends Controller
             'view-payments',
             'view-reports',
             'manage-tax-settings',
+            'manage-supply-chain',
         ];
 
         $permissionOrder = array_flip($permissionCatalog);
@@ -100,8 +54,69 @@ class BranchUserController extends Controller
             ->whereIn('name', $permissionCatalog)
             ->get(['id', 'name'])
             ->sortBy(fn (Permission $permission) => $permissionOrder[$permission->name] ?? 999)
-            ->values()
+            ->values();
+
+        $allAvailablePermissionIds = $availablePermissions
+            ->pluck('id')
+            ->map(fn ($permissionId): int => (int) $permissionId)
+            ->all();
+
+        $allAvailablePermissionNames = $availablePermissions
+            ->pluck('name')
+            ->values();
+
+        $users = $branch->memberships()
+            ->with(['user', 'role.permissions:id,name', 'extraPermissions:id,name'])
+            ->get()
+            ->map(function (BranchMembership $membership) use ($allAvailablePermissionNames, $branch) {
+                $user = $membership->user;
+                $isOwner = $branch->user_id === $user->id;
+                $rolePermissionNames = $membership->role?->permissions->pluck('name')->values() ?? collect();
+                $additionalPermissionNames = $membership->extraPermissions->pluck('name')->values();
+                $effectivePermissionNames = $isOwner
+                    ? $allAvailablePermissionNames
+                    : $rolePermissionNames->merge($additionalPermissionNames)->unique()->values();
+
+                return [
+                    'id' => $user->id,
+                    'membership_id' => $membership->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'is_owner' => $isOwner,
+                    'branch_role_id' => $membership->branch_role_id,
+                    'role' => $isOwner ? 'owner' : $membership->role?->name,
+                    'role_permissions' => ($isOwner ? $allAvailablePermissionNames : $rolePermissionNames)->toArray(),
+                    'additional_permission_ids' => $membership->extraPermissions->pluck('id')->toArray(),
+                    'additional_permissions' => $additionalPermissionNames->toArray(),
+                    'effective_permissions' => $effectivePermissionNames->toArray(),
+                ];
+            });
+
+        // Get users that can be added to this branch
+        $addableUsers = User::whereNotIn('id', $branch->members()->pluck('user_id'))
+            ->where('id', '!=', auth()->id()) // Exclude current user
+            ->get(['id', 'name', 'email'])
             ->toArray();
+
+        $branchRoles = $branch->roles()
+            ->with('permissions:id,name')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($role) use ($allAvailablePermissionIds, $allAvailablePermissionNames) {
+                $isOwnerRole = str($role->name)->lower()->toString() === 'owner';
+
+                return [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'description' => $role->description,
+                    'permission_ids' => $isOwnerRole
+                        ? $allAvailablePermissionIds
+                        : $role->permissions->pluck('id')->toArray(),
+                    'permissions' => $isOwnerRole
+                        ? $allAvailablePermissionNames->toArray()
+                        : $role->permissions->pluck('name')->toArray(),
+                ];
+            });
 
         return Inertia::render('branch-users/index', [
             'branch' => $branch->only('id', 'name', 'slug'),
@@ -112,7 +127,7 @@ class BranchUserController extends Controller
                 'id' => $role['id'],
                 'name' => $role['name'],
             ])->values(),
-            'available_permissions' => $availablePermissions,
+            'available_permissions' => $availablePermissions->toArray(),
         ]);
     }
 

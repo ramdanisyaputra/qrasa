@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\User;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->owner = User::factory()->create();
@@ -30,6 +31,31 @@ test('owner can create branch role with permissions', function () {
     expect($role)->not->toBeNull();
     expect($role?->permissions->pluck('name')->toArray())
         ->toContain('view-reports', 'manage-menu');
+});
+
+test('global owner can create branch role for any branch', function () {
+    Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
+
+    $globalOwner = User::factory()->create();
+    $globalOwner->assignRole('owner');
+
+    $foreignBranch = Branch::factory()->create([
+        'user_id' => User::factory()->create()->id,
+    ]);
+
+    $permissions = Permission::whereIn('name', ['view-reports', 'manage-menu'])->pluck('id')->toArray();
+
+    $this->actingAs($globalOwner)
+        ->post(route('branch-roles.store', $foreignBranch), [
+            'name' => 'supervisor',
+            'description' => 'Supervisor role',
+            'permission_ids' => $permissions,
+        ])
+        ->assertRedirect();
+
+    $role = $foreignBranch->roles()->where('name', 'supervisor')->first();
+
+    expect($role)->not->toBeNull();
 });
 
 test('non-owner cannot create branch role', function () {

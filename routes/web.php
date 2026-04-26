@@ -14,6 +14,10 @@ use App\Http\Controllers\Qr\QrOrderingController;
 use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Roles\BranchRoleController;
 use App\Http\Controllers\Roles\RoleController;
+use App\Http\Controllers\SupplyChain\IngredientController;
+use App\Http\Controllers\SupplyChain\RecipeController;
+use App\Http\Controllers\SupplyChain\StockTransactionController;
+use App\Http\Controllers\SupplyChain\SupplierController;
 use App\Http\Controllers\Users\BranchUserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -74,6 +78,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
     Route::post('payments', [PaymentController::class, 'store'])->name('payments.store');
+
+    Route::prefix('supply-chain')->name('supply-chain.')->group(function () {
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::patch('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+        Route::delete('suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
+
+        Route::get('ingredients', [IngredientController::class, 'index'])->name('ingredients.index');
+        Route::post('ingredients', [IngredientController::class, 'store'])->name('ingredients.store');
+        Route::patch('ingredients/{ingredient}', [IngredientController::class, 'update'])->name('ingredients.update');
+        Route::post('ingredients/{ingredient}/adjust-stock', [IngredientController::class, 'adjustStock'])->name('ingredients.adjust-stock');
+        Route::delete('ingredients/{ingredient}', [IngredientController::class, 'destroy'])->name('ingredients.destroy');
+
+        Route::get('recipes', [RecipeController::class, 'index'])->name('recipes.index');
+        Route::put('menu-items/{menu_item}/recipe', [RecipeController::class, 'upsert'])->name('recipes.upsert');
+        Route::delete('menu-items/{menu_item}/recipe', [RecipeController::class, 'destroy'])->name('recipes.destroy');
+
+        Route::get('stock-transactions', [StockTransactionController::class, 'index'])->name('stock-transactions.index');
+    });
 
     Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');

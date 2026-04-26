@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Payments;
 
 use App\Enums\OrderStatus;
+use App\Events\OrderStatusUpdated;
 use App\Events\OperationsUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
@@ -31,14 +32,11 @@ class PaymentController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return collect();
+            return new Collection();
         }
 
-        return Branch::query()
-            ->where(function ($query) use ($user) {
-                $query->where('user_id', $user->id)
-                    ->orWhereHas('members', fn ($q) => $q->where('user_id', $user->id));
-            })
+        return $user
+            ->accessibleBranchesQuery()
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -224,7 +222,9 @@ class PaymentController extends Controller
 
         $amount = round((float) $payload['amount'], 2);
 
-        $payment = DB::transaction(function () use ($request, $payload, $order, $amount): Payment {
+        $completedFromStatus = null;
+
+        $payment = DB::transaction(function () use ($request, $payload, $order, $amount, &$completedFromStatus): Payment {
             $paidTotalBefore = round((float) $order->payments
                 ->where('status', 'paid')
                 ->sum('amount'), 2);
@@ -280,6 +280,8 @@ class PaymentController extends Controller
                 $currentStatus !== OrderStatus::Completed &&
                 $currentStatus !== OrderStatus::Cancelled
             ) {
+                $completedFromStatus = $currentStatus;
+
                 OrderStatusLog::query()->create([
                     'order_id' => $order->id,
                     'from_status' => $currentStatus->value,
@@ -295,6 +297,17 @@ class PaymentController extends Controller
 
             return $payment;
         });
+
+        $order->refresh();
+
+        if ($completedFromStatus instanceof OrderStatus) {
+            event(new OrderStatusUpdated(
+                order: $order,
+                previousStatus: $completedFromStatus,
+                newStatus: OrderStatus::Completed,
+                changedByUserId: $request->user()?->id,
+            ));
+        }
 
         broadcast(new OperationsUpdated(
             branchId: (int) $order->branch_id,

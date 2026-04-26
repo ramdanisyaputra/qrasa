@@ -25,6 +25,7 @@ use Illuminate\Support\Str;
     'total_amount',
     'placed_at',
     'paid_at',
+    'ingredient_inventory_deducted_at',
 ])]
 class Order extends Model
 {
@@ -111,6 +112,7 @@ class Order extends Model
             'total_amount' => 'decimal:2',
             'placed_at' => 'datetime',
             'paid_at' => 'datetime',
+            'ingredient_inventory_deducted_at' => 'datetime',
         ];
     }
 }

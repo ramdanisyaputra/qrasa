@@ -1,15 +1,19 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     BadgeDollarSign,
     BarChart3,
     Building2,
+    ChefHat,
     Landmark,
     LayoutGrid,
     NotebookText,
+    Package,
     ScanLine,
     Search,
     ShoppingCart,
     Table,
+    Truck,
     UtensilsCrossed,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -50,6 +54,10 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
+import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
+import { index as stockTransactionsIndex } from '@/routes/supply-chain/stock-transactions';
+import { index as suppliersIndex } from '@/routes/supply-chain/suppliers';
 import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
 import type { BreadcrumbItem, NavItem } from '@/types';
 
@@ -72,6 +80,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const reportsUrl = '/reports';
     const canViewReports = auth.permissions?.canViewReports ?? false;
     const canManageTaxSettings = auth.permissions?.canManageTaxSettings ?? false;
+    const canManageSupplyChain = auth.permissions?.canManageSupplyChain ?? false;
     const newQrOrdersCount = auth.notifications?.newQrOrdersCount ?? 0;
 
     const rightNavItems: NavItem[] = [
@@ -174,6 +183,38 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 icon: Landmark,
                 keywords: ['pajak', 'service', 'tax', 'charge'],
             }]
+            : []),
+        ...(canManageSupplyChain
+            ? [
+                {
+                    title: 'Bahan Baku',
+                    description: 'Pantau stok bahan baku, supplier utama, dan batas minimum per cabang.',
+                    href: supplyChainIngredientsIndex(),
+                    icon: Package,
+                    keywords: ['supply chain', 'stok', 'ingredient', 'bahan baku'],
+                },
+                {
+                    title: 'Resep',
+                    description: 'Atur komposisi bahan baku per menu agar stok terpotong otomatis saat order selesai.',
+                    href: supplyChainRecipesIndex(),
+                    icon: ChefHat,
+                    keywords: ['resep', 'bom', 'recipe', 'menu'],
+                },
+                {
+                    title: 'Supplier',
+                    description: 'Kelola vendor bahan baku per cabang.',
+                    href: suppliersIndex(),
+                    icon: Truck,
+                    keywords: ['supplier', 'vendor', 'pemasok'],
+                },
+                {
+                    title: 'Mutasi Stok',
+                    description: 'Lihat riwayat keluar-masuk stok bahan baku.',
+                    href: stockTransactionsIndex(),
+                    icon: ArrowLeftRight,
+                    keywords: ['mutasi', 'ledger', 'stock transaction'],
+                },
+            ]
             : []),
         ...(canViewReports
             ? [{

@@ -100,9 +100,10 @@ const moduleLabelMap: Record<string, string> = {
     payments: 'Pembayaran',
     reports: 'Laporan',
     'tax-settings': 'Pajak & Service',
+    'supply-chain': 'Supply Chain',
 };
 
-const groupOrder = ['branches', 'members', 'menu', 'tables', 'orders', 'kitchen', 'payments', 'reports', 'tax-settings'];
+const groupOrder = ['branches', 'members', 'menu', 'tables', 'orders', 'kitchen', 'payments', 'reports', 'tax-settings', 'supply-chain'];
 
 const actionOrder: Record<string, number> = {
     manage: 1,
