@@ -13,9 +13,12 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
+use App\Models\PromoVoucher;
 use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
+use App\Support\CustomerPhoneNormalizer;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -99,7 +102,7 @@ class QrOrderingController extends Controller
     /**
      * Display the cart management page for a specific table.
      */
-    public function showCart(DiningTable $dining_table): Response
+    public function showCart(DiningTable $dining_table, PromoService $promoService): Response
     {
         $branch = $dining_table->branch;
 
@@ -116,13 +119,14 @@ class QrOrderingController extends Controller
                 'name' => $branch->name,
                 'address' => $branch->address,
             ],
+            'activePromos' => $promoService->buildActivePromoDisplayPayload($branch)->all(),
         ]);
     }
 
     /**
      * Store a guest order submitted from a QR menu page.
      */
-    public function store(StoreQrOrderRequest $request, DiningTable $dining_table): RedirectResponse
+    public function store(StoreQrOrderRequest $request, DiningTable $dining_table, PromoService $promoService): RedirectResponse
     {
         $branch = $dining_table->branch;
 
@@ -167,7 +171,70 @@ class QrOrderingController extends Controller
             }
         }
 
-        $order = DB::transaction(function () use ($branch, $dining_table, $payload, $itemsPayload, $menuItems, $requestedQuantitiesByItemId): Order {
+        $baseOrderItems = $itemsPayload->map(function (array $itemPayload) use ($menuItems): array {
+            /** @var MenuItem $menuItem */
+            $menuItem = $menuItems->get((int) $itemPayload['menu_item_id']);
+            $quantity = (int) $itemPayload['quantity'];
+            $unitPrice = round((float) $menuItem->price, 2);
+
+            return [
+                'menu_item_id' => (int) $menuItem->id,
+                'item_name' => $menuItem->name,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'line_subtotal' => round($unitPrice * $quantity, 2),
+                'notes' => $itemPayload['notes'] ?? null,
+            ];
+        })->values();
+
+        $promotionResult = $promoService->resolvePromotion(
+            $branch,
+            $baseOrderItems,
+            OrderSource::QrMenu->value,
+            $payload['customer_phone'] ?? null,
+            $payload['promo_code'] ?? null,
+        );
+
+        $bonusOrderItems = collect($promotionResult['bonus_items'] ?? []);
+        $bonusMenuItemIds = $bonusOrderItems
+            ->pluck('menu_item_id')
+            ->map(fn ($menuItemId): int => (int) $menuItemId)
+            ->diff($menuItems->keys())
+            ->values();
+
+        if ($bonusMenuItemIds->isNotEmpty()) {
+            $bonusMenuItems = MenuItem::query()
+                ->where('branch_id', $branch->id)
+                ->where('is_available', true)
+                ->whereIn('id', $bonusMenuItemIds)
+                ->get(['id', 'name', 'price', 'track_inventory', 'stock_quantity'])
+                ->keyBy('id');
+
+            if ($bonusMenuItems->count() !== $bonusMenuItemIds->count()) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Promo tidak bisa dipakai karena item bonus sedang tidak tersedia.',
+                ]);
+            }
+
+            $menuItems = $menuItems->merge($bonusMenuItems);
+        }
+
+        $requestedQuantitiesByItemId = $baseOrderItems
+            ->concat($bonusOrderItems)
+            ->groupBy('menu_item_id')
+            ->map(fn (Collection $rows) => (int) $rows->sum('quantity'));
+
+        $order = DB::transaction(function () use (
+            $branch,
+            $dining_table,
+            $payload,
+            $menuItems,
+            $requestedQuantitiesByItemId,
+            $baseOrderItems,
+            $bonusOrderItems,
+            $promotionResult,
+            $promoService,
+        ): Order {
             $trackedItemIds = $menuItems
                 ->filter(fn (MenuItem $item) => $item->track_inventory)
                 ->keys()
@@ -211,31 +278,38 @@ class QrOrderingController extends Controller
                 'order_source' => OrderSource::QrMenu->value,
                 'customer_name' => $payload['customer_name'] ?? null,
                 'customer_phone' => $payload['customer_phone'] ?? null,
+                'customer_phone_normalized' => CustomerPhoneNormalizer::normalize($payload['customer_phone'] ?? null),
                 'notes' => $payload['notes'] ?? null,
                 'status' => OrderStatus::New->value,
                 'subtotal' => 0,
                 'tax_amount' => 0,
                 'service_amount' => 0,
                 'discount_amount' => 0,
+                'promo_voucher_id' => null,
+                'applied_promo_code' => null,
+                'applied_promo_name' => null,
+                'applied_promo_campaign_type' => null,
+                'applied_promo_summary' => null,
+                'applied_promo_snapshot' => null,
                 'total_amount' => 0,
                 'placed_at' => now(),
             ]);
 
+            $finalOrderItems = $baseOrderItems
+                ->concat($bonusOrderItems)
+                ->values();
+
             $subtotal = 0.0;
 
-            $itemsPayload->each(function (array $itemPayload) use (&$subtotal, $order, $menuItems): void {
-                /** @var MenuItem $menuItem */
-                $menuItem = $menuItems->get((int) $itemPayload['menu_item_id']);
-                $quantity = (int) $itemPayload['quantity'];
-                $unitPrice = (float) $menuItem->price;
-                $lineSubtotal = round($unitPrice * $quantity, 2);
+            $finalOrderItems->each(function (array $itemPayload) use (&$subtotal, $order): void {
+                $lineSubtotal = round((float) $itemPayload['line_subtotal'], 2);
 
                 OrderItem::query()->create([
                     'order_id' => $order->id,
-                    'menu_item_id' => $menuItem->id,
-                    'item_name' => $menuItem->name,
-                    'quantity' => $quantity,
-                    'unit_price' => $unitPrice,
+                    'menu_item_id' => (int) $itemPayload['menu_item_id'],
+                    'item_name' => $itemPayload['item_name'],
+                    'quantity' => (int) $itemPayload['quantity'],
+                    'unit_price' => round((float) $itemPayload['unit_price'], 2),
                     'line_subtotal' => $lineSubtotal,
                     'notes' => $itemPayload['notes'] ?? null,
                 ]);
@@ -243,27 +317,29 @@ class QrOrderingController extends Controller
                 $subtotal += $lineSubtotal;
             });
 
-            // Calculate discount from promo code if provided
-            $discountAmount = 0.0;
-            if ($payload['promo_code'] ?? null) {
-                $promoService = new PromoService;
-                try {
-                    $discountResult = $promoService->validateAndApply(
-                        $payload['promo_code'],
-                        $branch->id,
-                        $subtotal,
-                    );
-                    $discountAmount = (float) $discountResult['discount_amount'];
-                } catch (\Exception) {
-                    // Invalid promo code is silently ignored during order creation
-                }
-            }
+            $discountAmount = round((float) ($promotionResult['discount_amount'] ?? 0), 2);
 
             // Apply tax and service charge
             $taxServiceChargeService = new TaxServiceChargeService;
             $totals = $taxServiceChargeService->calculateTotals($subtotal, $discountAmount, $branch);
 
-            $order->update($totals);
+            $order->update([
+                ...$totals,
+                'promo_voucher_id' => $promotionResult['promo_id'] ?? null,
+                'applied_promo_code' => $promotionResult['code'] ?? null,
+                'applied_promo_name' => $promotionResult['name'] ?? null,
+                'applied_promo_campaign_type' => $promotionResult['campaign_type'] ?? null,
+                'applied_promo_summary' => $promotionResult['summary'] ?? null,
+                'applied_promo_snapshot' => $promotionResult === null ? null : [
+                    'discount_amount' => $discountAmount,
+                    'summary' => $promotionResult['summary'] ?? null,
+                    'bonus_items' => $bonusOrderItems->values()->all(),
+                ],
+            ]);
+
+            if (($promotionResult['promo'] ?? null) instanceof PromoVoucher) {
+                $promoService->recordUsage($promotionResult['promo']);
+            }
 
             OrderStatusLog::query()->create([
                 'order_id' => $order->id,
@@ -326,7 +402,10 @@ class QrOrderingController extends Controller
                 'customer_phone' => $order->customer_phone,
                 'notes' => $order->notes,
                 'subtotal' => (float) $order->subtotal,
+                'discount_amount' => (float) $order->discount_amount,
                 'total_amount' => (float) $order->total_amount,
+                'applied_promo_name' => $order->applied_promo_name,
+                'applied_promo_summary' => $order->applied_promo_summary,
                 'placed_at' => $order->placed_at?->toIso8601String(),
                 'items' => $order->items
                     ->map(fn (OrderItem $item) => [

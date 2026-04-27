@@ -1,5 +1,5 @@
 import { Form, Head, useForm } from '@inertiajs/react';
-import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, TicketPercent } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import Heading from '@/components/heading';
@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { resolveBestAutomaticPromoPreview } from '@/lib/promo-preview';
+import type { ActivePromoPreview } from '@/lib/promo-preview';
 import { index as cashierOrdersIndex, store as cashierOrdersStore } from '@/routes/cashier-orders';
 
 type BranchOption = {
@@ -38,7 +40,7 @@ type MenuItemOption = {
 type TableOption = {
     id: number;
     code: string;
-    status: string;
+    status: 'available' | 'occupied' | 'reserved' | 'maintenance';
     seats: number;
 };
 
@@ -53,6 +55,7 @@ type Props = {
     menuItems: MenuItemOption[];
     tables: TableOption[];
     orderSourceOptions: OrderSourceOption[];
+    activePromos: ActivePromoPreview[];
     canCreateCashierOrders: boolean;
 };
 
@@ -83,6 +86,13 @@ const currencyFormatter = new Intl.NumberFormat('id-ID', {
     currency: 'IDR',
     maximumFractionDigits: 0,
 });
+
+const tableStatusLabels: Record<TableOption['status'], string> = {
+    available: 'Tersedia',
+    occupied: 'Terisi',
+    reserved: 'Dipesan',
+    maintenance: 'Perawatan',
+};
 
 const getDefaultSelectedOptions = (menuItem: MenuItemOption): Record<string, string> =>
     Object.fromEntries(
@@ -127,6 +137,7 @@ function CashierOrdersContent({
     menuItems,
     tables,
     orderSourceOptions,
+    activePromos,
     canCreateCashierOrders,
 }: Props) {
     const [search, setSearch] = useState('');
@@ -143,6 +154,7 @@ function CashierOrdersContent({
         customer_name: '',
         customer_phone: '',
         notes: '',
+        promo_code: '',
         items: [] as FormItemsPayload,
     });
 
@@ -170,6 +182,7 @@ function CashierOrdersContent({
         () => Object.values(cart).filter((item) => item.quantity > 0),
         [cart],
     );
+    const isDineInOrder = form.data.order_source === 'manual';
 
     const itemQuantities = useMemo(() => {
         return cartItems.reduce<Record<number, number>>((totals, item) => {
@@ -184,6 +197,22 @@ function CashierOrdersContent({
             return sum + (item.unit_price * item.quantity);
         }, 0);
     }, [cartItems]);
+
+    const automaticPromoPreview = useMemo(() => {
+        if (form.data.promo_code.trim() !== '') {
+            return null;
+        }
+
+        return resolveBestAutomaticPromoPreview(
+            activePromos,
+            cartItems.map((item) => ({
+                menu_item_id: item.menu_item_id,
+                quantity: item.quantity,
+                unit_price: item.unit_price,
+            })),
+            form.data.order_source,
+        );
+    }, [activePromos, cartItems, form.data.order_source, form.data.promo_code]);
 
     const activeItemRemainingStock = useMemo(() => {
         if (!activeItem || !activeItem.track_inventory) {
@@ -331,6 +360,12 @@ function CashierOrdersContent({
             return;
         }
 
+        if (isDineInOrder && form.data.dining_table_id === '') {
+            toast.error('Pilih meja pelanggan untuk pesanan makan di tempat.');
+
+            return;
+        }
+
         form.transform((data) => ({
             ...data,
             branch_id: Number(data.branch_id),
@@ -341,6 +376,7 @@ function CashierOrdersContent({
                 quantity: item.quantity,
                 notes: formatLineNotes(item),
             })),
+            promo_code: data.promo_code.trim() !== '' ? data.promo_code.trim() : null,
         }));
 
         form.post(cashierOrdersStore.url(), {
@@ -348,7 +384,7 @@ function CashierOrdersContent({
             onSuccess: () => {
                 toast.success('Pesanan kasir berhasil dibuat.');
                 setCart({});
-                form.reset('dining_table_id', 'customer_name', 'customer_phone', 'notes');
+                form.reset('dining_table_id', 'customer_name', 'customer_phone', 'notes', 'promo_code');
             },
             onError: (errors: Record<string, string>) => {
                 toast.error((Object.values(errors)[0] as string) ?? 'Gagal membuat pesanan kasir.');
@@ -365,7 +401,7 @@ function CashierOrdersContent({
                     <Heading
                         variant="small"
                         title="Pesanan Kasir"
-                        description="Input pesanan manual, Gojek, atau Grab tanpa scan QR supaya operasional dan laporan tetap rapi."
+                        description="Input pesanan makan di tempat, take away, Gojek, atau Grab tanpa scan QR supaya operasional dan laporan tetap rapi."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -512,29 +548,37 @@ function CashierOrdersContent({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_table">Meja (opsional)</Label>
+                            <Label htmlFor="cashier_table">
+                                Meja pelanggan
+                                {isDineInOrder ? <span className="ml-1 text-[#b11226]">*</span> : null}
+                            </Label>
+                            {isDineInOrder ? (
+                                <div className="rounded-xl border border-[#f2d5da] bg-[#fff7f8] px-3 py-2 text-xs text-[#8f1e31]">
+                                    Pilih meja saat kasir membantu tamu makan di tempat, supaya dapur dan pembayaran tidak tertukar.
+                                </div>
+                            ) : null}
                             <select
                                 id="cashier_table"
                                 value={form.data.dining_table_id}
                                 onChange={(event) => form.setData('dining_table_id', event.target.value)}
-                                disabled={form.data.order_source !== 'manual'}
+                                disabled={!isDineInOrder}
                                 className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
                                 <option value="">
-                                    {form.data.order_source === 'manual'
-                                        ? 'Tanpa meja (take away)'
-                                        : 'Marketplace tidak memakai meja'}
+                                    {isDineInOrder
+                                        ? 'Pilih meja pelanggan'
+                                        : 'Tidak pakai meja'}
                                 </option>
                                 {tables.map((table) => (
                                     <option key={table.id} value={table.id}>
-                                        Meja {table.code} - {table.status}
+                                        Meja {table.code} • {tableStatusLabels[table.status]}
                                     </option>
                                 ))}
                             </select>
                             <p className="text-xs text-neutral-500">
-                                {form.data.order_source === 'manual'
-                                    ? 'Isi meja jika pesanan dine in. Kosongkan jika takeaway.'
-                                    : 'Pesanan Gojek dan Grab otomatis disimpan tanpa meja.'}
+                                {isDineInOrder
+                                    ? 'Wajib dipilih untuk pesanan makan di tempat.'
+                                    : 'Take away dan marketplace otomatis disimpan tanpa meja.'}
                             </p>
                             <InputError message={form.errors.dining_table_id} />
                         </div>
@@ -573,6 +617,42 @@ function CashierOrdersContent({
                             />
                             <InputError message={form.errors.notes} />
                         </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="cashier_promo_code">Kode promo (opsional)</Label>
+                            <Input
+                                id="cashier_promo_code"
+                                value={form.data.promo_code}
+                                onChange={(event) => form.setData('promo_code', event.target.value.toUpperCase())}
+                                placeholder="Contoh: PROMO10"
+                            />
+                            <p className="text-xs text-neutral-500">
+                                Jika kosong, sistem akan memilih promo otomatis terbaik bila ada paket atau bonus yang cocok.
+                            </p>
+                            <InputError message={form.errors.promo_code} />
+                        </div>
+
+                        {activePromos.length > 0 ? (
+                            <div className="rounded-xl border border-[#f0dde1] bg-white p-3">
+                                <div className="flex items-center gap-2">
+                                    <TicketPercent className="size-4 text-[#b11226]" />
+                                    <p className="text-sm font-semibold text-[#1d1d1d]">Promo aktif cabang ini</p>
+                                </div>
+                                <div className="mt-3 space-y-2">
+                                    {activePromos.map((promo) => (
+                                        <article key={promo.id} className="rounded-lg border border-[#efdde1] bg-[#fffafb] px-3 py-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-sm font-semibold text-[#1d1d1d]">{promo.name}</p>
+                                                <span className="rounded-full bg-[#fdeef1] px-2 py-0.5 text-[11px] font-medium text-[#b11226]">
+                                                    {promo.campaign_label}
+                                                </span>
+                                            </div>
+                                            <p className="mt-1 text-xs text-neutral-600">{promo.summary}</p>
+                                        </article>
+                                    ))}
+                                </div>
+                            </div>
+                        ) : null}
 
                         <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3">
                             <p className="text-sm font-semibold text-[#1d1d1d]">Ringkasan Item</p>
@@ -659,6 +739,24 @@ function CashierOrdersContent({
                                 <span className="text-sm text-neutral-600">Subtotal</span>
                                 <span className="font-semibold text-[#1d1d1d]">{currencyFormatter.format(subtotal)}</span>
                             </div>
+                            {automaticPromoPreview ? (
+                                <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
+                                    <p className="text-xs font-semibold text-[#0d8f4a]">
+                                        Promo otomatis aktif: {automaticPromoPreview.name}
+                                    </p>
+                                    <p className="mt-1 text-xs text-neutral-600">
+                                        {automaticPromoPreview.summary}
+                                    </p>
+                                    <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
+                                        Hemat {currencyFormatter.format(automaticPromoPreview.discount_amount)}
+                                    </p>
+                                    {automaticPromoPreview.bonus_items.length > 0 ? (
+                                        <p className="mt-1 text-xs text-neutral-600">
+                                            Bonus: {automaticPromoPreview.bonus_items.map((item) => `${item.quantity}x ${item.menu_item_name}`).join(', ')}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            ) : null}
                         </div>
 
                         <InputError message={form.errors.items} />

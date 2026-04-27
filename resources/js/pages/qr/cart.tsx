@@ -1,11 +1,13 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Plus, TicketPercent } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { resolveBestAutomaticPromoPreview } from '@/lib/promo-preview';
+import type { ActivePromoPreview } from '@/lib/promo-preview';
 import { show as showQrMenu } from '@/routes/qr-menu';
 import { store as storeQrOrder } from '@/routes/qr-orders';
 
@@ -20,6 +22,7 @@ type Props = {
         name: string;
         address: string | null;
     };
+    activePromos: ActivePromoPreview[];
 };
 
 type CartLine = {
@@ -131,10 +134,11 @@ const formatItemNotesForSubmit = (item: CartLine): string => {
     return `${item.notes.trim()} | ${optionNote}`;
 };
 
-export default function QrCart({ table, branch }: Props) {
+export default function QrCart({ table, branch, activePromos }: Props) {
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [orderNotes, setOrderNotes] = useState('');
+    const [promoCode, setPromoCode] = useState('');
     const [cart, setCart] = useState<Record<string, CartLine>>({});
     const [isClientReady, setIsClientReady] = useState(false);
     const submitButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -209,6 +213,22 @@ export default function QrCart({ table, branch }: Props) {
         () => cartItems.reduce((total, item) => total + item.unit_price * item.quantity, 0),
         [cartItems],
     );
+
+    const automaticPromoPreview = useMemo(() => {
+        if (promoCode.trim() !== '') {
+            return null;
+        }
+
+        return resolveBestAutomaticPromoPreview(
+            activePromos,
+            cartItems.map((item) => ({
+                menu_item_id: item.menu_item_id,
+                quantity: item.quantity,
+                unit_price: item.unit_price,
+            })),
+            'qr_menu',
+        );
+    }, [activePromos, cartItems, promoCode]);
 
     const updateCartLineQuantity = (cartKey: string, quantity: number) => {
         setCart((previousCart) => {
@@ -397,6 +417,21 @@ export default function QrCart({ table, branch }: Props) {
                                     />
                                     <InputError message={errors.notes} />
                                 </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="promo_code">Kode promo (opsional)</Label>
+                                    <Input
+                                        id="promo_code"
+                                        name="promo_code"
+                                        value={promoCode}
+                                        onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+                                        placeholder="Contoh: PROMO10"
+                                    />
+                                    <p className="text-xs text-neutral-500">
+                                        Jika diisi, kode promo akan diprioritaskan. Jika kosong, promo otomatis terbaik akan dipakai bila memenuhi syarat.
+                                    </p>
+                                    <InputError message={errors.promo_code} />
+                                </div>
                             </section>
 
                             {cartItems.map((item, index) => (
@@ -421,6 +456,28 @@ export default function QrCart({ table, branch }: Props) {
 
                             <InputError message={errors.items} />
 
+                            {activePromos.length > 0 ? (
+                                <section className="rounded-2xl border border-[#f0dde1] bg-white p-4">
+                                    <div className="flex items-center gap-2">
+                                        <TicketPercent className="size-4 text-[#b11226]" />
+                                        <p className="text-sm font-semibold text-[#1d1d1d]">Promo aktif</p>
+                                    </div>
+                                    <div className="mt-3 space-y-2">
+                                        {activePromos.map((promo) => (
+                                            <article key={promo.id} className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <p className="text-sm font-semibold text-[#1d1d1d]">{promo.name}</p>
+                                                    <span className="rounded-full bg-[#fdeef1] px-2 py-0.5 text-[11px] font-medium text-[#b11226]">
+                                                        {promo.campaign_label}
+                                                    </span>
+                                                </div>
+                                                <p className="mt-1 text-xs text-neutral-600">{promo.summary}</p>
+                                            </article>
+                                        ))}
+                                    </div>
+                                </section>
+                            ) : null}
+
                             <section className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
                                 <p className="text-sm text-neutral-600">
                                     {cartItems.length} item dipilih
@@ -428,6 +485,24 @@ export default function QrCart({ table, branch }: Props) {
                                 <p className="text-lg font-semibold text-[#1d1d1d]">
                                     {currencyFormatter.format(subtotal)}
                                 </p>
+                                {automaticPromoPreview ? (
+                                    <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
+                                        <p className="text-xs font-semibold text-[#0d8f4a]">
+                                            Promo otomatis aktif: {automaticPromoPreview.name}
+                                        </p>
+                                        <p className="mt-1 text-xs text-neutral-600">
+                                            {automaticPromoPreview.summary}
+                                        </p>
+                                        <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
+                                            Hemat {currencyFormatter.format(automaticPromoPreview.discount_amount)}
+                                        </p>
+                                        {automaticPromoPreview.bonus_items.length > 0 ? (
+                                            <p className="mt-1 text-xs text-neutral-600">
+                                                Bonus: {automaticPromoPreview.bonus_items.map((item) => `${item.quantity}x ${item.menu_item_name}`).join(', ')}
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                ) : null}
                             </section>
 
                             <div className="grid gap-2 sm:grid-cols-2">

@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\RegisterResponse as RegisterResponseContract;
@@ -91,9 +92,19 @@ class FortifyServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            $username = Str::lower(trim((string) $request->input(Fortify::username())));
+            $throttleKey = Str::transliterate($username.'|'.$request->ip());
+            $maxAttempts = app()->isLocal() ? 20 : 5;
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinute($maxAttempts)
+                ->by($throttleKey)
+                ->response(function () use ($throttleKey) {
+                    throw ValidationException::withMessages([
+                        Fortify::username() => __('Terlalu banyak percobaan login. Coba lagi dalam :seconds detik.', [
+                            'seconds' => RateLimiter::availableIn($throttleKey),
+                        ]),
+                    ]);
+                });
         });
     }
 }

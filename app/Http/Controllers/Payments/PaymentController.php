@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Payments;
 
 use App\Enums\OrderStatus;
-use App\Events\OrderStatusUpdated;
 use App\Events\OperationsUpdated;
+use App\Events\OrderStatusUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payments\StorePaymentRequest;
@@ -12,6 +12,7 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
 use App\Models\Payment;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -20,7 +21,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class PaymentController extends Controller
@@ -33,7 +33,7 @@ class PaymentController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
@@ -195,7 +195,7 @@ class PaymentController extends Controller
     public function receipt(Request $request, Payment $payment): View
     {
         $payment->loadMissing([
-            'order:id,branch_id,dining_table_id,order_number,channel,customer_name,customer_phone,notes,status,subtotal,tax_amount,service_amount,discount_amount,total_amount,placed_at,paid_at',
+            'order:id,branch_id,dining_table_id,order_number,channel,customer_name,customer_phone,notes,status,subtotal,tax_amount,service_amount,discount_amount,promo_voucher_id,applied_promo_name,applied_promo_summary,total_amount,placed_at,paid_at',
             'order.branch:id,name',
             'order.diningTable:id,code',
             'order.items:id,order_id,item_name,quantity,unit_price,line_subtotal,notes',

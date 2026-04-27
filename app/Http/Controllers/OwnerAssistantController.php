@@ -24,7 +24,12 @@ class OwnerAssistantController extends Controller
         abort_if($user === null, 401);
 
         $payload = $request->validated();
-        $context = $contextBuilder->build($user, $payload['period'] ?? '7d');
+        $context = $contextBuilder->build(
+            user: $user,
+            period: $payload['period'] ?? '7d',
+            branchId: isset($payload['branch_id']) ? (int) $payload['branch_id'] : null,
+            includeAllBranches: (bool) ($payload['include_all_branches'] ?? false),
+        );
         $requestId = $payload['request_id'] ?? (string) Str::uuid();
 
         $agent = OwnerAssistant::make(user: $user);
@@ -74,10 +79,15 @@ class OwnerAssistantController extends Controller
         $contextJson = json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
         return <<<PROMPT
-Konteks pengguna saat ini (JSON):
+Gunakan JSON berikut sebagai satu-satunya sumber kebenaran.
+- `feature_catalog` berisi fitur QRasa yang benar-benar tersedia saat ini.
+- `scope` berisi cabang aktif atau semua cabang yang sedang dipilih user di dashboard.
+- Jika user meminta aksi, ingat bahwa assistant saat ini masih read-only.
+
+Konteks operasional QRasa (JSON):
 {$contextJson}
 
-Pertanyaan owner:
+Pertanyaan user:
 {$question}
 PROMPT;
     }

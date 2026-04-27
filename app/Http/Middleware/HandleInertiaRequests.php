@@ -56,6 +56,7 @@ class HandleInertiaRequests extends Middleware
                     'canViewReports' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'view-reports') ?? false,
                     'canManageTaxSettings' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-tax-settings') ?? false,
                     'canManageSupplyChain' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-supply-chain') ?? false,
+                    'canManagePromos' => $user?->hasAnyBranchPermissionIn($accessibleBranchIds, 'manage-orders') ?? false,
                 ],
                 'notifications' => [
                     'newQrOrdersCount' => $newQrOrdersCount,

@@ -27,6 +27,7 @@ test('owner can open cashier order page', function () {
             ->has('branches')
             ->has('menuItems')
             ->has('tables')
+            ->has('orderSourceOptions', 4)
         );
 });
 
@@ -135,6 +136,89 @@ test('cashier marketplace order stores source and clears dining table automatica
     expect($table->fresh()?->status)->toBe('available');
 });
 
+test('take away order stores source without using dining table', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var MenuCategory $category */
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+    /** @var MenuItem $menuItem */
+    $menuItem = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'price' => 18000,
+        'track_inventory' => false,
+        'is_available' => true,
+    ]);
+    /** @var DiningTable $table */
+    $table = DiningTable::factory()->create([
+        'branch_id' => $branch->id,
+        'status' => 'available',
+    ]);
+
+    $this->actingAs($owner)
+        ->post(route('cashier-orders.store'), [
+            'branch_id' => $branch->id,
+            'order_source' => OrderSource::TakeAway->value,
+            'dining_table_id' => $table->id,
+            'customer_name' => 'Bawa Pulang',
+            'items' => [
+                [
+                    'menu_item_id' => $menuItem->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ])
+        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+
+    /** @var Order $order */
+    $order = Order::query()->latest('id')->firstOrFail();
+
+    expect($order->order_source?->value)->toBe(OrderSource::TakeAway->value)
+        ->and($order->dining_table_id)->toBeNull();
+
+    expect($table->fresh()?->status)->toBe('available');
+});
+
+test('manual dine in order requires dining table selection', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var MenuCategory $category */
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+    /** @var MenuItem $menuItem */
+    $menuItem = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'is_available' => true,
+    ]);
+
+    $this->actingAs($owner)
+        ->from(route('cashier-orders.index', ['branch_id' => $branch->id]))
+        ->post(route('cashier-orders.store'), [
+            'branch_id' => $branch->id,
+            'order_source' => OrderSource::Manual->value,
+            'items' => [
+                [
+                    'menu_item_id' => $menuItem->id,
+                    'quantity' => 1,
+                ],
+            ],
+        ])
+        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]))
+        ->assertSessionHasErrors([
+            'dining_table_id' => 'Pilih meja pelanggan untuk pesanan makan di tempat.',
+        ]);
+
+    expect(Order::query()->count())->toBe(0);
+});
+
 test('cashier order increments navbar order notification count', function () {
     /** @var User $owner */
     $owner = User::factory()->create();
@@ -161,6 +245,7 @@ test('cashier order increments navbar order notification count', function () {
     $this->actingAs($owner)
         ->post(route('cashier-orders.store'), [
             'branch_id' => $branch->id,
+            'order_source' => OrderSource::TakeAway->value,
             'items' => [
                 [
                     'menu_item_id' => $menuItem->id,

@@ -378,6 +378,8 @@ class BranchReportService
                     'tax_amount' => round((float) $order->tax_amount, 2),
                     'service_amount' => round((float) $order->service_amount, 2),
                     'discount_amount' => round((float) $order->discount_amount, 2),
+                    'promo_name' => $order->applied_promo_name ?: '-',
+                    'promo_summary' => $order->applied_promo_summary ?: '-',
                     'total_amount' => round((float) $order->total_amount, 2),
                     'payment_method' => $payment === null ? '-' : $this->paymentMethodLabel($payment->method),
                     'payment_reference' => $payment?->reference ?: '-',

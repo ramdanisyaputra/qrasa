@@ -21,6 +21,10 @@ class StoreCashierOrderRequest extends FormRequest
             'order_source' => $orderSource,
         ];
 
+        if ($this->input('dining_table_id') === '') {
+            $normalized['dining_table_id'] = null;
+        }
+
         if ($orderSource !== OrderSource::Manual->value) {
             $normalized['dining_table_id'] = null;
         }
@@ -50,11 +54,13 @@ class StoreCashierOrderRequest extends FormRequest
     public function rules(): array
     {
         $branchId = (int) $this->input('branch_id');
+        $orderSource = $this->input('order_source');
 
         return [
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
             'order_source' => ['required', Rule::enum(OrderSource::class)],
             'dining_table_id' => [
+                Rule::requiredIf($orderSource === OrderSource::Manual->value),
                 'nullable',
                 'integer',
                 Rule::exists('dining_tables', 'id')
@@ -63,6 +69,7 @@ class StoreCashierOrderRequest extends FormRequest
             'customer_name' => ['nullable', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.menu_item_id' => [
                 'required',
@@ -74,6 +81,14 @@ class StoreCashierOrderRequest extends FormRequest
             ],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'dining_table_id.required' => 'Pilih meja pelanggan untuk pesanan makan di tempat.',
+            'dining_table_id.exists' => 'Meja yang dipilih tidak ditemukan di cabang ini.',
         ];
     }
 }

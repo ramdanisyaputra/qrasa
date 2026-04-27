@@ -435,7 +435,7 @@ export default function ReportsIndex({
                     <ChartCard
                         icon={<PieChartIcon className="size-4 text-[#8f1e31]" />}
                         title="Sumber pesanan"
-                        description="Membedakan order dari QR Menu, manual kasir, Gojek, dan Grab."
+                        description="Membedakan order dari QR Menu, makan di tempat, take away, Gojek, dan Grab."
                     >
                         {orderSourceBreakdown.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>

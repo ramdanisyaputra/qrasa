@@ -252,6 +252,12 @@
                 <div class="row"><span>Tax</span><span>{{ $formatCurrency($order->tax_amount) }}</span></div>
                 <div class="row"><span>Service</span><span>{{ $formatCurrency($order->service_amount) }}</span></div>
                 <div class="row"><span>Discount</span><span>-{{ $formatCurrency($order->discount_amount) }}</span></div>
+                @if (!empty($order->applied_promo_name))
+                    <div class="row"><span>Promo</span><span>{{ $order->applied_promo_name }}</span></div>
+                @endif
+                @if (!empty($order->applied_promo_summary))
+                    <div class="row"><span>Detail Promo</span><span>{{ $order->applied_promo_summary }}</span></div>
+                @endif
                 <div class="line"></div>
                 <div class="row grand"><span>Total Order</span><span>{{ $formatCurrency($order->total_amount) }}</span></div>
                 <div class="row grand"><span>Paid Amount</span><span>{{ $formatCurrency($payment->amount) }}</span></div>

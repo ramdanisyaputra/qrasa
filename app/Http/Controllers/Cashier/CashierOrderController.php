@@ -13,7 +13,10 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
+use App\Models\PromoVoucher;
+use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
+use App\Support\CustomerPhoneNormalizer;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -40,14 +43,17 @@ class CashierOrderController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'user_id']);
     }
 
     /**
      * Show cashier order creation page.
      */
-    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
-    {
+    public function index(
+        Request $request,
+        PreferredBranchResolver $preferredBranchResolver,
+        PromoService $promoService,
+    ): Response {
         $accessibleBranches = $this->getAccessibleBranches();
         $user = $request->user();
 
@@ -137,6 +143,9 @@ class CashierOrderController extends Controller
                     'label' => $source->label(),
                 ])
                 ->values(),
+            'activePromos' => $promoService->buildActivePromoDisplayPayload(
+                $manageableBranches->firstWhere('id', $selectedBranchId),
+            )->all(),
             'canCreateCashierOrders' => true,
         ]);
     }
@@ -144,7 +153,7 @@ class CashierOrderController extends Controller
     /**
      * Store an order created by cashier without QR flow.
      */
-    public function store(StoreCashierOrderRequest $request): RedirectResponse
+    public function store(StoreCashierOrderRequest $request, PromoService $promoService): RedirectResponse
     {
         $payload = $request->validated();
         $branch = Branch::query()->findOrFail((int) $payload['branch_id']);
@@ -156,10 +165,6 @@ class CashierOrderController extends Controller
             ->pluck('menu_item_id')
             ->unique()
             ->values();
-        $requestedQuantitiesByItemId = $itemsPayload
-            ->groupBy('menu_item_id')
-            ->map(fn ($rows) => (int) collect($rows)->sum('quantity'));
-
         $menuItems = MenuItem::query()
             ->where('branch_id', $branch->id)
             ->where('is_available', true)
@@ -187,7 +192,71 @@ class CashierOrderController extends Controller
             }
         }
 
-        $order = DB::transaction(function () use ($branch, $diningTable, $payload, $itemsPayload, $menuItems, $requestedQuantitiesByItemId, $request): Order {
+        $baseOrderItems = $itemsPayload->map(function (array $itemPayload) use ($menuItems): array {
+            /** @var MenuItem $menuItem */
+            $menuItem = $menuItems->get((int) $itemPayload['menu_item_id']);
+            $quantity = (int) $itemPayload['quantity'];
+            $unitPrice = round((float) $menuItem->price, 2);
+
+            return [
+                'menu_item_id' => (int) $menuItem->id,
+                'item_name' => $menuItem->name,
+                'quantity' => $quantity,
+                'unit_price' => $unitPrice,
+                'line_subtotal' => round($unitPrice * $quantity, 2),
+                'notes' => $itemPayload['notes'] ?? null,
+            ];
+        })->values();
+
+        $promotionResult = $promoService->resolvePromotion(
+            $branch,
+            $baseOrderItems,
+            (string) $payload['order_source'],
+            $payload['customer_phone'] ?? null,
+            $payload['promo_code'] ?? null,
+        );
+
+        $bonusOrderItems = collect($promotionResult['bonus_items'] ?? []);
+        $bonusMenuItemIds = $bonusOrderItems
+            ->pluck('menu_item_id')
+            ->map(fn ($menuItemId): int => (int) $menuItemId)
+            ->diff($menuItems->keys())
+            ->values();
+
+        if ($bonusMenuItemIds->isNotEmpty()) {
+            $bonusMenuItems = MenuItem::query()
+                ->where('branch_id', $branch->id)
+                ->where('is_available', true)
+                ->whereIn('id', $bonusMenuItemIds)
+                ->get(['id', 'name', 'price', 'track_inventory', 'stock_quantity'])
+                ->keyBy('id');
+
+            if ($bonusMenuItems->count() !== $bonusMenuItemIds->count()) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Promo tidak bisa dipakai karena item bonus sedang tidak tersedia.',
+                ]);
+            }
+
+            $menuItems = $menuItems->merge($bonusMenuItems);
+        }
+
+        $requestedQuantitiesByItemId = $baseOrderItems
+            ->concat($bonusOrderItems)
+            ->groupBy('menu_item_id')
+            ->map(fn ($rows) => (int) collect($rows)->sum('quantity'));
+
+        $order = DB::transaction(function () use (
+            $branch,
+            $diningTable,
+            $payload,
+            $menuItems,
+            $requestedQuantitiesByItemId,
+            $request,
+            $baseOrderItems,
+            $bonusOrderItems,
+            $promotionResult,
+            $promoService,
+        ): Order {
             $trackedItemIds = $menuItems
                 ->filter(fn (MenuItem $item) => $item->track_inventory)
                 ->keys()
@@ -231,31 +300,38 @@ class CashierOrderController extends Controller
                 'order_source' => $payload['order_source'],
                 'customer_name' => $payload['customer_name'] ?? null,
                 'customer_phone' => $payload['customer_phone'] ?? null,
+                'customer_phone_normalized' => CustomerPhoneNormalizer::normalize($payload['customer_phone'] ?? null),
                 'notes' => $payload['notes'] ?? null,
                 'status' => OrderStatus::Confirmed->value,
                 'subtotal' => 0,
                 'tax_amount' => 0,
                 'service_amount' => 0,
                 'discount_amount' => 0,
+                'promo_voucher_id' => null,
+                'applied_promo_code' => null,
+                'applied_promo_name' => null,
+                'applied_promo_campaign_type' => null,
+                'applied_promo_summary' => null,
+                'applied_promo_snapshot' => null,
                 'total_amount' => 0,
                 'placed_at' => now(),
             ]);
 
+            $finalOrderItems = $baseOrderItems
+                ->concat($bonusOrderItems)
+                ->values();
+
             $subtotal = 0.0;
 
-            $itemsPayload->each(function (array $itemPayload) use (&$subtotal, $order, $menuItems): void {
-                /** @var MenuItem $menuItem */
-                $menuItem = $menuItems->get((int) $itemPayload['menu_item_id']);
-                $quantity = (int) $itemPayload['quantity'];
-                $unitPrice = (float) $menuItem->price;
-                $lineSubtotal = round($unitPrice * $quantity, 2);
+            $finalOrderItems->each(function (array $itemPayload) use (&$subtotal, $order): void {
+                $lineSubtotal = round((float) $itemPayload['line_subtotal'], 2);
 
                 OrderItem::query()->create([
                     'order_id' => $order->id,
-                    'menu_item_id' => $menuItem->id,
-                    'item_name' => $menuItem->name,
-                    'quantity' => $quantity,
-                    'unit_price' => $unitPrice,
+                    'menu_item_id' => (int) $itemPayload['menu_item_id'],
+                    'item_name' => $itemPayload['item_name'],
+                    'quantity' => (int) $itemPayload['quantity'],
+                    'unit_price' => round((float) $itemPayload['unit_price'], 2),
                     'line_subtotal' => $lineSubtotal,
                     'notes' => $itemPayload['notes'] ?? null,
                 ]);
@@ -264,9 +340,26 @@ class CashierOrderController extends Controller
             });
 
             $taxServiceChargeService = new TaxServiceChargeService;
-            $totals = $taxServiceChargeService->calculateTotals($subtotal, 0.0, $branch);
+            $discountAmount = round((float) ($promotionResult['discount_amount'] ?? 0), 2);
+            $totals = $taxServiceChargeService->calculateTotals($subtotal, $discountAmount, $branch);
 
-            $order->update($totals);
+            $order->update([
+                ...$totals,
+                'promo_voucher_id' => $promotionResult['promo_id'] ?? null,
+                'applied_promo_code' => $promotionResult['code'] ?? null,
+                'applied_promo_name' => $promotionResult['name'] ?? null,
+                'applied_promo_campaign_type' => $promotionResult['campaign_type'] ?? null,
+                'applied_promo_summary' => $promotionResult['summary'] ?? null,
+                'applied_promo_snapshot' => $promotionResult === null ? null : [
+                    'discount_amount' => $discountAmount,
+                    'summary' => $promotionResult['summary'] ?? null,
+                    'bonus_items' => $bonusOrderItems->values()->all(),
+                ],
+            ]);
+
+            if (($promotionResult['promo'] ?? null) instanceof PromoVoucher) {
+                $promoService->recordUsage($promotionResult['promo']);
+            }
 
             OrderStatusLog::query()->create([
                 'order_id' => $order->id,

@@ -17,7 +17,6 @@ import {
     LayoutDashboard,
     Menu,
     PackageCheck,
-    PlayCircle,
     ReceiptText,
     ScanQrCode,
     ShieldCheck,
@@ -25,6 +24,7 @@ import {
     Star,
     Store,
     TabletSmartphone,
+    TicketPercent,
     Users,
     WalletCards,
     X,
@@ -58,18 +58,6 @@ type FeatureCard = {
     bullets: string[];
 };
 
-type PricingTier = {
-    name: string;
-    price: string;
-    period: string;
-    description: string;
-    highlighted: boolean;
-    badge?: string;
-    ctaLabel: string;
-    demoOnly?: boolean;
-    features: string[];
-};
-
 type Testimonial = {
     quote: string;
     author: string;
@@ -85,14 +73,12 @@ type FaqItem = {
 const navLinks: NavLink[] = [
     { label: 'Cara Kerja', href: '#cara-kerja' },
     { label: 'Fitur', href: '#fitur' },
-    { label: 'Harga', href: '#harga' },
     { label: 'FAQ', href: '#faq' },
 ];
 
 const heroHighlights = [
     'Tanpa aplikasi untuk pelanggan',
     'Order masuk realtime ke kasir',
-    'Setup cepat untuk operasional harian',
 ];
 
 const heroStats: HighlightStat[] = [
@@ -213,94 +199,122 @@ const coreFeatures: FeatureCard[] = [
 
 const advancedFeatures: FeatureCard[] = [
     {
-        title: 'Laporan & Analitik',
+        title: 'Promo & Paket Hemat',
         description:
-            'Pantau penjualan, menu terlaris, jam ramai, dan performa outlet tanpa hitung manual.',
+            'Buat voucher, bonus item, paket hemat, sampai promo repeat order tanpa hitung manual di kasir.',
+        icon: TicketPercent,
+        badge: 'Dorong repeat order',
+        bullets: ['Voucher manual', 'Promo otomatis', 'Cocok untuk QR, kasir, dan take away'],
+    },
+    {
+        title: 'Supply Chain',
+        description:
+            'Bahan baku, resep, supplier, dan mutasi stok saling nyambung supaya operasional lebih siap.',
+        icon: PackageCheck,
+        badge: 'Stok lebih terjaga',
+        bullets: ['Resep per menu', 'Stok potong otomatis', 'Restock lebih terencana'],
+    },
+    {
+        title: 'Laporan Owner',
+        description:
+            'Lihat omzet, sumber order, menu laris, dan performa cabang dari laporan yang enak dibaca owner.',
         icon: ReceiptText,
         badge: 'Siap ambil keputusan',
-        bullets: ['Laporan harian', 'Insight menu laris', 'Omzet lebih mudah dipantau'],
-    },
-    {
-        title: 'Manajemen Stok',
-        description:
-            'Bahan baku ikut terpotong otomatis saat order masuk, jadi stok lebih terkontrol.',
-        icon: PackageCheck,
-        badge: 'Kurangi kehabisan bahan',
-        bullets: ['Pantau stok kritis', 'Kurangi waste', 'Restock lebih terencana'],
-    },
-    {
-        title: 'Multi-device',
-        description:
-            'Pakai tablet, laptop, atau HP yang sudah ada. Cocok untuk setup UMKM sampai outlet ramai.',
-        icon: TabletSmartphone,
-        badge: 'Fleksibel dipakai',
-        bullets: ['Tidak wajib alat mahal', 'Mudah pindah device', 'Cocok untuk tim kecil'],
+        bullets: ['Chart per filter', 'Export owner-ready', 'Lebih cepat ambil keputusan'],
     },
 ];
 
 const aiAssistantHighlights = [
-    'Cek penjualan, menu terlaris, dan jam ramai secara realtime',
-    'Dapat saran operasional dan stok yang lebih relevan',
+    'Cek penjualan, menu terlaris, sumber order, dan jam ramai secara realtime',
+    'Lihat promo yang paling efektif tanpa bongkar banyak halaman',
+    'Dapat saran operasional, stok, dan restock yang lebih relevan',
     'Jawaban cepat dalam bahasa yang gampang dipahami owner',
+];
+
+const promoPreviewCampaigns = [
+    {
+        name: 'Paket Hemat Siang',
+        badge: 'Auto',
+        detail: 'Nasi Ayam + Es Teh jadi Rp 27.000',
+        meta: 'QR Menu • Kasir • Take Away',
+    },
+    {
+        name: 'Beli 2 Kopi Bonus Donat',
+        badge: 'Bonus',
+        detail: 'Bonus item otomatis tanpa input manual kasir',
+        meta: 'Cocok untuk jam sore dan repeat order',
+    },
+    {
+        name: 'BALIKLAGI10',
+        badge: 'Voucher',
+        detail: 'Customer order ke-2 dapat potongan 10%',
+        meta: 'Bisa dipakai untuk kampanye loyalti outlet',
+    },
+];
+
+const promoPreviewPerformance = [
+    {
+        label: 'Take Away',
+        count: '6x',
+        progress: 78,
+        tone: 'bg-[#ea580c]',
+    },
+    {
+        label: 'QR Menu',
+        count: '5x',
+        progress: 66,
+        tone: 'bg-[#b11226]',
+    },
+    {
+        label: 'Kasir',
+        count: '3x',
+        progress: 44,
+        tone: 'bg-[#2563eb]',
+    },
+];
+
+const ownerReportBars = [
+    { label: 'Sen', value: 42 },
+    { label: 'Sel', value: 58 },
+    { label: 'Rab', value: 49 },
+    { label: 'Kam', value: 73 },
+    { label: 'Jum', value: 86 },
+    { label: 'Sab', value: 69 },
+];
+
+const ownerReportSources = [
+    { label: 'QR Menu', value: '42%', tone: 'bg-[#b11226]/10 text-[#b11226]' },
+    { label: 'Take Away', value: '27%', tone: 'bg-[#fff7ed] text-[#ea580c]' },
+    { label: 'Gojek', value: '18%', tone: 'bg-[#ecfdf3] text-[#15803d]' },
+    { label: 'Grab', value: '13%', tone: 'bg-[#eef2ff] text-[#4338ca]' },
+];
+
+const supplyChainAlerts = [
+    {
+        name: 'Ayam Fillet',
+        stock: '6,2 kg',
+        progress: 24,
+        tone: 'bg-[#ef4444]',
+    },
+    {
+        name: 'Cabai Merah',
+        stock: '1,4 kg',
+        progress: 38,
+        tone: 'bg-[#f97316]',
+    },
+    {
+        name: 'Beras Premium',
+        stock: '18 kg',
+        progress: 72,
+        tone: 'bg-[#22c55e]',
+    },
 ];
 
 const aiAssistantPreview = [
     'Nasi Goreng Special masih jadi menu terlaris minggu ini',
     'Puncak order paling ramai ada di jam 19.00 - 21.00',
+    'Promo Paket Hemat Siang paling sering terpakai dari source Take Away',
     'Stok ayam dan sambal sebaiknya ditambah sebelum jam sibuk',
-];
-
-const pricingTiers: PricingTier[] = [
-    {
-        name: 'Starter',
-        price: 'Gratis',
-        period: '/ selamanya',
-        description: 'Untuk warung atau outlet baru yang ingin mulai digital tanpa ribet.',
-        highlighted: false,
-        ctaLabel: 'Coba Gratis',
-        features: [
-            '1 akun kasir',
-            'Menu digital sampai 50 item',
-            'QR menu dasar',
-            'Laporan harian',
-            'Tanpa biaya setup',
-        ],
-    },
-    {
-        name: 'Pro',
-        price: 'Rp 149.000',
-        period: '/ bulan',
-        description:
-            'Pilihan terbaik untuk restoran dan kafe yang ingin operasional lebih cepat dan rapi.',
-        highlighted: true,
-        badge: 'Paling Laris',
-        ctaLabel: 'Coba Gratis Sekarang',
-        features: [
-            'Kasir & device tak terbatas',
-            'QR menu meja tak terbatas',
-            'Manajemen stok',
-            'Laporan bulanan lengkap',
-            'Support onboarding prioritas',
-        ],
-    },
-    {
-        name: 'Enterprise',
-        price: 'Custom',
-        period: '/ sesuai kebutuhan',
-        description:
-            'Untuk grup multi-cabang yang butuh setup khusus, training, dan alur operasional custom.',
-        highlighted: false,
-        badge: 'Best Value untuk multi-outlet',
-        ctaLabel: 'Jadwalkan Demo',
-        demoOnly: true,
-        features: [
-            'Setup multi-cabang',
-            'Integrasi & API custom',
-            'Training staff',
-            'Support dedicated',
-            'Pendampingan implementasi',
-        ],
-    },
 ];
 
 const testimonials: Testimonial[] = [
@@ -346,7 +360,7 @@ const faqs: FaqItem[] = [
     {
         question: 'Apakah cocok untuk warung kecil juga?',
         answer:
-            'Cocok. Paket Starter dibuat agar warung, kafe kecil, dan UMKM kuliner bisa mulai digital tanpa biaya awal yang berat.',
+            'Cocok. QRasa dibuat supaya warung, kafe kecil, dan UMKM kuliner bisa mulai digital tanpa operasional yang ribet.',
     },
 ];
 
@@ -769,24 +783,6 @@ export default function Welcome({
                                         <ArrowRight className="h-4 w-4" />
                                     </SmartLink>
                                 </motion.div>
-                                <motion.div
-                                    whileHover={
-                                        shouldReduceMotion
-                                            ? undefined
-                                            : { scale: 1.02, y: -1 }
-                                    }
-                                    whileTap={
-                                        shouldReduceMotion ? undefined : { scale: 0.98 }
-                                    }
-                                >
-                                    <SmartLink
-                                        href="#cara-kerja"
-                                        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-3.5 text-sm font-semibold text-[#111827] shadow-[0_10px_30px_-24px_rgba(15,23,42,0.5)] transition hover:border-[#b11226] hover:text-[#b11226] sm:w-auto"
-                                    >
-                                        <PlayCircle className="h-4 w-4" />
-                                        <span>Lihat Demo</span>
-                                    </SmartLink>
-                                </motion.div>
                             </motion.div>
 
                             <motion.div
@@ -1161,16 +1157,12 @@ export default function Welcome({
                         </motion.div>
                     </motion.section>
 
-                    <motion.section
-                        className="space-y-10 pb-20"
-                        {...revealProps}
-                        variants={staggerVariants}
-                    >
+                    <motion.section className="space-y-8 pb-16">
                         <motion.div variants={itemVariants}>
                             <SectionHeading
                                 eyebrow="Fitur Lanjutan"
-                                title="Tetap simple dipakai, tapi siap tumbuh bareng bisnis Anda"
-                                description="Saat outlet makin ramai, Anda tetap punya kontrol atas penjualan, stok, device, dan insight bisnis."
+                                title="Fitur yang bantu outlet tumbuh tanpa bikin operasional tambah ribet"
+                                description="Promo, supply chain, laporan owner, dan AI assistant saling nyambung supaya keputusan harian lebih cepat diambil."
                             />
                         </motion.div>
 
@@ -1223,6 +1215,326 @@ export default function Welcome({
                                     </motion.article>
                                 );
                             })}
+                        </motion.div>
+
+                        <motion.div
+                            variants={itemVariants}
+                            className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr]"
+                        >
+                            <motion.article
+                                whileHover={
+                                    shouldReduceMotion
+                                        ? undefined
+                                        : { y: -6, scale: 1.005 }
+                                }
+                                className="flex h-full flex-col rounded-[2rem] border border-[#e7ebf0] bg-[linear-gradient(180deg,#ffffff_0%,#fff8f9_100%)] p-6 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.42)] sm:p-7"
+                            >
+                                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="space-y-3">
+                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#b11226]">
+                                            <TicketPercent className="h-3.5 w-3.5" />
+                                            <span>Preview Promo</span>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <h3 className="font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-[#111827] sm:text-[2rem]">
+                                                Promo yang enak dipakai kasir,
+                                                owner, dan customer.
+                                            </h3>
+                                            <p className="max-w-xl text-sm leading-relaxed text-[#6b7280] sm:text-base">
+                                                Atur paket hemat, bonus item,
+                                                voucher, sampai promo repeat order
+                                                dari satu tempat tanpa hitung
+                                                manual.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid shrink-0 grid-cols-3 gap-2 text-center sm:w-[15rem]">
+                                        {[
+                                            ['14x', 'dipakai hari ini'],
+                                            ['3', 'promo aktif'],
+                                            ['10%', 'repeat promo'],
+                                        ].map(([value, label]) => (
+                                            <div
+                                                key={label}
+                                                className="rounded-2xl border border-[#f2d4da] bg-white px-3 py-3 shadow-[0_14px_24px_-22px_rgba(17,24,39,0.4)]"
+                                            >
+                                                <p className="font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
+                                                    {value}
+                                                </p>
+                                                <p className="mt-1 text-[11px] leading-snug text-[#6b7280]">
+                                                    {label}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 space-y-3">
+                                    {promoPreviewCampaigns.map((campaign) => (
+                                        <div
+                                            key={campaign.name}
+                                            className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]"
+                                        >
+                                            <div className="flex items-start justify-between gap-3">
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <p className="font-[Plus_Jakarta_Sans] text-base font-bold text-[#111827]">
+                                                            {campaign.name}
+                                                        </p>
+                                                        <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#b11226]">
+                                                            {campaign.badge}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 text-sm font-medium text-[#374151]">
+                                                        {campaign.detail}
+                                                    </p>
+                                                    <p className="mt-1.5 text-xs text-[#6b7280]">
+                                                        {campaign.meta}
+                                                    </p>
+                                                </div>
+                                                <span className="rounded-2xl border border-[#e7ebf0] bg-[#fbfdff] px-3 py-1.5 text-xs font-semibold text-[#4b5563]">
+                                                    Aktif
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="mt-6 grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+                                    <div className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b11226]">
+                                                Rule Promo
+                                            </p>
+                                            <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#b11226]">
+                                                Otomatis
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-4 space-y-3">
+                                            <div className="rounded-2xl border border-[#eef2f7] bg-[#fbfdff] px-3 py-3">
+                                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                    Trigger
+                                                </p>
+                                                <p className="mt-1.5 text-sm font-semibold text-[#111827]">
+                                                    Beli 2 Kopi Susu
+                                                </p>
+                                            </div>
+                                            <div className="rounded-2xl border border-[#eef2f7] bg-[#fbfdff] px-3 py-3">
+                                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                    Reward
+                                                </p>
+                                                <p className="mt-1.5 text-sm font-semibold text-[#111827]">
+                                                    Bonus 1 Donat Gula
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 flex flex-wrap gap-2">
+                                            {['QR Menu', 'Kasir', 'Take Away'].map((channel) => (
+                                                <span
+                                                    key={channel}
+                                                    className="rounded-full border border-[#e7ebf0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b5563]"
+                                                >
+                                                    {channel}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                                Performa Hari Ini
+                                            </p>
+                                            <span className="text-xs font-medium text-[#6b7280]">
+                                                14x terpakai
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-4 space-y-3">
+                                            {promoPreviewPerformance.map((item) => (
+                                                <div key={item.label} className="space-y-2">
+                                                    <div className="flex items-center justify-between gap-3 text-sm">
+                                                        <span className="font-semibold text-[#111827]">
+                                                            {item.label}
+                                                        </span>
+                                                        <span className="text-[#6b7280]">
+                                                            {item.count}
+                                                        </span>
+                                                    </div>
+                                                    <div className="h-2.5 rounded-full bg-[#edf1f5]">
+                                                        <div
+                                                            className={cx(
+                                                                'h-full rounded-full',
+                                                                item.tone,
+                                                            )}
+                                                            style={{
+                                                                width: `${item.progress}%`,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </motion.article>
+
+                            <div className="grid gap-5">
+                                <motion.article
+                                    whileHover={
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { y: -5, scale: 1.005 }
+                                    }
+                                    className="rounded-[2rem] border border-[#e7ebf0] bg-white p-6 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.42)]"
+                                >
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div>
+                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-[#fbfdff] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                                <ReceiptText className="h-3.5 w-3.5" />
+                                                <span>Preview Laporan</span>
+                                            </div>
+                                            <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-[#111827]">
+                                                Laporan yang langsung kebaca.
+                                            </h3>
+                                            <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
+                                                Owner bisa lihat omzet, jam ramai,
+                                                dan sumber order tanpa perlu buka
+                                                spreadsheet manual.
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl bg-[#111827] px-3 py-2 text-right text-white">
+                                            <p className="text-[11px] uppercase tracking-[0.12em] text-white/60">
+                                                Hari ini
+                                            </p>
+                                            <p className="mt-1 font-[Plus_Jakarta_Sans] text-lg font-bold">
+                                                Rp 3,48 jt
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-6">
+                                        <div className="flex h-36 items-end gap-2 rounded-[1.6rem] border border-[#eef2f7] bg-[#fbfdff] px-4 pb-4 pt-5">
+                                            {ownerReportBars.map((bar) => (
+                                                <div
+                                                    key={bar.label}
+                                                    className="flex flex-1 flex-col items-center gap-2"
+                                                >
+                                                    <div className="flex h-24 w-full items-end rounded-full bg-[#f2f4f7] p-1">
+                                                        <div
+                                                            className="w-full rounded-full bg-[linear-gradient(180deg,#ef4444_0%,#b11226_100%)]"
+                                                            style={{
+                                                                height: `${bar.value}%`,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <span className="text-[11px] font-semibold text-[#6b7280]">
+                                                        {bar.label}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                                        {ownerReportSources.map((source) => (
+                                            <div
+                                                key={source.label}
+                                                className={cx(
+                                                    'flex items-center justify-between rounded-2xl px-3 py-2 text-sm font-semibold',
+                                                    source.tone,
+                                                )}
+                                            >
+                                                <span>{source.label}</span>
+                                                <span>{source.value}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </motion.article>
+
+                                <motion.article
+                                    whileHover={
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { y: -5, scale: 1.005 }
+                                    }
+                                    className="rounded-[2rem] border border-[#e7ebf0] bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)] p-6 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.42)]"
+                                >
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div>
+                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                                <PackageCheck className="h-3.5 w-3.5" />
+                                                <span>Preview Supply Chain</span>
+                                            </div>
+                                            <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-[#111827]">
+                                                Stok bahan baku lebih kebaca.
+                                            </h3>
+                                            <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
+                                                Order masuk, resep terpakai, dan
+                                                stok kritis langsung kelihatan
+                                                tanpa cek manual satu-satu.
+                                            </p>
+                                        </div>
+                                        <span className="rounded-2xl bg-[#ecfdf3] px-3 py-2 text-sm font-semibold text-[#15803d]">
+                                            2 stok kritis
+                                        </span>
+                                    </div>
+
+                                    <div className="mt-5 space-y-4">
+                                        {supplyChainAlerts.map((item) => (
+                                            <div key={item.name} className="space-y-2">
+                                                <div className="flex items-center justify-between gap-3 text-sm">
+                                                    <span className="font-semibold text-[#111827]">
+                                                        {item.name}
+                                                    </span>
+                                                    <span className="text-[#6b7280]">
+                                                        {item.stock}
+                                                    </span>
+                                                </div>
+                                                <div className="h-2.5 rounded-full bg-[#edf1f5]">
+                                                    <div
+                                                        className={cx(
+                                                            'h-full rounded-full',
+                                                            item.tone,
+                                                        )}
+                                                        style={{
+                                                            width: `${item.progress}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                                        <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
+                                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                Resep aktif
+                                            </p>
+                                            <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
+                                                1 kg ayam = 20 porsi
+                                            </p>
+                                            <p className="mt-2 text-sm text-[#6b7280]">
+                                                Pemakaian bahan lebih gampang dipahami tim non-teknis.
+                                            </p>
+                                        </div>
+                                        <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
+                                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                Supplier berikutnya
+                                            </p>
+                                            <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
+                                                PT Segar Jaya
+                                            </p>
+                                            <p className="mt-2 text-sm text-[#6b7280]">
+                                                Restock ayam dan cabai dijadwalkan besok pukul 08.00.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </motion.article>
+                            </div>
                         </motion.div>
 
                         <motion.div
@@ -1368,141 +1680,7 @@ export default function Welcome({
                     </motion.section>
 
                     <motion.section
-                        id="harga"
-                        className="scroll-mt-28 space-y-10 pb-20 sm:scroll-mt-32"
-                        {...revealProps}
-                        variants={staggerVariants}
-                    >
-                        <motion.div variants={itemVariants}>
-                            <SectionHeading
-                                eyebrow="Harga"
-                                title="Pilih paket yang pas, mulai gratis lalu scale saat outlet berkembang"
-                                description="Tanpa biaya setup. Anda bisa mulai dari paket gratis, lalu upgrade ketika operasional makin ramai."
-                            />
-                        </motion.div>
-
-                        <motion.div
-                            className="grid gap-5 lg:grid-cols-3"
-                            variants={staggerVariants}
-                        >
-                            {pricingTiers.map((tier) => {
-                                const href = tier.demoOnly
-                                    ? 'mailto:sales@qrasa.app?subject=Jadwalkan%20Demo%20QRasa'
-                                    : primaryHref;
-
-                                return (
-                                    <motion.article
-                                        key={tier.name}
-                                        variants={itemVariants}
-                                        whileHover={
-                                            shouldReduceMotion
-                                                ? undefined
-                                                : { y: -8, scale: 1.01 }
-                                        }
-                                        className={cx(
-                                            'relative rounded-3xl border p-6 shadow-[0_24px_45px_-34px_rgba(17,24,39,0.42)] sm:p-8',
-                                            tier.highlighted
-                                                ? 'border-[#b11226] bg-[linear-gradient(180deg,#fff8f9_0%,#ffffff_100%)] lg:-translate-y-2'
-                                                : 'border-[#e7ebf0] bg-white',
-                                        )}
-                                    >
-                                        {(tier.badge || tier.highlighted) && (
-                                            <div className="mb-5 flex items-center gap-2">
-                                                <span
-                                                    className={cx(
-                                                        'rounded-full px-3 py-1 text-xs font-semibold',
-                                                        tier.highlighted
-                                                            ? 'bg-[#b11226] text-white'
-                                                            : 'bg-[#fff7ed] text-[#ea580c]',
-                                                    )}
-                                                >
-                                                    {tier.badge ?? 'Best Value'}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        <div className="space-y-4">
-                                            <div>
-                                                <h3 className="font-[Plus_Jakarta_Sans] text-2xl font-bold text-[#111827]">
-                                                    {tier.name}
-                                                </h3>
-                                                <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                    {tier.description}
-                                                </p>
-                                            </div>
-
-                                            <div className="flex items-end gap-2">
-                                                <span
-                                                    className={cx(
-                                                        'font-[Plus_Jakarta_Sans] text-4xl font-extrabold tracking-tight',
-                                                        tier.highlighted
-                                                            ? 'text-[#b11226]'
-                                                            : 'text-[#111827]',
-                                                    )}
-                                                >
-                                                    {tier.price}
-                                                </span>
-                                                <span className="pb-1 text-sm text-[#6b7280]">
-                                                    {tier.period}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="mt-6 space-y-3">
-                                            {tier.features.map((feature) => (
-                                                <div
-                                                    key={feature}
-                                                    className="flex items-start gap-3 text-sm text-[#4b5563]"
-                                                >
-                                                    <span
-                                                        className={cx(
-                                                            'mt-0.5 flex h-5 w-5 items-center justify-center rounded-full',
-                                                            tier.highlighted
-                                                                ? 'bg-[#fde8ec] text-[#b11226]'
-                                                                : 'bg-[#ecfdf3] text-[#16a34a]',
-                                                        )}
-                                                    >
-                                                        <Check className="h-3.5 w-3.5" />
-                                                    </span>
-                                                    <span>{feature}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        <motion.div
-                                            className="mt-8"
-                                            whileHover={
-                                                shouldReduceMotion
-                                                    ? undefined
-                                                    : { scale: 1.02 }
-                                            }
-                                            whileTap={
-                                                shouldReduceMotion
-                                                    ? undefined
-                                                    : { scale: 0.98 }
-                                            }
-                                        >
-                                            <SmartLink
-                                                href={href}
-                                                className={cx(
-                                                    'inline-flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3.5 text-sm font-semibold transition',
-                                                    tier.highlighted
-                                                        ? 'bg-[#b11226] text-white shadow-[0_18px_36px_-22px_rgba(177,18,38,0.9)] hover:bg-[#920f1f]'
-                                                        : 'border border-[#e5e7eb] bg-white text-[#111827] hover:border-[#b11226] hover:text-[#b11226]',
-                                                )}
-                                            >
-                                                <span>{tier.ctaLabel}</span>
-                                                <ArrowRight className="h-4 w-4" />
-                                            </SmartLink>
-                                        </motion.div>
-                                    </motion.article>
-                                );
-                            })}
-                        </motion.div>
-                    </motion.section>
-
-                    <motion.section
-                        className="space-y-10 pb-20"
+                        className="space-y-8 pb-20"
                         {...revealProps}
                         variants={staggerVariants}
                     >

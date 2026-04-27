@@ -13,7 +13,7 @@ class OwnerAssistantPromptRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user() !== null;
     }
 
     /**
@@ -28,6 +28,8 @@ class OwnerAssistantPromptRequest extends FormRequest
             'conversation_id' => ['nullable', 'string', 'uuid'],
             'request_id' => ['nullable', 'string', 'uuid'],
             'period' => ['nullable', Rule::in(['today', '7d', '30d'])],
+            'branch_id' => ['nullable', 'integer', 'min:1'],
+            'include_all_branches' => ['nullable', 'boolean'],
         ];
     }
 }

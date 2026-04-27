@@ -13,6 +13,7 @@ import {
     Search,
     ShoppingCart,
     Table,
+    TicketPercent,
     Truck,
     UtensilsCrossed,
 } from 'lucide-react';
@@ -54,6 +55,7 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as promosIndex } from '@/routes/promos';
 import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
 import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
 import { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports';
@@ -82,6 +84,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
     const canViewReports = auth.permissions?.canViewReports ?? false;
     const canManageTaxSettings = auth.permissions?.canManageTaxSettings ?? false;
     const canManageSupplyChain = auth.permissions?.canManageSupplyChain ?? false;
+    const canManagePromos = auth.permissions?.canManagePromos ?? false;
     const newQrOrdersCount = auth.notifications?.newQrOrdersCount ?? 0;
 
     const rightNavItems: NavItem[] = [
@@ -148,6 +151,15 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             icon: NotebookText,
             keywords: ['menu', 'kategori', 'item'],
         },
+        ...(canManagePromos
+            ? [{
+                title: 'Promo',
+                description: 'Kelola voucher manual, paket hemat, bonus item, dan repeat order per cabang.',
+                href: promosIndex(),
+                icon: TicketPercent,
+                keywords: ['promo', 'voucher', 'bundle', 'bonus', 'repeat order'],
+            }]
+            : []),
         {
             title: 'QR Orders',
             description: 'Pantau pesanan dari QR menu.',

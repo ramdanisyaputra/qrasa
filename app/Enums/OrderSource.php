@@ -6,6 +6,7 @@ enum OrderSource: string
 {
     case QrMenu = 'qr_menu';
     case Manual = 'manual';
+    case TakeAway = 'takeaway';
     case Gojek = 'gojek';
     case Grab = 'grab';
 
@@ -16,7 +17,8 @@ enum OrderSource: string
     {
         return match ($this) {
             self::QrMenu => 'QR Menu',
-            self::Manual => 'Manual / Langsung',
+            self::Manual => 'Makan di Tempat',
+            self::TakeAway => 'Take Away',
             self::Gojek => 'Gojek',
             self::Grab => 'Grab',
         };

@@ -10,14 +10,13 @@ import {
     NotebookText,
     Package,
     ScanLine,
-    ShieldCheck,
     ShoppingCart,
     Table,
+    TicketPercent,
     Truck,
     UtensilsCrossed,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -38,6 +37,7 @@ import { index as kitchenIndex } from '@/routes/kitchen';
 import { index as menuIndex } from '@/routes/menu';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex } from '@/routes/payments';
+import { index as promosIndex } from '@/routes/promos';
 import { index as supplyChainIngredientsIndex } from '@/routes/supply-chain/ingredients';
 import { index as supplyChainRecipesIndex } from '@/routes/supply-chain/recipes';
 import { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports';
@@ -56,6 +56,7 @@ export function AppSidebar() {
                 canViewReports?: boolean;
                 canManageTaxSettings?: boolean;
                 canManageSupplyChain?: boolean;
+                canManagePromos?: boolean;
             };
             notifications?: {
                 newQrOrdersCount?: number;
@@ -67,6 +68,7 @@ export function AppSidebar() {
     const canViewReports = page.auth?.permissions?.canViewReports ?? false;
     const canManageTaxSettings = page.auth?.permissions?.canManageTaxSettings ?? false;
     const canManageSupplyChain = page.auth?.permissions?.canManageSupplyChain ?? false;
+    const canManagePromos = page.auth?.permissions?.canManagePromos ?? false;
     const newQrOrdersCount = page.auth?.notifications?.newQrOrdersCount ?? 0;
 
     const mainNavItems: NavItem[] = [
@@ -94,6 +96,15 @@ export function AppSidebar() {
             href: menuIndex(),
             icon: NotebookText,
         },
+        ...(canManagePromos
+            ? [
+                {
+                    title: 'Promo',
+                    href: promosIndex(),
+                    icon: TicketPercent,
+                },
+            ]
+            : []),
         {
             title: 'Pesanan QR',
             href: ordersIndex(),
@@ -165,14 +176,6 @@ export function AppSidebar() {
         ]
         : [];
 
-    const footerNavItems: NavItem[] = [
-        {
-            title: 'Status Sistem',
-            href: dashboard(),
-            icon: ShieldCheck,
-        },
-    ];
-
     return (
         <Sidebar
             collapsible="icon"
@@ -209,7 +212,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter className="border-t border-white/25 p-3">
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

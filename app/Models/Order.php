@@ -18,12 +18,19 @@ use Illuminate\Support\Str;
     'order_source',
     'customer_name',
     'customer_phone',
+    'customer_phone_normalized',
     'notes',
     'status',
     'subtotal',
     'tax_amount',
     'service_amount',
     'discount_amount',
+    'promo_voucher_id',
+    'applied_promo_code',
+    'applied_promo_name',
+    'applied_promo_campaign_type',
+    'applied_promo_summary',
+    'applied_promo_snapshot',
     'total_amount',
     'placed_at',
     'paid_at',
@@ -83,6 +90,16 @@ class Order extends Model
     }
 
     /**
+     * Get the promo applied to the order, when available.
+     *
+     * @return BelongsTo<PromoVoucher, $this>
+     */
+    public function promoVoucher(): BelongsTo
+    {
+        return $this->belongsTo(PromoVoucher::class);
+    }
+
+    /**
      * Get all order items for this order.
      *
      * @return HasMany<OrderItem, $this>
@@ -125,6 +142,7 @@ class Order extends Model
             'tax_amount' => 'decimal:2',
             'service_amount' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'applied_promo_snapshot' => 'array',
             'total_amount' => 'decimal:2',
             'placed_at' => 'datetime',
             'paid_at' => 'datetime',

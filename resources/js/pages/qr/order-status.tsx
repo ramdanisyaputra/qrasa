@@ -37,7 +37,10 @@ type Props = {
         customer_name: string | null;
         notes: string | null;
         subtotal: number;
+        discount_amount: number;
         total_amount: number;
+        applied_promo_name: string | null;
+        applied_promo_summary: string | null;
         placed_at: string | null;
         items: OrderLine[];
     };
@@ -145,10 +148,34 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                     ) : null}
 
                     <div className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
-                        <p className="text-sm text-neutral-600">Total</p>
-                        <p className="text-lg font-semibold text-[#1d1d1d]">
-                            {currencyFormatter.format(order.total_amount)}
-                        </p>
+                        <div className="flex items-center justify-between text-sm text-neutral-600">
+                            <span>Subtotal</span>
+                            <span>{currencyFormatter.format(order.subtotal)}</span>
+                        </div>
+                        {order.discount_amount > 0 ? (
+                            <div className="mt-2 flex items-center justify-between text-sm text-[#0d8f4a]">
+                                <span>Diskon Promo</span>
+                                <span>-{currencyFormatter.format(order.discount_amount)}</span>
+                            </div>
+                        ) : null}
+                        {order.applied_promo_name ? (
+                            <div className="mt-2 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
+                                <p className="text-xs font-semibold text-[#0d8f4a]">
+                                    Promo terpasang: {order.applied_promo_name}
+                                </p>
+                                {order.applied_promo_summary ? (
+                                    <p className="mt-1 text-xs text-neutral-600">
+                                        {order.applied_promo_summary}
+                                    </p>
+                                ) : null}
+                            </div>
+                        ) : null}
+                        <div className="mt-3">
+                            <p className="text-sm text-neutral-600">Total</p>
+                            <p className="text-lg font-semibold text-[#1d1d1d]">
+                                {currencyFormatter.format(order.total_amount)}
+                            </p>
+                        </div>
                     </div>
                 </section>
 

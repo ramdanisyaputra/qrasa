@@ -191,6 +191,27 @@ const generateRequestId = (): string => {
     return `req-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 };
 
+const resolveAssistantPeriod = (prompt: string): 'today' | '7d' | '30d' => {
+    const normalizedPrompt = prompt.toLowerCase();
+
+    if (
+        normalizedPrompt.includes('hari ini') ||
+        normalizedPrompt.includes('today')
+    ) {
+        return 'today';
+    }
+
+    if (
+        normalizedPrompt.includes('30 hari') ||
+        normalizedPrompt.includes('30d') ||
+        normalizedPrompt.includes('bulan ini')
+    ) {
+        return '30d';
+    }
+
+    return '7d';
+};
+
 function MetricCard({
     icon,
     title,
@@ -394,6 +415,12 @@ export default function DashboardPage() {
         return selectedBranch?.name ?? branches[0]?.name ?? 'Cabang aktif';
     }, [branches, filters.show_all_branches, selectedBranch]);
 
+    useEffect(() => {
+        setConversationId(null);
+        setChatMessages([]);
+        setAssistantError('');
+    }, [filters.branch_id, filters.show_all_branches]);
+
     const incomingDeltaText = useMemo(() => {
         if (metrics.incoming_delta_percent === null) {
             return 'Belum ada pembanding kemarin';
@@ -460,6 +487,7 @@ export default function DashboardPage() {
         const requestId = generateRequestId();
         const userMessageId = `user-${requestId}`;
         const assistantPlaceholderId = `assistant-${requestId}`;
+        const period = resolveAssistantPeriod(prompt);
 
         try {
             const csrfToken =
@@ -495,7 +523,9 @@ export default function DashboardPage() {
                     prompt,
                     conversation_id: conversationId,
                     request_id: requestId,
-                    period: '7d',
+                    period,
+                    branch_id: filters.branch_id,
+                    include_all_branches: filters.show_all_branches,
                 }),
             });
 
@@ -1182,7 +1212,7 @@ export default function DashboardPage() {
                                 Owner AI Assistant
                             </p>
                             <h2 className="text-sm font-semibold text-[#1d1d1d]">
-                                Insight operasional tenant
+                                Insight operasional {activeScopeLabel}
                             </h2>
                         </div>
                         <button
@@ -1199,8 +1229,9 @@ export default function DashboardPage() {
                         {chatMessages.length === 0 ? (
                             <div className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-3 py-3 text-sm text-neutral-500">
                                 Tanyakan insight operasional Anda, misalnya:
-                                "cabang mana yang perlu saya evaluasi dulu hari
-                                ini?"
+                                "stok bahan apa yang perlu saya restock dulu
+                                hari ini?" atau "channel order mana yang paling
+                                kuat 30 hari terakhir?"
                             </div>
                         ) : null}
 
@@ -1232,7 +1263,7 @@ export default function DashboardPage() {
                             onChange={(event) =>
                                 setAssistantPrompt(event.target.value)
                             }
-                            placeholder="Tanya insight operasional 7 hari terakhir..."
+                            placeholder="Tanya insight operasional hari ini, 7 hari, atau 30 hari terakhir..."
                             rows={3}
                             className="w-full rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
                         />
@@ -1245,7 +1276,7 @@ export default function DashboardPage() {
 
                         <div className="flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                AI membaca konteks tenant aktif.
+                                AI membaca scope dashboard aktif: {activeScopeLabel}.
                             </p>
                             <button
                                 type="submit"
@@ -1263,7 +1294,7 @@ export default function DashboardPage() {
     );
 }
 
-DashboardPage.layout = (_props: object) => ({
+DashboardPage.layout = () => ({
     breadcrumbs: [
         {
             title: 'Dashboard',
