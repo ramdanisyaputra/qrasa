@@ -1,0 +1,93 @@
+
+# QRasa Docker Deployment
+
+This deployment assumes Simetri keeps ownership of public ports `80` and `443`.
+QRasa runs on private Docker networks, and `simetri-nginx` routes
+`qrasa.ramdanisyaputra.my.id` to `qrasa-nginx`.
+
+## One-Time Server Setup
+
+```bash
+docker network create edge-network || true
+```
+
+Make sure Cloudflare has:
+
+```text
+qrasa.ramdanisyaputra.my.id  A  185.193.67.67  Proxied
+```
+
+The QRasa SSL certificate mounted in `simetri-nginx` at
+`/etc/ssl/cert-qrasa.pem` and `/etc/ssl/key-qrasa.pem` must cover
+`qrasa.ramdanisyaputra.my.id`.
+
+## Configure QRasa
+
+```bash
+cd /var/www/qrasa
+cp .env.production.example .env
+nano .env
+```
+
+Generate secrets before building:
+
+```bash
+printf 'APP_KEY=base64:%s\n' "$(openssl rand -base64 32)"
+printf 'REVERB_APP_KEY=%s\n' "$(openssl rand -hex 16)"
+printf 'REVERB_APP_SECRET=%s\n' "$(openssl rand -hex 32)"
+```
+
+Put those values into `.env`. Keep `VITE_REVERB_APP_KEY` equal to
+`REVERB_APP_KEY`, because the frontend bundle needs the public Reverb key at
+build time.
+
+For production behind this reverse proxy, these values should stay:
+
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://qrasa.ramdanisyaputra.my.id
+DB_CONNECTION=mysql
+DB_HOST=db
+REDIS_HOST=redis
+BROADCAST_CONNECTION=reverb
+REVERB_HOST=reverb
+REVERB_PORT=8080
+REVERB_SCHEME=http
+VITE_REVERB_HOST=qrasa.ramdanisyaputra.my.id
+VITE_REVERB_PORT=443
+VITE_REVERB_SCHEME=wss
+```
+
+## Start QRasa
+
+```bash
+cd /var/www/qrasa
+docker compose up -d --build
+docker compose exec app php artisan migrate --force
+docker compose exec app php artisan optimize
+```
+
+## Update Simetri Edge Nginx
+
+After the Simetri config changes are deployed:
+
+```bash
+cd /var/www/simetri
+docker compose up -d nginx
+docker compose exec nginx nginx -t
+docker compose restart nginx
+```
+
+## Health Checks
+
+```bash
+docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+curl -I https://qrasa.ramdanisyaputra.my.id
+docker logs -f qrasa-app
+docker logs -f qrasa-nginx
+docker logs -f simetri-nginx
+```
+
+`qrasa-nginx`, `qrasa-app`, `qrasa-db`, `qrasa-redis`, `qrasa-reverb`,
+`qrasa-queue`, and `qrasa-scheduler` should not publish host port `80` or `443`.
