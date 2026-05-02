@@ -17,6 +17,7 @@ export type Auth = {
         canViewReports?: boolean;
         canManageTaxSettings?: boolean;
         canManageSupplyChain?: boolean;
+        canManagePromos?: boolean;
     };
     notifications?: {
         newQrOrdersCount?: number;

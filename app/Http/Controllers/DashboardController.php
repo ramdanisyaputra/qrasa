@@ -8,6 +8,7 @@ use App\Models\DiningTable;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\OwnerAssistantChatHistory;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class DashboardController extends Controller
     private function getAccessibleBranches(?User $user): Collection
     {
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
@@ -35,8 +36,11 @@ class DashboardController extends Controller
     /**
      * Display dashboard with live operational metrics.
      */
-    public function index(Request $request, PreferredBranchResolver $preferredBranchResolver): Response
-    {
+    public function index(
+        Request $request,
+        PreferredBranchResolver $preferredBranchResolver,
+        OwnerAssistantChatHistory $chatHistory,
+    ): Response {
         $user = $request->user();
         abort_if($user === null, 401);
 
@@ -123,6 +127,21 @@ class DashboardController extends Controller
                         ->whereDate('created_at', $today));
             })
             ->sum('amount');
+
+        $todayPlacedOrdersQuery = fn () => Order::query()
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->where('status', '!=', OrderStatus::Cancelled->value)
+            ->where(function ($query) use ($today) {
+                $query->whereDate('placed_at', $today)
+                    ->orWhere(fn ($subQuery) => $subQuery
+                        ->whereNull('placed_at')
+                        ->whereDate('created_at', $today));
+            });
+
+        $orderValueToday = round((float) $todayPlacedOrdersQuery()->sum('total_amount'), 2);
+        $unpaidOrderValueToday = round((float) $todayPlacedOrdersQuery()
+            ->whereNull('paid_at')
+            ->sum('total_amount'), 2);
 
         $completedTodayOrders = Order::query()
             ->whereIn('branch_id', $scopedBranchIds)
@@ -338,6 +357,8 @@ class DashboardController extends Controller
                 'active_tables' => $activeTables,
                 'total_tables' => $totalTables,
                 'gross_today' => round($grossToday, 2),
+                'order_value_today' => $orderValueToday,
+                'unpaid_order_value_today' => $unpaidOrderValueToday,
                 'order_sla_percent' => $orderSlaPercent,
                 'sla_target_minutes' => 12,
             ],
@@ -347,6 +368,11 @@ class DashboardController extends Controller
             'branchPerformance' => $branchPerformance,
             'liveOrders' => $liveOrders,
             'statusProgress' => $statusProgress,
+            'assistantHistory' => $chatHistory->latestForScope(
+                user: $user,
+                branchId: $selectedBranchId,
+                includeAllBranches: $showAllBranches,
+            ),
         ]);
     }
 
@@ -375,6 +401,8 @@ class DashboardController extends Controller
                 'active_tables' => 0,
                 'total_tables' => 0,
                 'gross_today' => 0.0,
+                'order_value_today' => 0.0,
+                'unpaid_order_value_today' => 0.0,
                 'order_sla_percent' => null,
                 'sla_target_minutes' => 12,
             ],
@@ -384,6 +412,10 @@ class DashboardController extends Controller
             'branchPerformance' => [],
             'liveOrders' => [],
             'statusProgress' => [],
+            'assistantHistory' => [
+                'conversation_id' => null,
+                'messages' => [],
+            ],
         ];
     }
 

@@ -102,11 +102,16 @@ class QrOrderingController extends Controller
     /**
      * Display the cart management page for a specific table.
      */
-    public function showCart(DiningTable $dining_table, PromoService $promoService): Response
-    {
+    public function showCart(
+        DiningTable $dining_table,
+        PromoService $promoService,
+        TaxServiceChargeService $taxServiceChargeService,
+    ): Response {
         $branch = $dining_table->branch;
 
         abort_if($branch === null || ! $branch->is_active, 404);
+
+        $taxConfiguration = $taxServiceChargeService->getConfiguration($branch);
 
         return Inertia::render('qr/cart', [
             'table' => [
@@ -120,6 +125,14 @@ class QrOrderingController extends Controller
                 'address' => $branch->address,
             ],
             'activePromos' => $promoService->buildActivePromoDisplayPayload($branch)->all(),
+            'taxServiceCharge' => [
+                'is_tax_active' => (bool) $taxConfiguration->is_tax_active,
+                'tax_type' => $taxConfiguration->tax_type,
+                'tax_rate' => (float) $taxConfiguration->tax_rate,
+                'is_service_charge_active' => (bool) $taxConfiguration->is_service_charge_active,
+                'service_charge_type' => $taxConfiguration->service_charge_type,
+                'service_charge_rate' => (float) $taxConfiguration->service_charge_rate,
+            ],
         ]);
     }
 
@@ -403,6 +416,8 @@ class QrOrderingController extends Controller
                 'notes' => $order->notes,
                 'subtotal' => (float) $order->subtotal,
                 'discount_amount' => (float) $order->discount_amount,
+                'tax_amount' => (float) $order->tax_amount,
+                'service_amount' => (float) $order->service_amount,
                 'total_amount' => (float) $order->total_amount,
                 'applied_promo_name' => $order->applied_promo_name,
                 'applied_promo_summary' => $order->applied_promo_summary,

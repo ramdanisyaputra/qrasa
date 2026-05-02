@@ -204,7 +204,11 @@ const advancedFeatures: FeatureCard[] = [
             'Buat voucher, bonus item, paket hemat, sampai promo repeat order tanpa hitung manual di kasir.',
         icon: TicketPercent,
         badge: 'Dorong repeat order',
-        bullets: ['Voucher manual', 'Promo otomatis', 'Cocok untuk QR, kasir, dan take away'],
+        bullets: [
+            'Voucher manual',
+            'Promo otomatis',
+            'Cocok untuk QR, kasir, dan take away',
+        ],
     },
     {
         title: 'Supply Chain',
@@ -212,7 +216,11 @@ const advancedFeatures: FeatureCard[] = [
             'Bahan baku, resep, supplier, dan mutasi stok saling nyambung supaya operasional lebih siap.',
         icon: PackageCheck,
         badge: 'Stok lebih terjaga',
-        bullets: ['Resep per menu', 'Stok potong otomatis', 'Restock lebih terencana'],
+        bullets: [
+            'Resep per menu',
+            'Stok potong otomatis',
+            'Restock lebih terencana',
+        ],
     },
     {
         title: 'Laporan Owner',
@@ -220,7 +228,11 @@ const advancedFeatures: FeatureCard[] = [
             'Lihat omzet, sumber order, menu laris, dan performa cabang dari laporan yang enak dibaca owner.',
         icon: ReceiptText,
         badge: 'Siap ambil keputusan',
-        bullets: ['Chart per filter', 'Export owner-ready', 'Lebih cepat ambil keputusan'],
+        bullets: [
+            'Chart per filter',
+            'Export owner-ready',
+            'Lebih cepat ambil keputusan',
+        ],
     },
 ];
 
@@ -319,22 +331,19 @@ const aiAssistantPreview = [
 
 const testimonials: Testimonial[] = [
     {
-        quote:
-            'Weekend sekarang jauh lebih tenang. Pelanggan scan QR sendiri, kasir tinggal fokus closing dan dapur jadi lebih rapi.',
+        quote: 'Weekend sekarang jauh lebih tenang. Pelanggan scan QR sendiri, kasir tinggal fokus closing dan dapur jadi lebih rapi.',
         author: 'Budi',
         role: 'Owner Ayam Makmur',
         initials: 'BM',
     },
     {
-        quote:
-            'Sebelumnya sering ada order nyasar saat ramai. Setelah pakai QRasa, alur order lebih jelas dan staff tidak kewalahan.',
+        quote: 'Sebelumnya sering ada order nyasar saat ramai. Setelah pakai QRasa, alur order lebih jelas dan staff tidak kewalahan.',
         author: 'Siti',
         role: 'Owner Kopi Sudut',
         initials: 'SS',
     },
     {
-        quote:
-            'Saya suka karena laporan harian langsung siap. Tidak perlu rekap manual lagi sebelum tutup toko.',
+        quote: 'Saya suka karena laporan harian langsung siap. Tidak perlu rekap manual lagi sebelum tutup toko.',
         author: 'Rendra',
         role: 'Owner Dapur Saji',
         initials: 'RD',
@@ -344,23 +353,19 @@ const testimonials: Testimonial[] = [
 const faqs: FaqItem[] = [
     {
         question: 'Perlu install aplikasi untuk pelanggan?',
-        answer:
-            'Tidak perlu. Pelanggan cukup scan QR dari kamera HP, lalu menu langsung terbuka di browser.',
+        answer: 'Tidak perlu. Pelanggan cukup scan QR dari kamera HP, lalu menu langsung terbuka di browser.',
     },
     {
         question: 'Butuh alat mahal untuk mulai pakai QRasa?',
-        answer:
-            'Tidak. Anda bisa mulai dari tablet, laptop, atau HP yang sudah ada selama punya browser dan koneksi internet.',
+        answer: 'Tidak. Anda bisa mulai dari tablet, laptop, atau HP yang sudah ada selama punya browser dan koneksi internet.',
     },
     {
         question: 'Setup awalnya susah atau butuh teknisi?',
-        answer:
-            'Setup dibuat sesederhana mungkin. Tim QRasa bisa bantu onboarding, isi menu awal, dan penyesuaian operasional dasar.',
+        answer: 'Setup dibuat sesederhana mungkin. Tim QRasa bisa bantu onboarding, isi menu awal, dan penyesuaian operasional dasar.',
     },
     {
         question: 'Apakah cocok untuk warung kecil juga?',
-        answer:
-            'Cocok. QRasa dibuat supaya warung, kafe kecil, dan UMKM kuliner bisa mulai digital tanpa operasional yang ribet.',
+        answer: 'Cocok. QRasa dibuat supaya warung, kafe kecil, dan UMKM kuliner bisa mulai digital tanpa operasional yang ribet.',
     },
 ];
 
@@ -436,7 +441,7 @@ function SectionHeading({
         <div className={cx('space-y-3', centered && 'text-center')}>
             <div
                 className={cx(
-                    'inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#b11226]',
+                    'inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1 text-xs font-semibold tracking-[0.18em] text-[#b11226] uppercase',
                     centered && 'mx-auto',
                 )}
             >
@@ -588,7 +593,8 @@ export default function Welcome({
                                             QRasa
                                         </p>
                                         <p className="hidden truncate text-xs text-[#6b7280] sm:block">
-                                            QR menu ordering + sistem kasir restoran
+                                            QR menu ordering + sistem kasir
+                                            restoran
                                         </p>
                                     </div>
                                 </a>
@@ -615,6 +621,16 @@ export default function Welcome({
                                         </Link>
                                     )}
 
+                                    {!auth.user && (
+                                        <Link
+                                            href={login()}
+                                            aria-label="Masuk"
+                                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e7ebf0] bg-white text-[#4b5563] transition hover:border-[#f0d4d9] hover:text-[#b11226] md:hidden"
+                                        >
+                                            <LayoutDashboard className="h-4 w-4" />
+                                        </Link>
+                                    )}
+
                                     <motion.div
                                         className="hidden sm:block"
                                         whileHover={
@@ -630,7 +646,7 @@ export default function Welcome({
                                     >
                                         <SmartLink
                                             href={primaryHref}
-                                            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#b11226] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_18px_40px_-20px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
+                                            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#b11226] px-5 py-2.5 text-sm font-semibold whitespace-nowrap text-white shadow-[0_18px_40px_-20px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
                                         >
                                             <span>{primaryLabel}</span>
                                             <ArrowRight className="h-4 w-4" />
@@ -654,14 +670,18 @@ export default function Welcome({
                                             href={primaryHref}
                                             className="inline-flex shrink-0 items-center rounded-full bg-[#b11226] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_16px_34px_-22px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
                                         >
-                                            {auth.user ? 'Dashboard' : 'Coba Gratis'}
+                                            {auth.user
+                                                ? 'Dashboard'
+                                                : 'Coba Gratis'}
                                         </SmartLink>
                                     </motion.div>
 
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            setMobileNavOpen((current) => !current)
+                                            setMobileNavOpen(
+                                                (current) => !current,
+                                            )
                                         }
                                         aria-label={
                                             mobileNavOpen
@@ -709,11 +729,15 @@ export default function Welcome({
                                                         key={item.label}
                                                         href={item.href}
                                                         onClick={() =>
-                                                            setMobileNavOpen(false)
+                                                            setMobileNavOpen(
+                                                                false,
+                                                            )
                                                         }
                                                         className="flex items-center justify-between rounded-2xl border border-[#edf1f5] bg-[#fbfdff] px-4 py-3 text-sm font-medium text-[#374151] transition hover:border-[#f0d4d9] hover:text-[#b11226]"
                                                     >
-                                                        <span>{item.label}</span>
+                                                        <span>
+                                                            {item.label}
+                                                        </span>
                                                         <ArrowRight className="h-4 w-4 text-[#9ca3af]" />
                                                     </a>
                                                 ))}
@@ -737,27 +761,36 @@ export default function Welcome({
                     </div>
                 </header>
 
-                <main className="relative mx-auto w-full max-w-7xl px-4 pb-8 pt-3 sm:px-6 sm:pb-12 sm:pt-5 lg:px-10 lg:pb-16 lg:pt-6">
+                <main className="relative mx-auto w-full max-w-7xl px-4 pt-3 pb-8 sm:px-6 sm:pt-5 sm:pb-12 lg:px-10 lg:pt-6 lg:pb-16">
                     <motion.section
                         id="hero"
-                        className="scroll-mt-28 grid items-center gap-10 pb-20 pt-0 sm:scroll-mt-32 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24"
+                        className="grid scroll-mt-28 items-center gap-10 pt-0 pb-20 sm:scroll-mt-32 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24"
                         {...revealProps}
                         variants={staggerVariants}
                     >
-                        <motion.div className="space-y-8" variants={itemVariants}>
+                        <motion.div
+                            className="space-y-8"
+                            variants={itemVariants}
+                        >
                             <div className="space-y-5">
                                 <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1.5 text-xs font-semibold text-[#b11226] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.45)]">
                                     <ShieldCheck className="h-4 w-4" />
-                                    <span>Dipercaya 100+ warung & restoran</span>
+                                    <span>
+                                        Dipercaya 100+ warung & restoran
+                                    </span>
                                 </div>
                                 <h1 className="max-w-3xl font-[Plus_Jakarta_Sans] text-4xl leading-[1.02] font-extrabold tracking-tight text-[#111827] sm:text-5xl lg:text-6xl">
                                     Kelola Pesanan & Kasir Restoran,
-                                    <span className="text-[#b11226]"> Jauh Lebih Cepat</span>
+                                    <span className="text-[#b11226]">
+                                        {' '}
+                                        Jauh Lebih Cepat
+                                    </span>
                                 </h1>
                                 <p className="max-w-2xl text-base leading-relaxed text-[#4b5563] sm:text-lg">
-                                    Pelanggan cukup scan QR, pesan langsung masuk ke
-                                    kasir dan dapur. QRasa bantu Anda melayani lebih
-                                    cepat tanpa harus tambah staff.
+                                    Pelanggan cukup scan QR, pesan langsung
+                                    masuk ke kasir dan dapur. QRasa bantu Anda
+                                    melayani lebih cepat tanpa harus tambah
+                                    staff.
                                 </p>
                             </div>
 
@@ -772,7 +805,9 @@ export default function Welcome({
                                             : { scale: 1.03, y: -1 }
                                     }
                                     whileTap={
-                                        shouldReduceMotion ? undefined : { scale: 0.98 }
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { scale: 0.98 }
                                     }
                                 >
                                     <SmartLink
@@ -848,14 +883,15 @@ export default function Welcome({
                                         <div className="bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-4 text-white">
                                             <div className="flex items-start justify-between gap-4">
                                                 <div>
-                                                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75">
+                                                    <p className="text-[11px] font-semibold tracking-[0.18em] text-white/75 uppercase">
                                                         QR Ordering
                                                     </p>
                                                     <p className="mt-1.5 font-[Plus_Jakarta_Sans] text-xl font-bold">
                                                         Warung Nusantara
                                                     </p>
                                                     <p className="mt-1 text-xs text-white/85">
-                                                        Meja 07 • Buka langsung dari QR
+                                                        Meja 07 • Buka langsung
+                                                        dari QR
                                                     </p>
                                                 </div>
                                                 <div className="rounded-2xl bg-white/12 p-2.5">
@@ -866,7 +902,8 @@ export default function Welcome({
 
                                         <div className="space-y-3 p-3">
                                             <div className="rounded-2xl border border-[#efd3d8] bg-white px-3.5 py-2.5 text-sm text-[#9ca3af]">
-                                                Cari menu, minuman, atau promo...
+                                                Cari menu, minuman, atau
+                                                promo...
                                             </div>
 
                                             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -888,48 +925,65 @@ export default function Welcome({
                                             </div>
 
                                             <div className="space-y-3">
-                                                {heroGuestPreviewItems.map((item) => (
-                                                    <div
-                                                        key={item.name}
-                                                        className={cx(
-                                                            'rounded-2xl border p-3.5',
-                                                            item.accent,
-                                                        )}
-                                                    >
-                                                        <div className="flex items-start gap-3">
-                                                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#b11226] shadow-[inset_0_0_0_1px_rgba(239,213,218,0.9)]">
-                                                                <span className="font-[Plus_Jakarta_Sans] text-base font-bold">
-                                                                    {item.name
-                                                                        .split(' ')
-                                                                        .map(
-                                                                            (part) =>
-                                                                                part[0],
-                                                                        )
-                                                                        .join('')
-                                                                        .slice(0, 2)}
-                                                                </span>
-                                                            </div>
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="flex items-start justify-between gap-3">
-                                                                    <div>
-                                                                        <p className="text-sm font-semibold text-[#111827]">
-                                                                            {item.name}
-                                                                        </p>
-                                                                        <p className="mt-0.5 text-xs text-[#6b7280]">
-                                                                            {item.description}
-                                                                        </p>
-                                                                    </div>
-                                                                    <span className="rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
-                                                                        Pilih
+                                                {heroGuestPreviewItems.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={item.name}
+                                                            className={cx(
+                                                                'rounded-2xl border p-3.5',
+                                                                item.accent,
+                                                            )}
+                                                        >
+                                                            <div className="flex items-start gap-3">
+                                                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#b11226] shadow-[inset_0_0_0_1px_rgba(239,213,218,0.9)]">
+                                                                    <span className="font-[Plus_Jakarta_Sans] text-base font-bold">
+                                                                        {item.name
+                                                                            .split(
+                                                                                ' ',
+                                                                            )
+                                                                            .map(
+                                                                                (
+                                                                                    part,
+                                                                                ) =>
+                                                                                    part[0],
+                                                                            )
+                                                                            .join(
+                                                                                '',
+                                                                            )
+                                                                            .slice(
+                                                                                0,
+                                                                                2,
+                                                                            )}
                                                                     </span>
                                                                 </div>
-                                                                <p className="mt-2 text-sm font-semibold text-[#b11226]">
-                                                                    {item.price}
-                                                                </p>
+                                                                <div className="min-w-0 flex-1">
+                                                                    <div className="flex items-start justify-between gap-3">
+                                                                        <div>
+                                                                            <p className="text-sm font-semibold text-[#111827]">
+                                                                                {
+                                                                                    item.name
+                                                                                }
+                                                                            </p>
+                                                                            <p className="mt-0.5 text-xs text-[#6b7280]">
+                                                                                {
+                                                                                    item.description
+                                                                                }
+                                                                            </p>
+                                                                        </div>
+                                                                        <span className="rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
+                                                                            Pilih
+                                                                        </span>
+                                                                    </div>
+                                                                    <p className="mt-2 text-sm font-semibold text-[#b11226]">
+                                                                        {
+                                                                            item.price
+                                                                        }
+                                                                    </p>
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                ))}
+                                                    ),
+                                                )}
                                             </div>
 
                                             <div className="rounded-[1.6rem] border border-[#f0dde1] bg-white p-3 shadow-[0_18px_35px_-30px_rgba(17,24,39,0.35)]">
@@ -938,29 +992,39 @@ export default function Welcome({
                                                         Pesanan Anda
                                                     </p>
                                                     <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[11px] font-semibold text-[#b11226]">
-                                                        {heroGuestOrderItems.length} item
+                                                        {
+                                                            heroGuestOrderItems.length
+                                                        }{' '}
+                                                        item
                                                     </span>
                                                 </div>
 
                                                 <div className="mt-2.5 space-y-2">
-                                                    {heroGuestOrderItems.map((item) => (
-                                                        <div
-                                                            key={item.name}
-                                                            className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#f4f6f8] bg-[#fbfdff] px-2.5 py-2"
-                                                        >
-                                                            <div className="flex min-w-0 items-center gap-2.5">
-                                                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[10px] font-semibold text-white">
-                                                                    {item.quantity}x
-                                                                </span>
-                                                                <span className="truncate text-[13px] font-medium text-[#111827]">
-                                                                    {item.name}
+                                                    {heroGuestOrderItems.map(
+                                                        (item) => (
+                                                            <div
+                                                                key={item.name}
+                                                                className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#f4f6f8] bg-[#fbfdff] px-2.5 py-2"
+                                                            >
+                                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[10px] font-semibold text-white">
+                                                                        {
+                                                                            item.quantity
+                                                                        }
+                                                                        x
+                                                                    </span>
+                                                                    <span className="truncate text-[13px] font-medium text-[#111827]">
+                                                                        {
+                                                                            item.name
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                                <span className="shrink-0 text-[13px] font-semibold text-[#111827]">
+                                                                    {item.price}
                                                                 </span>
                                                             </div>
-                                                            <span className="shrink-0 text-[13px] font-semibold text-[#111827]">
-                                                                {item.price}
-                                                            </span>
-                                                        </div>
-                                                    ))}
+                                                        ),
+                                                    )}
                                                 </div>
 
                                                 <div className="mt-2.5 rounded-2xl bg-[#f8fafc] px-3 py-2.5">
@@ -997,12 +1061,13 @@ export default function Welcome({
                         variants={itemVariants}
                     >
                         <div className="flex flex-col gap-3 text-center">
-                            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#6b7280]">
+                            <p className="text-sm font-semibold tracking-[0.18em] text-[#6b7280] uppercase">
                                 Dipercaya oleh 100+ warung & restoran
                             </p>
                             <p className="mx-auto max-w-2xl text-base text-[#6b7280]">
-                                Brand kecil sampai outlet yang lagi tumbuh pakai QRasa
-                                untuk bikin pelayanan lebih cepat dan transaksi lebih rapi.
+                                Brand kecil sampai outlet yang lagi tumbuh pakai
+                                QRasa untuk bikin pelayanan lebih cepat dan
+                                transaksi lebih rapi.
                             </p>
                         </div>
 
@@ -1020,17 +1085,19 @@ export default function Welcome({
                                     ease: 'linear',
                                 }}
                             >
-                                {[...brandLoop, ...brandLoop].map((brand, index) => (
-                                    <div
-                                        key={`${brand}-${index}`}
-                                        className="mx-1 inline-flex items-center gap-3 rounded-2xl border border-[#f1f5f9] bg-[#fbfdff] px-4 py-3 text-sm font-semibold text-[#4b5563]"
-                                    >
-                                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#fef2f3] text-[#b11226]">
-                                            <Store className="h-4 w-4" />
-                                        </span>
-                                        <span>{brand}</span>
-                                    </div>
-                                ))}
+                                {[...brandLoop, ...brandLoop].map(
+                                    (brand, index) => (
+                                        <div
+                                            key={`${brand}-${index}`}
+                                            className="mx-1 inline-flex items-center gap-3 rounded-2xl border border-[#f1f5f9] bg-[#fbfdff] px-4 py-3 text-sm font-semibold text-[#4b5563]"
+                                        >
+                                            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#fef2f3] text-[#b11226]">
+                                                <Store className="h-4 w-4" />
+                                            </span>
+                                            <span>{brand}</span>
+                                        </div>
+                                    ),
+                                )}
                             </motion.div>
                         </div>
                     </motion.section>
@@ -1231,7 +1298,7 @@ export default function Welcome({
                             >
                                 <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="space-y-3">
-                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#b11226]">
+                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#b11226] uppercase">
                                             <TicketPercent className="h-3.5 w-3.5" />
                                             <span>Preview Promo</span>
                                         </div>
@@ -1242,9 +1309,9 @@ export default function Welcome({
                                             </h3>
                                             <p className="max-w-xl text-sm leading-relaxed text-[#6b7280] sm:text-base">
                                                 Atur paket hemat, bonus item,
-                                                voucher, sampai promo repeat order
-                                                dari satu tempat tanpa hitung
-                                                manual.
+                                                voucher, sampai promo repeat
+                                                order dari satu tempat tanpa
+                                                hitung manual.
                                             </p>
                                         </div>
                                     </div>
@@ -1282,7 +1349,7 @@ export default function Welcome({
                                                         <p className="font-[Plus_Jakarta_Sans] text-base font-bold text-[#111827]">
                                                             {campaign.name}
                                                         </p>
-                                                        <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#b11226]">
+                                                        <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#b11226] uppercase">
                                                             {campaign.badge}
                                                         </span>
                                                     </div>
@@ -1304,17 +1371,17 @@ export default function Welcome({
                                 <div className="mt-6 grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
                                     <div className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]">
                                         <div className="flex items-center justify-between gap-3">
-                                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#b11226]">
+                                            <p className="text-xs font-semibold tracking-[0.16em] text-[#b11226] uppercase">
                                                 Rule Promo
                                             </p>
-                                            <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#b11226]">
+                                            <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#b11226] uppercase">
                                                 Otomatis
                                             </span>
                                         </div>
 
                                         <div className="mt-4 space-y-3">
                                             <div className="rounded-2xl border border-[#eef2f7] bg-[#fbfdff] px-3 py-3">
-                                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
                                                     Trigger
                                                 </p>
                                                 <p className="mt-1.5 text-sm font-semibold text-[#111827]">
@@ -1322,7 +1389,7 @@ export default function Welcome({
                                                 </p>
                                             </div>
                                             <div className="rounded-2xl border border-[#eef2f7] bg-[#fbfdff] px-3 py-3">
-                                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                                <p className="text-[11px] font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
                                                     Reward
                                                 </p>
                                                 <p className="mt-1.5 text-sm font-semibold text-[#111827]">
@@ -1332,7 +1399,11 @@ export default function Welcome({
                                         </div>
 
                                         <div className="mt-4 flex flex-wrap gap-2">
-                                            {['QR Menu', 'Kasir', 'Take Away'].map((channel) => (
+                                            {[
+                                                'QR Menu',
+                                                'Kasir',
+                                                'Take Away',
+                                            ].map((channel) => (
                                                 <span
                                                     key={channel}
                                                     className="rounded-full border border-[#e7ebf0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4b5563]"
@@ -1345,7 +1416,7 @@ export default function Welcome({
 
                                     <div className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]">
                                         <div className="flex items-center justify-between gap-3">
-                                            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                            <p className="text-xs font-semibold tracking-[0.16em] text-[#111827] uppercase">
                                                 Performa Hari Ini
                                             </p>
                                             <span className="text-xs font-medium text-[#6b7280]">
@@ -1354,29 +1425,34 @@ export default function Welcome({
                                         </div>
 
                                         <div className="mt-4 space-y-3">
-                                            {promoPreviewPerformance.map((item) => (
-                                                <div key={item.label} className="space-y-2">
-                                                    <div className="flex items-center justify-between gap-3 text-sm">
-                                                        <span className="font-semibold text-[#111827]">
-                                                            {item.label}
-                                                        </span>
-                                                        <span className="text-[#6b7280]">
-                                                            {item.count}
-                                                        </span>
+                                            {promoPreviewPerformance.map(
+                                                (item) => (
+                                                    <div
+                                                        key={item.label}
+                                                        className="space-y-2"
+                                                    >
+                                                        <div className="flex items-center justify-between gap-3 text-sm">
+                                                            <span className="font-semibold text-[#111827]">
+                                                                {item.label}
+                                                            </span>
+                                                            <span className="text-[#6b7280]">
+                                                                {item.count}
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-2.5 rounded-full bg-[#edf1f5]">
+                                                            <div
+                                                                className={cx(
+                                                                    'h-full rounded-full',
+                                                                    item.tone,
+                                                                )}
+                                                                style={{
+                                                                    width: `${item.progress}%`,
+                                                                }}
+                                                            />
+                                                        </div>
                                                     </div>
-                                                    <div className="h-2.5 rounded-full bg-[#edf1f5]">
-                                                        <div
-                                                            className={cx(
-                                                                'h-full rounded-full',
-                                                                item.tone,
-                                                            )}
-                                                            style={{
-                                                                width: `${item.progress}%`,
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            ))}
+                                                ),
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -1393,7 +1469,7 @@ export default function Welcome({
                                 >
                                     <div className="flex items-start justify-between gap-4">
                                         <div>
-                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-[#fbfdff] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-[#fbfdff] px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#111827] uppercase">
                                                 <ReceiptText className="h-3.5 w-3.5" />
                                                 <span>Preview Laporan</span>
                                             </div>
@@ -1401,13 +1477,13 @@ export default function Welcome({
                                                 Laporan yang langsung kebaca.
                                             </h3>
                                             <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                Owner bisa lihat omzet, jam ramai,
-                                                dan sumber order tanpa perlu buka
-                                                spreadsheet manual.
+                                                Owner bisa lihat omzet, jam
+                                                ramai, dan sumber order tanpa
+                                                perlu buka spreadsheet manual.
                                             </p>
                                         </div>
                                         <div className="rounded-2xl bg-[#111827] px-3 py-2 text-right text-white">
-                                            <p className="text-[11px] uppercase tracking-[0.12em] text-white/60">
+                                            <p className="text-[11px] tracking-[0.12em] text-white/60 uppercase">
                                                 Hari ini
                                             </p>
                                             <p className="mt-1 font-[Plus_Jakarta_Sans] text-lg font-bold">
@@ -1417,7 +1493,7 @@ export default function Welcome({
                                     </div>
 
                                     <div className="mt-6">
-                                        <div className="flex h-36 items-end gap-2 rounded-[1.6rem] border border-[#eef2f7] bg-[#fbfdff] px-4 pb-4 pt-5">
+                                        <div className="flex h-36 items-end gap-2 rounded-[1.6rem] border border-[#eef2f7] bg-[#fbfdff] px-4 pt-5 pb-4">
                                             {ownerReportBars.map((bar) => (
                                                 <div
                                                     key={bar.label}
@@ -1465,9 +1541,11 @@ export default function Welcome({
                                 >
                                     <div className="flex items-start justify-between gap-4">
                                         <div>
-                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#111827]">
+                                            <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-white px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#111827] uppercase">
                                                 <PackageCheck className="h-3.5 w-3.5" />
-                                                <span>Preview Supply Chain</span>
+                                                <span>
+                                                    Preview Supply Chain
+                                                </span>
                                             </div>
                                             <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-[#111827]">
                                                 Stok bahan baku lebih kebaca.
@@ -1485,7 +1563,10 @@ export default function Welcome({
 
                                     <div className="mt-5 space-y-4">
                                         {supplyChainAlerts.map((item) => (
-                                            <div key={item.name} className="space-y-2">
+                                            <div
+                                                key={item.name}
+                                                className="space-y-2"
+                                            >
                                                 <div className="flex items-center justify-between gap-3 text-sm">
                                                     <span className="font-semibold text-[#111827]">
                                                         {item.name}
@@ -1511,25 +1592,27 @@ export default function Welcome({
 
                                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                                         <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
-                                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                            <p className="text-xs font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
                                                 Resep aktif
                                             </p>
                                             <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
                                                 1 kg ayam = 20 porsi
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Pemakaian bahan lebih gampang dipahami tim non-teknis.
+                                                Pemakaian bahan lebih gampang
+                                                dipahami tim non-teknis.
                                             </p>
                                         </div>
                                         <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
-                                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6b7280]">
+                                            <p className="text-xs font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
                                                 Supplier berikutnya
                                             </p>
                                             <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
                                                 PT Segar Jaya
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Restock ayam dan cabai dijadwalkan besok pukul 08.00.
+                                                Restock ayam dan cabai
+                                                dijadwalkan besok pukul 08.00.
                                             </p>
                                         </div>
                                     </div>
@@ -1543,7 +1626,7 @@ export default function Welcome({
                         >
                             <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-12">
                                 <div className="space-y-7">
-                                    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#f7c8cf]">
+                                    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold tracking-[0.18em] text-[#f7c8cf] uppercase">
                                         <Sparkles className="h-3.5 w-3.5" />
                                         <span>QRasa AI</span>
                                     </div>
@@ -1611,7 +1694,11 @@ export default function Welcome({
                                             animate={
                                                 shouldReduceMotion
                                                     ? undefined
-                                                    : { opacity: [0.92, 1, 0.92] }
+                                                    : {
+                                                          opacity: [
+                                                              0.92, 1, 0.92,
+                                                          ],
+                                                      }
                                             }
                                             transition={{
                                                 duration: 4,
@@ -1619,7 +1706,8 @@ export default function Welcome({
                                                 ease: 'easeInOut',
                                             }}
                                         >
-                                            Menu apa yang paling laris minggu ini?
+                                            Menu apa yang paling laris minggu
+                                            ini?
                                         </motion.div>
 
                                         <motion.div
@@ -1627,7 +1715,11 @@ export default function Welcome({
                                             animate={
                                                 shouldReduceMotion
                                                     ? undefined
-                                                    : { opacity: [0.95, 1, 0.95] }
+                                                    : {
+                                                          opacity: [
+                                                              0.95, 1, 0.95,
+                                                          ],
+                                                      }
                                             }
                                             transition={{
                                                 duration: 4.5,
@@ -1636,30 +1728,33 @@ export default function Welcome({
                                             }}
                                         >
                                             <p className="text-base font-medium text-white">
-                                                Dalam 7 hari terakhir, performa outlet
-                                                Anda paling tinggi di:
+                                                Dalam 7 hari terakhir, performa
+                                                outlet Anda paling tinggi di:
                                             </p>
                                             <div className="mt-4 space-y-3">
-                                                {aiAssistantPreview.map((item) => (
-                                                    <div
-                                                        key={item}
-                                                        className="flex items-start gap-3 text-sm text-slate-300 sm:text-base"
-                                                    >
-                                                        <span className="mt-2 h-2.5 w-2.5 rounded-full bg-[#64748b]" />
-                                                        <span>{item}</span>
-                                                    </div>
-                                                ))}
+                                                {aiAssistantPreview.map(
+                                                    (item) => (
+                                                        <div
+                                                            key={item}
+                                                            className="flex items-start gap-3 text-sm text-slate-300 sm:text-base"
+                                                        >
+                                                            <span className="mt-2 h-2.5 w-2.5 rounded-full bg-[#64748b]" />
+                                                            <span>{item}</span>
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                             <div className="mt-5 border-t border-white/10 pt-4 text-sm text-slate-400 sm:text-base">
-                                                Mau saya bantu bikin rekomendasi stok
-                                                untuk jam ramai malam ini?
+                                                Mau saya bantu bikin rekomendasi
+                                                stok untuk jam ramai malam ini?
                                             </div>
                                         </motion.div>
 
                                         <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.06] px-4 py-3">
                                             <div className="flex items-center justify-between gap-3">
                                                 <span className="text-sm text-slate-500 sm:text-base">
-                                                    Tanya soal penjualan, stok, atau jam ramai...
+                                                    Tanya soal penjualan, stok,
+                                                    atau jam ramai...
                                                 </span>
                                                 <motion.div
                                                     whileHover={
@@ -1765,7 +1860,9 @@ export default function Welcome({
                                             type="button"
                                             onClick={() =>
                                                 setOpenFaq((current) =>
-                                                    current === index ? -1 : index,
+                                                    current === index
+                                                        ? -1
+                                                        : index,
                                                 )
                                             }
                                             className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left sm:px-6"
@@ -1774,7 +1871,9 @@ export default function Welcome({
                                                 {faq.question}
                                             </span>
                                             <motion.span
-                                                animate={{ rotate: isOpen ? 180 : 0 }}
+                                                animate={{
+                                                    rotate: isOpen ? 180 : 0,
+                                                }}
                                                 transition={{ duration: 0.25 }}
                                                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#f8fafc] text-[#6b7280]"
                                             >
@@ -1788,17 +1887,32 @@ export default function Welcome({
                                                     initial={
                                                         shouldReduceMotion
                                                             ? false
-                                                            : { height: 0, opacity: 0 }
+                                                            : {
+                                                                  height: 0,
+                                                                  opacity: 0,
+                                                              }
                                                     }
                                                     animate={
                                                         shouldReduceMotion
-                                                            ? { height: 'auto', opacity: 1 }
-                                                            : { height: 'auto', opacity: 1 }
+                                                            ? {
+                                                                  height: 'auto',
+                                                                  opacity: 1,
+                                                              }
+                                                            : {
+                                                                  height: 'auto',
+                                                                  opacity: 1,
+                                                              }
                                                     }
                                                     exit={
                                                         shouldReduceMotion
-                                                            ? { height: 0, opacity: 0 }
-                                                            : { height: 0, opacity: 0 }
+                                                            ? {
+                                                                  height: 0,
+                                                                  opacity: 0,
+                                                              }
+                                                            : {
+                                                                  height: 0,
+                                                                  opacity: 0,
+                                                              }
                                                     }
                                                     transition={{
                                                         duration: 0.3,
@@ -1826,22 +1940,24 @@ export default function Welcome({
                         <div className="overflow-hidden rounded-[2rem] border border-[#1f2937] bg-[linear-gradient(135deg,#111827_0%,#1f2937_54%,#3f1118_100%)] p-6 text-white shadow-[0_36px_80px_-42px_rgba(17,24,39,0.75)] sm:p-8 lg:p-10">
                             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
                                 <div className="max-w-3xl">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#f6b2bc]">
+                                    <p className="text-sm font-semibold tracking-[0.18em] text-[#f6b2bc] uppercase">
                                         Siap Modernisasi Restoran Anda?
                                     </p>
                                     <h2 className="mt-3 font-[Plus_Jakarta_Sans] text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                                        Mulai dari QR menu, lanjutkan ke kasir otomatis
+                                        Mulai dari QR menu, lanjutkan ke kasir
+                                        otomatis
                                     </h2>
                                     <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-                                        Mulai sekarang selagi operasional masih bisa
-                                        disederhanakan. Slot onboarding mingguan kami
-                                        dibatasi supaya setup setiap outlet tetap cepat
-                                        dan rapi.
+                                        Mulai sekarang selagi operasional masih
+                                        bisa disederhanakan. Slot onboarding
+                                        mingguan kami dibatasi supaya setup
+                                        setiap outlet tetap cepat dan rapi.
                                     </p>
                                     <div className="mt-5 flex flex-wrap gap-3 text-sm text-slate-300">
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <Users className="h-4 w-4 text-[#f6b2bc]" />
-                                            Cocok untuk tim kecil maupun outlet ramai
+                                            Cocok untuk tim kecil maupun outlet
+                                            ramai
                                         </span>
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <ShieldCheck className="h-4 w-4 text-[#86efac]" />
@@ -1915,9 +2031,10 @@ export default function Welcome({
                                 </div>
                             </div>
                             <p className="max-w-md text-sm leading-relaxed text-[#6b7280]">
-                                Solusi POS dan QR menu ordering yang membantu restoran,
-                                kafe, dan UMKM kuliner di Indonesia melayani lebih cepat
-                                tanpa operasional yang ribet.
+                                Solusi POS dan QR menu ordering yang membantu
+                                restoran, kafe, dan UMKM kuliner di Indonesia
+                                melayani lebih cepat tanpa operasional yang
+                                ribet.
                             </p>
                         </div>
 
@@ -1960,8 +2077,8 @@ export default function Welcome({
                         </div>
                     </div>
                     <div className="border-t border-[#ebeef3] px-4 py-5 text-center text-sm text-[#6b7280] sm:px-6 lg:px-10">
-                        © 2026 QRasa. Dibuat untuk restoran, kafe, dan UMKM kuliner
-                        Indonesia.
+                        © 2026 QRasa. Dibuat untuk restoran, kafe, dan UMKM
+                        kuliner Indonesia.
                     </div>
                 </footer>
             </div>

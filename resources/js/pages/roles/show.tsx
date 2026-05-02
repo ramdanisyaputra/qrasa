@@ -1,16 +1,15 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Shield, Pencil, Trash2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { ArrowLeft, Pencil, Shield, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { update as updateRole, destroy as destroyRole } from '@/routes/roles';
+import { destroy as destroyRole, index as rolesIndex, update as updateRole } from '@/routes/roles';
 
 type Role = {
     id: number;
@@ -24,13 +23,18 @@ type Permission = {
     name: string;
 };
 
-export default function RoleShow() {
-    const { role, available_permissions } = usePage().props as {
-        role: Role;
-        available_permissions: Permission[];
-    };
+type RoleForm = {
+    name: string;
+    permissions: number[];
+};
 
-    const { data, setData, patch, errors: formErrors } = useForm({
+type Props = {
+    role: Role;
+    available_permissions: Permission[];
+};
+
+export default function RoleShow({ role, available_permissions }: Props) {
+    const { data, setData, patch, errors: formErrors } = useForm<RoleForm>({
         name: role.name,
         permissions: role.permissions.map((p) => available_permissions.find((ap) => ap.name === p)?.id || 0).filter(Boolean),
     });
@@ -38,14 +42,17 @@ export default function RoleShow() {
     const [isEditing, setIsEditing] = useState(false);
 
     const handlePermissionChange = (permissionId: number) => {
-        setData('permissions', (prev) =>
-            prev.includes(permissionId) ? prev.filter((id) => id !== permissionId) : [...prev, permissionId]
+        setData(
+            'permissions',
+            data.permissions.includes(permissionId)
+                ? data.permissions.filter((id) => id !== permissionId)
+                : [...data.permissions, permissionId],
         );
     };
 
     const handleUpdate = (e: React.FormEvent) => {
         e.preventDefault();
-        patch(updateRole(role.id), {
+        patch(updateRole.url(role.id), {
             onSuccess: () => {
                 setIsEditing(false);
             },
@@ -57,10 +64,13 @@ export default function RoleShow() {
             <Head title={`Role: ${role.name}`} />
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/roles" className="hover:opacity-70">
+                    <Link href={rolesIndex.url()} className="hover:opacity-70">
                         <ArrowLeft className="h-5 w-5" />
                     </Link>
-                    <Heading icon={Shield} title={role.name} />
+                    <div className="flex items-center gap-2">
+                        <Shield className="h-5 w-5 text-gray-500" />
+                        <Heading title={role.name} />
+                    </div>
                 </div>
 
                 <Card>
@@ -81,16 +91,9 @@ export default function RoleShow() {
                                             variant="destructive"
                                             onClick={() => {
                                                 if (confirm(`Delete role "${role.name}"?`)) {
-                                                    const form = document.createElement('form');
-                                                    form.method = 'POST';
-                                                    form.action = destroyRole(role.id);
-                                                    const input = document.createElement('input');
-                                                    input.type = 'hidden';
-                                                    input.name = '_method';
-                                                    input.value = 'DELETE';
-                                                    form.appendChild(input);
-                                                    document.body.appendChild(form);
-                                                    form.submit();
+                                                    router.delete(destroyRole.url(role.id), {
+                                                        preserveScroll: true,
+                                                    });
                                                 }
                                             }}
                                         >

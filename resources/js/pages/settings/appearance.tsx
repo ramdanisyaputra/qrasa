@@ -25,7 +25,7 @@ Appearance.layout = {
     breadcrumbs: [
         {
             title: 'Appearance settings',
-            href: editAppearance(),
+            href: '/settings/appearance',
         },
     ],
 };

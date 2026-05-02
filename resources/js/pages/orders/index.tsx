@@ -1,8 +1,13 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
-import { ArrowUpDown, ChevronDown, Eye, ShoppingBag, Timer } from 'lucide-react';
+import {
+    ArrowUpDown,
+    ChevronDown,
+    Eye,
+    ShoppingBag,
+    Timer,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import Heading from '@/components/heading';
-import { getEcho } from '@/lib/echo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +24,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
+import { getEcho } from '@/lib/echo';
 import { index as ordersIndex, updateStatus } from '@/routes/orders';
 
 type BranchOption = {
@@ -111,11 +117,19 @@ const ALL_BRANCHES = 'all';
 const validStatusTransitions: Record<string, string[]> = {
     new: ['confirmed', 'cancelled'],
     confirmed: ['preparing', 'cancelled'],
-    preparing: ['ready', 'cancelled'],
+    preparing: ['cancelled'],
     ready: ['served', 'cancelled'],
     served: ['completed'],
     completed: [],
     cancelled: [],
+};
+
+const statusActionLabels: Record<string, string> = {
+    confirmed: 'Terima Order',
+    preparing: 'Mulai Masak',
+    served: 'Sudah Diantar',
+    completed: 'Selesaikan',
+    cancelled: 'Batalkan',
 };
 
 export default function OrdersIndex({
@@ -135,7 +149,9 @@ export default function OrdersIndex({
     const mobileRowPreviewLimit = 4;
 
     const [orderSearch, setOrderSearch] = useState('');
-    const [sortKey, setSortKey] = useState<'order_number' | 'total_amount' | 'placed_at' | 'status_label'>('placed_at');
+    const [sortKey, setSortKey] = useState<
+        'order_number' | 'total_amount' | 'placed_at' | 'status_label'
+    >('placed_at');
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
     const [rowsPerPage, setRowsPerPage] = useState<10 | 25 | 50>(10);
     const [page, setPage] = useState(1);
@@ -151,8 +167,14 @@ export default function OrdersIndex({
 
         const channel = echo.private(`users.${userId}`);
 
-        const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
-            if (!filters.show_all_branches && typeof filters.branch_id === 'number' && payload.branch_id !== filters.branch_id) {
+        const handleOperationsUpdated = (
+            payload: OperationsUpdatedPayload,
+        ): void => {
+            if (
+                !filters.show_all_branches &&
+                typeof filters.branch_id === 'number' &&
+                payload.branch_id !== filters.branch_id
+            ) {
                 return;
             }
 
@@ -164,13 +186,20 @@ export default function OrdersIndex({
         channel.listen('.operations.updated', handleOperationsUpdated);
 
         return () => {
-            channel.stopListening('.operations.updated', handleOperationsUpdated);
+            channel.stopListening(
+                '.operations.updated',
+                handleOperationsUpdated,
+            );
         };
     }, [filters.branch_id, filters.show_all_branches, userId]);
 
-    const toggleSort = (nextKey: 'order_number' | 'total_amount' | 'placed_at' | 'status_label') => {
+    const toggleSort = (
+        nextKey: 'order_number' | 'total_amount' | 'placed_at' | 'status_label',
+    ) => {
         if (sortKey === nextKey) {
-            setSortDirection((previousDirection) => (previousDirection === 'asc' ? 'desc' : 'asc'));
+            setSortDirection((previousDirection) =>
+                previousDirection === 'asc' ? 'desc' : 'asc',
+            );
 
             return;
         }
@@ -181,20 +210,21 @@ export default function OrdersIndex({
 
     const visibleOrders = useMemo(() => {
         const keyword = orderSearch.trim().toLowerCase();
-        const filtered = keyword === ''
-            ? orders
-            : orders.filter((order) => {
-                  return [
-                      order.order_number,
-                      order.branch_name ?? '',
-                      order.customer_name ?? '',
-                      order.table_code ?? '',
-                      order.status_label,
-                  ]
-                      .join(' ')
-                      .toLowerCase()
-                      .includes(keyword);
-              });
+        const filtered =
+            keyword === ''
+                ? orders
+                : orders.filter((order) => {
+                      return [
+                          order.order_number,
+                          order.branch_name ?? '',
+                          order.customer_name ?? '',
+                          order.table_code ?? '',
+                          order.status_label,
+                      ]
+                          .join(' ')
+                          .toLowerCase()
+                          .includes(keyword);
+                  });
 
         return [...filtered].sort((left, right) => {
             if (sortKey === 'total_amount') {
@@ -204,21 +234,36 @@ export default function OrdersIndex({
             }
 
             if (sortKey === 'placed_at') {
-                const leftTime = left.placed_at ? new Date(left.placed_at).getTime() : 0;
-                const rightTime = right.placed_at ? new Date(right.placed_at).getTime() : 0;
+                const leftTime = left.placed_at
+                    ? new Date(left.placed_at).getTime()
+                    : 0;
+                const rightTime = right.placed_at
+                    ? new Date(right.placed_at).getTime()
+                    : 0;
 
-                return sortDirection === 'asc' ? leftTime - rightTime : rightTime - leftTime;
+                return sortDirection === 'asc'
+                    ? leftTime - rightTime
+                    : rightTime - leftTime;
             }
 
-            const leftValue = sortKey === 'order_number' ? left.order_number : left.status_label;
-            const rightValue = sortKey === 'order_number' ? right.order_number : right.status_label;
+            const leftValue =
+                sortKey === 'order_number'
+                    ? left.order_number
+                    : left.status_label;
+            const rightValue =
+                sortKey === 'order_number'
+                    ? right.order_number
+                    : right.status_label;
             const comparison = leftValue.localeCompare(rightValue, 'id-ID');
 
             return sortDirection === 'asc' ? comparison : comparison * -1;
         });
     }, [orderSearch, orders, sortDirection, sortKey]);
 
-    const totalPages = Math.max(1, Math.ceil(visibleOrders.length / rowsPerPage));
+    const totalPages = Math.max(
+        1,
+        Math.ceil(visibleOrders.length / rowsPerPage),
+    );
     const currentPage = Math.min(page, totalPages);
 
     const paginatedOrders = useMemo(() => {
@@ -227,15 +272,90 @@ export default function OrdersIndex({
         return visibleOrders.slice(start, start + rowsPerPage);
     }, [currentPage, rowsPerPage, visibleOrders]);
 
-    const getAvailableStatusOptions = (currentStatus: string): StatusOption[] => {
-        const allowedStatuses = new Set([
-            currentStatus,
-            ...(validStatusTransitions[currentStatus] ?? []),
-        ]);
+    const getPrimaryStatusAction = (order: OrderItem): StatusOption | null => {
+        const nextStatus = (validStatusTransitions[order.status] ?? []).find(
+            (status) => status !== 'cancelled',
+        );
 
-        return statusOptions.filter((statusOption) => allowedStatuses.has(statusOption.value));
+        if (!nextStatus) {
+            return null;
+        }
+
+        return {
+            value: nextStatus,
+            label:
+                statusActionLabels[nextStatus] ??
+                statusOptions.find((status) => status.value === nextStatus)
+                    ?.label ??
+                nextStatus,
+        };
     };
 
+    const updateOrderStatus = (order: OrderItem, status: string): void => {
+        router.patch(
+            updateStatus.url([order.id]),
+            { status },
+            {
+                preserveScroll: true,
+            },
+        );
+    };
+
+    const OrderStatusActions = ({
+        order,
+        compact = false,
+    }: {
+        order: OrderItem;
+        compact?: boolean;
+    }) => {
+        const primaryAction = getPrimaryStatusAction(order);
+        const canCancel = (validStatusTransitions[order.status] ?? []).includes(
+            'cancelled',
+        );
+
+        if (!canUpdateOrders || (!primaryAction && !canCancel)) {
+            return (
+                <Badge
+                    className={
+                        statusColorMap[order.status] ??
+                        'bg-neutral-500 text-white'
+                    }
+                >
+                    {order.status_label}
+                </Badge>
+            );
+        }
+
+        return (
+            <div
+                className={`flex flex-wrap gap-2 ${compact ? 'justify-end' : ''}`}
+            >
+                {primaryAction ? (
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="bg-[#b11226] text-white hover:bg-[#920f1f]"
+                        onClick={() =>
+                            updateOrderStatus(order, primaryAction.value)
+                        }
+                    >
+                        {primaryAction.label}
+                    </Button>
+                ) : null}
+                {canCancel ? (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                        onClick={() => updateOrderStatus(order, 'cancelled')}
+                    >
+                        Batalkan
+                    </Button>
+                ) : null}
+            </div>
+        );
+    };
 
     return (
         <>
@@ -251,7 +371,7 @@ export default function OrdersIndex({
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
-                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
+                            <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
                                 Today Orders
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
@@ -259,7 +379,7 @@ export default function OrdersIndex({
                             </p>
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
-                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
+                            <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
                                 Active Queue
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#b11226]">
@@ -267,7 +387,7 @@ export default function OrdersIndex({
                             </p>
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
-                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
+                            <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
                                 Completed Today
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#0d8f4a]">
@@ -275,11 +395,13 @@ export default function OrdersIndex({
                             </p>
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
-                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">
-                                Revenue Today
+                            <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
+                                Pendapatan Terbayar
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
-                                {currencyFormatter.format(metrics.revenue_today)}
+                                {currencyFormatter.format(
+                                    metrics.revenue_today,
+                                )}
                             </p>
                         </article>
                     </div>
@@ -299,13 +421,24 @@ export default function OrdersIndex({
                                 <select
                                     id="branch_id"
                                     name="branch_id"
-                                    defaultValue={filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ?? '')}
-                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                    defaultValue={
+                                        filters.show_all_branches
+                                            ? ALL_BRANCHES
+                                            : (filters.branch_id ?? '')
+                                    }
+                                    onChange={(event) =>
+                                        event.currentTarget.form?.requestSubmit()
+                                    }
                                     className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                 >
-                                    <option value={ALL_BRANCHES}>Semua cabang</option>
+                                    <option value={ALL_BRANCHES}>
+                                        Semua cabang
+                                    </option>
                                     {branches.map((branch) => (
-                                        <option key={branch.id} value={branch.id}>
+                                        <option
+                                            key={branch.id}
+                                            value={branch.id}
+                                        >
                                             {branch.name}
                                         </option>
                                     ))}
@@ -316,12 +449,17 @@ export default function OrdersIndex({
                                 id="status"
                                 name="status"
                                 defaultValue={filters.status ?? ''}
-                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                                onChange={(event) =>
+                                    event.currentTarget.form?.requestSubmit()
+                                }
                                 className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
                                 <option value="">Semua status</option>
                                 {statusOptions.map((status) => (
-                                    <option key={status.value} value={status.value}>
+                                    <option
+                                        key={status.value}
+                                        value={status.value}
+                                    >
                                         {status.label}
                                     </option>
                                 ))}
@@ -352,7 +490,12 @@ export default function OrdersIndex({
                                 id="order_rows"
                                 value={rowsPerPage}
                                 onChange={(event) => {
-                                    setRowsPerPage(Number(event.target.value) as 10 | 25 | 50);
+                                    setRowsPerPage(
+                                        Number(event.target.value) as
+                                            | 10
+                                            | 25
+                                            | 50,
+                                    );
                                     setPage(1);
                                 }}
                                 className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
@@ -365,7 +508,8 @@ export default function OrdersIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedOrders.length} dari {visibleOrders.length} data.
+                        Menampilkan {paginatedOrders.length} dari{' '}
+                        {visibleOrders.length} data.
                     </p>
 
                     {visibleOrders.length === 0 ? (
@@ -377,77 +521,93 @@ export default function OrdersIndex({
                             <div className="space-y-3 md:hidden">
                                 {(showAllMobileRows
                                     ? paginatedOrders
-                                    : paginatedOrders.slice(0, mobileRowPreviewLimit)
+                                    : paginatedOrders.slice(
+                                          0,
+                                          mobileRowPreviewLimit,
+                                      )
                                 ).map((order) => (
-                                    <article key={`mobile-order-${order.id}`} className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
+                                    <article
+                                        key={`mobile-order-${order.id}`}
+                                        className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4"
+                                    >
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <button
                                                     type="button"
                                                     className="text-left font-semibold text-[#1d1d1d] hover:text-[#b11226]"
-                                                    onClick={() => setDetailOrder(order)}
+                                                    onClick={() =>
+                                                        setDetailOrder(order)
+                                                    }
                                                 >
                                                     {order.order_number}
                                                 </button>
-                                                <p className="text-xs text-neutral-500">{order.customer_name ?? 'Guest'}</p>
-                                                <p className="text-xs text-neutral-500">{order.branch_name ?? 'Unknown branch'} • Meja {order.table_code ?? '-'}</p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {order.customer_name ??
+                                                        'Guest'}
+                                                </p>
+                                                <p className="text-xs text-neutral-500">
+                                                    {order.branch_name ??
+                                                        'Unknown branch'}{' '}
+                                                    • Meja{' '}
+                                                    {order.table_code ?? '-'}
+                                                </p>
                                             </div>
-                                            {canUpdateOrders ? (
-                                                (() => {
-                                                    const availableStatusOptions = getAvailableStatusOptions(order.status);
-
-                                                    return (
-                                                <Form
-                                                    {...updateStatus.form([order.id])}
-                                                    className="min-w-[132px]"
-                                                >
-                                                    <select
-                                                        name="status"
-                                                        defaultValue={order.status}
-                                                        onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                                        className="h-8 w-full rounded-md border border-[#ebd5d9] bg-white px-2 text-xs text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
-                                                    >
-                                                        {availableStatusOptions.map((statusOption) => (
-                                                            <option key={`mobile-${order.id}-${statusOption.value}`} value={statusOption.value}>
-                                                                {statusOption.label}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </Form>
-                                                    );
-                                                })()
-                                            ) : (
-                                                <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
-                                                    {order.status_label}
-                                                </Badge>
-                                            )}
+                                            <OrderStatusActions
+                                                order={order}
+                                                compact
+                                            />
                                         </div>
 
                                         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Items</p>
-                                                <p className="font-medium text-[#1d1d1d]">{order.items_quantity}</p>
+                                                <p className="text-neutral-500">
+                                                    Items
+                                                </p>
+                                                <p className="font-medium text-[#1d1d1d]">
+                                                    {order.items_quantity}
+                                                </p>
                                             </div>
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Total</p>
-                                                <p className="font-medium text-[#1d1d1d]">{currencyFormatter.format(order.total_amount)}</p>
+                                                <p className="text-neutral-500">
+                                                    Total
+                                                </p>
+                                                <p className="font-medium text-[#1d1d1d]">
+                                                    {currencyFormatter.format(
+                                                        order.total_amount,
+                                                    )}
+                                                </p>
                                             </div>
                                         </div>
 
                                         <p className="mt-2 text-[11px] text-neutral-500">
-                                            {order.placed_at ? new Date(order.placed_at).toLocaleString('id-ID') : '-'}
+                                            {order.placed_at
+                                                ? new Date(
+                                                      order.placed_at,
+                                                  ).toLocaleString('id-ID')
+                                                : '-'}
                                         </p>
 
                                         <div className="mt-3">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button type="button" size="sm" variant="outline" className="w-full justify-between">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="w-full justify-between"
+                                                    >
                                                         Action
                                                         <ChevronDown className="size-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => setDetailOrder(order)}>
+                                                    <DropdownMenuItem
+                                                        onClick={() =>
+                                                            setDetailOrder(
+                                                                order,
+                                                            )
+                                                        }
+                                                    >
                                                         <Eye className="size-4" />
                                                         Detail
                                                     </DropdownMenuItem>
@@ -460,149 +620,187 @@ export default function OrdersIndex({
 
                             <div className="hidden overflow-x-auto rounded-xl border border-[#efd3d8] md:block">
                                 <table className="w-full min-w-[980px] text-sm">
-                                <thead className="bg-[#fff6f8]">
-                                    <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
-                                        <th className="px-3 py-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleSort('order_number')}
-                                                className="inline-flex items-center gap-1"
-                                            >
-                                                Order
-                                                <ArrowUpDown className="size-3" />
-                                            </button>
-                                        </th>
-                                        <th className="px-3 py-2">Cabang/Meja</th>
-                                        <th className="px-3 py-2">Items</th>
-                                        <th className="px-3 py-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleSort('total_amount')}
-                                                className="inline-flex items-center gap-1"
-                                            >
-                                                Total
-                                                <ArrowUpDown className="size-3" />
-                                            </button>
-                                        </th>
-                                        <th className="px-3 py-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleSort('status_label')}
-                                                className="inline-flex items-center gap-1"
-                                            >
-                                                Status
-                                                <ArrowUpDown className="size-3" />
-                                            </button>
-                                        </th>
-                                        <th className="px-3 py-2">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {paginatedOrders.map((order) => (
-                                        <tr
-                                            key={order.id}
-                                            className="border-b border-[#f2dee2] align-top last:border-b-0"
-                                        >
-                                            <td className="px-3 py-3 break-words">
-                                                <a
-                                                    href={`#order-${order.id}`}
-                                                    className="font-semibold text-[#1d1d1d] hover:text-[#b11226]"
-                                                    onClick={(event) => {
-                                                        event.preventDefault();
-                                                        setDetailOrder(order);
-                                                    }}
+                                    <thead className="bg-[#fff6f8]">
+                                        <tr className="border-b border-[#efd3d8] text-left text-xs tracking-[0.08em] text-neutral-500 uppercase">
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleSort(
+                                                            'order_number',
+                                                        )
+                                                    }
+                                                    className="inline-flex items-center gap-1"
                                                 >
-                                                    {order.order_number}
-                                                </a>
-                                                <p className="text-xs text-neutral-600">{order.customer_name ?? 'Guest'}</p>
-                                                    {canUpdateOrders ? (
-                                                        (() => {
-                                                            const availableStatusOptions = getAvailableStatusOptions(order.status);
-
-                                                            return (
-                                                        <Form
-                                                            {...updateStatus.form([order.id])}
-                                                            className="w-[180px]"
-                                                        >
-                                                            <select
-                                                                name="status"
-                                                                defaultValue={order.status}
-                                                                onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                                                className="h-9 w-full rounded-md border border-[#ebd5d9] bg-white px-2.5 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
-                                                            >
-                                                                {availableStatusOptions.map((statusOption) => (
-                                                                    <option key={`desktop-${order.id}-${statusOption.value}`} value={statusOption.value}>
-                                                                        {statusOption.label}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                        </Form>
-                                                            );
-                                                        })()
-                                                    ) : (
-                                                        <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
-                                                            {order.status_label}
-                                                        </Badge>
-                                                    )}
-                                                <p className="mt-1 text-xs text-neutral-500">
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <Timer className="size-3.5" />
-                                                        {order.placed_at ? new Date(order.placed_at).toLocaleString('id-ID') : '-'}
-                                                    </span>
-                                                </p>
-                                            </td>
-                                            <td className="px-3 py-3 text-neutral-700">
-                                                {order.branch_name ?? 'Unknown branch'}
-                                                <div className="text-xs text-neutral-500">Meja {order.table_code ?? '-'}</div>
-                                            </td>
-                                            <td className="px-3 py-3 text-neutral-700">
-                                                <p className="inline-flex items-center gap-1 text-xs">
-                                                    <ShoppingBag className="size-3.5" />
-                                                    {order.items_quantity} item
-                                                </p>
-                                                {order.items_preview.length > 0 ? (
-                                                    <p className="mt-1 whitespace-normal break-words text-xs text-neutral-500">
-                                                        {order.items_preview.join(', ')}
-                                                    </p>
-                                                ) : null}
-                                            </td>
-                                            <td className="px-3 py-3 font-medium text-[#1d1d1d]">{currencyFormatter.format(order.total_amount)}</td>
-                                            <td className="px-3 py-3">
-                                                <Badge className={statusColorMap[order.status] ?? 'bg-neutral-500 text-white'}>
-                                                    {order.status_label}
-                                                </Badge>
-                                            </td>
-                                            <td className="px-3 py-3">
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button type="button" size="sm" variant="outline">
-                                                            Action
-                                                            <ChevronDown className="size-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem onClick={() => setDetailOrder(order)}>
-                                                            <Eye className="size-4" />
-                                                            Detail
-                                                        </DropdownMenuItem>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </td>
+                                                    Order
+                                                    <ArrowUpDown className="size-3" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                Cabang/Meja
+                                            </th>
+                                            <th className="px-3 py-2">Items</th>
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleSort(
+                                                            'total_amount',
+                                                        )
+                                                    }
+                                                    className="inline-flex items-center gap-1"
+                                                >
+                                                    Total
+                                                    <ArrowUpDown className="size-3" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleSort(
+                                                            'status_label',
+                                                        )
+                                                    }
+                                                    className="inline-flex items-center gap-1"
+                                                >
+                                                    Status
+                                                    <ArrowUpDown className="size-3" />
+                                                </button>
+                                            </th>
+                                            <th className="px-3 py-2">Aksi</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        {paginatedOrders.map((order) => (
+                                            <tr
+                                                key={order.id}
+                                                className="border-b border-[#f2dee2] align-top last:border-b-0"
+                                            >
+                                                <td className="px-3 py-3 break-words">
+                                                    <a
+                                                        href={`#order-${order.id}`}
+                                                        className="font-semibold text-[#1d1d1d] hover:text-[#b11226]"
+                                                        onClick={(event) => {
+                                                            event.preventDefault();
+                                                            setDetailOrder(
+                                                                order,
+                                                            );
+                                                        }}
+                                                    >
+                                                        {order.order_number}
+                                                    </a>
+                                                    <p className="text-xs text-neutral-600">
+                                                        {order.customer_name ??
+                                                            'Guest'}
+                                                    </p>
+                                                    <div className="mt-2">
+                                                        <OrderStatusActions
+                                                            order={order}
+                                                        />
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-neutral-500">
+                                                        <span className="inline-flex items-center gap-1">
+                                                            <Timer className="size-3.5" />
+                                                            {order.placed_at
+                                                                ? new Date(
+                                                                      order.placed_at,
+                                                                  ).toLocaleString(
+                                                                      'id-ID',
+                                                                  )
+                                                                : '-'}
+                                                        </span>
+                                                    </p>
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-700">
+                                                    {order.branch_name ??
+                                                        'Unknown branch'}
+                                                    <div className="text-xs text-neutral-500">
+                                                        Meja{' '}
+                                                        {order.table_code ??
+                                                            '-'}
+                                                    </div>
+                                                </td>
+                                                <td className="px-3 py-3 text-neutral-700">
+                                                    <p className="inline-flex items-center gap-1 text-xs">
+                                                        <ShoppingBag className="size-3.5" />
+                                                        {order.items_quantity}{' '}
+                                                        item
+                                                    </p>
+                                                    {order.items_preview
+                                                        .length > 0 ? (
+                                                        <p className="mt-1 text-xs break-words whitespace-normal text-neutral-500">
+                                                            {order.items_preview.join(
+                                                                ', ',
+                                                            )}
+                                                        </p>
+                                                    ) : null}
+                                                </td>
+                                                <td className="px-3 py-3 font-medium text-[#1d1d1d]">
+                                                    {currencyFormatter.format(
+                                                        order.total_amount,
+                                                    )}
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    <Badge
+                                                        className={
+                                                            statusColorMap[
+                                                                order.status
+                                                            ] ??
+                                                            'bg-neutral-500 text-white'
+                                                        }
+                                                    >
+                                                        {order.status_label}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
+                                                        >
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                            >
+                                                                Action
+                                                                <ChevronDown className="size-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    setDetailOrder(
+                                                                        order,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Eye className="size-4" />
+                                                                Detail
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
                         </>
                     )}
 
-                    {visibleOrders.length > 0 && paginatedOrders.length > mobileRowPreviewLimit ? (
+                    {visibleOrders.length > 0 &&
+                    paginatedOrders.length > mobileRowPreviewLimit ? (
                         <div className="mt-3 md:hidden">
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setShowAllMobileRows((previous) => !previous)}
+                                onClick={() =>
+                                    setShowAllMobileRows(
+                                        (previous) => !previous,
+                                    )
+                                }
                             >
                                 {showAllMobileRows
                                     ? 'Tutup daftar'
@@ -622,7 +820,11 @@ export default function OrdersIndex({
                                     size="sm"
                                     variant="outline"
                                     disabled={currentPage <= 1}
-                                    onClick={() => setPage((previousPage) => Math.max(1, previousPage - 1))}
+                                    onClick={() =>
+                                        setPage((previousPage) =>
+                                            Math.max(1, previousPage - 1),
+                                        )
+                                    }
                                 >
                                     Prev
                                 </Button>
@@ -631,7 +833,14 @@ export default function OrdersIndex({
                                     size="sm"
                                     variant="outline"
                                     disabled={currentPage >= totalPages}
-                                    onClick={() => setPage((previousPage) => Math.min(totalPages, previousPage + 1))}
+                                    onClick={() =>
+                                        setPage((previousPage) =>
+                                            Math.min(
+                                                totalPages,
+                                                previousPage + 1,
+                                            ),
+                                        )
+                                    }
                                 >
                                     Next
                                 </Button>
@@ -661,57 +870,118 @@ export default function OrdersIndex({
                         {detailOrder ? (
                             <div className="space-y-4 text-base">
                                 <div className="rounded-lg border border-[#f0dde1] bg-[#fffafb] p-4">
-                                    <p className="text-xl font-semibold text-[#1d1d1d]">{detailOrder.order_number}</p>
-                                    <p className="text-base text-neutral-700">{detailOrder.branch_name ?? 'Unknown branch'} • Meja {detailOrder.table_code ?? '-'}</p>
-                                    <p className="text-base text-neutral-700">Channel: {detailOrder.channel.toUpperCase()}</p>
-                                </div>
-
-                                <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.08em] text-neutral-500">Pelanggan</p>
-                                    <p className="text-lg text-[#1d1d1d]">{detailOrder.customer_name ?? 'Guest'}</p>
-                                    <p className="text-base text-neutral-700">{detailOrder.customer_phone ?? '-'}</p>
-                                </div>
-
-                                <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.08em] text-neutral-500">Status & Waktu</p>
-                                    <div>
-                                        <Badge className={`px-3 py-1 text-sm ${statusColorMap[detailOrder.status] ?? 'bg-neutral-500 text-white'}`}>
-                                            {detailOrder.status_label}
-                                        </Badge>
-                                    </div>
+                                    <p className="text-xl font-semibold text-[#1d1d1d]">
+                                        {detailOrder.order_number}
+                                    </p>
                                     <p className="text-base text-neutral-700">
-                                        {detailOrder.placed_at ? new Date(detailOrder.placed_at).toLocaleString('id-ID') : '-'}
+                                        {detailOrder.branch_name ??
+                                            'Unknown branch'}{' '}
+                                        • Meja {detailOrder.table_code ?? '-'}
+                                    </p>
+                                    <p className="text-base text-neutral-700">
+                                        Channel:{' '}
+                                        {detailOrder.channel.toUpperCase()}
                                     </p>
                                 </div>
 
                                 <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.08em] text-neutral-500">Detail Item & Opsi</p>
-                                    <p className="text-lg text-[#1d1d1d]">{detailOrder.items_quantity} item</p>
+                                    <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+                                        Pelanggan
+                                    </p>
+                                    <p className="text-lg text-[#1d1d1d]">
+                                        {detailOrder.customer_name ?? 'Guest'}
+                                    </p>
+                                    <p className="text-base text-neutral-700">
+                                        {detailOrder.customer_phone ?? '-'}
+                                    </p>
+                                </div>
+
+                                <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
+                                    <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+                                        Status & Waktu
+                                    </p>
+                                    <div>
+                                        <Badge
+                                            className={`px-3 py-1 text-sm ${statusColorMap[detailOrder.status] ?? 'bg-neutral-500 text-white'}`}
+                                        >
+                                            {detailOrder.status_label}
+                                        </Badge>
+                                    </div>
+                                    <p className="text-base text-neutral-700">
+                                        {detailOrder.placed_at
+                                            ? new Date(
+                                                  detailOrder.placed_at,
+                                              ).toLocaleString('id-ID')
+                                            : '-'}
+                                    </p>
+                                </div>
+
+                                <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
+                                    <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+                                        Detail Item & Opsi
+                                    </p>
+                                    <p className="text-lg text-[#1d1d1d]">
+                                        {detailOrder.items_quantity} item
+                                    </p>
                                     {detailOrder.items_detail.length > 0 ? (
                                         <div className="space-y-3">
-                                            {detailOrder.items_detail.map((itemDetail, index) => (
-                                                <div key={`${detailOrder.id}-${index}`} className="rounded-md border border-[#f0dde1] bg-[#fffafb] p-3">
-                                                    <p className="text-lg font-medium text-[#1d1d1d]">{itemDetail.item_name} x{itemDetail.quantity}</p>
-                                                    <p className="text-sm text-neutral-700">{currencyFormatter.format(itemDetail.line_subtotal)}</p>
-                                                    <p className="text-sm text-neutral-600">
-                                                        Opsi/Catatan: {itemDetail.notes?.trim() ? itemDetail.notes : '-'}
-                                                    </p>
-                                                </div>
-                                            ))}
+                                            {detailOrder.items_detail.map(
+                                                (itemDetail, index) => (
+                                                    <div
+                                                        key={`${detailOrder.id}-${index}`}
+                                                        className="rounded-md border border-[#f0dde1] bg-[#fffafb] p-3"
+                                                    >
+                                                        <p className="text-lg font-medium text-[#1d1d1d]">
+                                                            {
+                                                                itemDetail.item_name
+                                                            }{' '}
+                                                            x
+                                                            {
+                                                                itemDetail.quantity
+                                                            }
+                                                        </p>
+                                                        <p className="text-sm text-neutral-700">
+                                                            {currencyFormatter.format(
+                                                                itemDetail.line_subtotal,
+                                                            )}
+                                                        </p>
+                                                        <p className="text-sm text-neutral-600">
+                                                            Opsi/Catatan:{' '}
+                                                            {itemDetail.notes?.trim()
+                                                                ? itemDetail.notes
+                                                                : '-'}
+                                                        </p>
+                                                    </div>
+                                                ),
+                                            )}
                                         </div>
                                     ) : (
-                                        <p className="text-base text-neutral-600">Tidak ada detail item.</p>
+                                        <p className="text-base text-neutral-600">
+                                            Tidak ada detail item.
+                                        </p>
                                     )}
                                 </div>
 
                                 <div className="rounded-lg border border-[#f0dde1] p-4">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.08em] text-neutral-500">Total</p>
-                                    <p className="text-2xl font-semibold text-[#1d1d1d]">{currencyFormatter.format(detailOrder.total_amount)}</p>
+                                    <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+                                        Total
+                                    </p>
+                                    <p className="text-2xl font-semibold text-[#1d1d1d]">
+                                        {currencyFormatter.format(
+                                            detailOrder.total_amount,
+                                        )}
+                                    </p>
                                 </div>
 
                                 <div className="rounded-lg border border-[#f0dde1] p-4">
-                                    <p className="text-sm font-semibold uppercase tracking-[0.08em] text-neutral-500">Catatan</p>
-                                    <p className="text-base text-neutral-700">{detailOrder.notes?.trim() ? detailOrder.notes : '-'}</p>
+                                    <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
+                                        Catatan
+                                    </p>
+                                    <p className="text-base text-neutral-700">
+                                        {detailOrder.notes?.trim()
+                                            ? detailOrder.notes
+                                            : '-'}
+                                    </p>
                                 </div>
                             </div>
                         ) : null}
@@ -722,7 +992,7 @@ export default function OrdersIndex({
     );
 }
 
-OrdersIndex.layout = (props: object) => ({
+OrdersIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Order Operations',

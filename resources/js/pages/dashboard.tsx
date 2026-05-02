@@ -2,16 +2,13 @@ import { Form, Head, router, usePage } from '@inertiajs/react';
 import {
     BarChart3,
     Building2,
-    MessageCircle,
     ReceiptText,
-    SendHorizontal,
     Table2,
     Timer,
     TrendingUp,
-    X,
 } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
     Bar,
     BarChart,
@@ -29,7 +26,6 @@ import {
 } from 'recharts';
 import { getEcho } from '@/lib/echo';
 import { dashboard } from '@/routes';
-import { ask } from '@/routes/assistant';
 
 type DashboardMetrics = {
     incoming_orders: number;
@@ -39,6 +35,8 @@ type DashboardMetrics = {
     active_tables: number;
     total_tables: number;
     gross_today: number;
+    order_value_today: number;
+    unpaid_order_value_today: number;
     order_sla_percent: number | null;
     sla_target_minutes: number;
 };
@@ -125,25 +123,11 @@ type SharedProps = {
     };
 };
 
-type ChatMessage = {
-    id: string;
-    role: 'user' | 'assistant';
-    content: string;
-    pending?: boolean;
-};
-
 type OperationsUpdatedPayload = {
     branch_id: number;
     order_id: number | null;
     reason: string;
     updated_at: string;
-};
-
-type AssistantResponsePayload = {
-    request_id: string;
-    message: string;
-    conversation_id: string | null;
-    generated_at: string;
 };
 
 const ALL_BRANCHES = 'all';
@@ -178,38 +162,6 @@ const statusBadgeClass: Record<string, string> = {
     served: 'bg-emerald-600 text-white',
     completed: 'bg-emerald-700 text-white',
     cancelled: 'bg-rose-600 text-white',
-};
-
-const generateRequestId = (): string => {
-    if (
-        typeof crypto !== 'undefined' &&
-        typeof crypto.randomUUID === 'function'
-    ) {
-        return crypto.randomUUID();
-    }
-
-    return `req-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
-};
-
-const resolveAssistantPeriod = (prompt: string): 'today' | '7d' | '30d' => {
-    const normalizedPrompt = prompt.toLowerCase();
-
-    if (
-        normalizedPrompt.includes('hari ini') ||
-        normalizedPrompt.includes('today')
-    ) {
-        return 'today';
-    }
-
-    if (
-        normalizedPrompt.includes('30 hari') ||
-        normalizedPrompt.includes('30d') ||
-        normalizedPrompt.includes('bulan ini')
-    ) {
-        return '30d';
-    }
-
-    return '7d';
 };
 
 function MetricCard({
@@ -290,13 +242,6 @@ export default function DashboardPage() {
         },
     } = usePage<PageProps & SharedProps>().props;
 
-    const [assistantPrompt, setAssistantPrompt] = useState('');
-    const [chatOpen, setChatOpen] = useState(false);
-    const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-    const [conversationId, setConversationId] = useState<string | null>(null);
-    const [assistantError, setAssistantError] = useState('');
-    const [isAskingAssistant, setIsAskingAssistant] = useState(false);
-
     useEffect(() => {
         const echo = getEcho();
 
@@ -330,71 +275,12 @@ export default function DashboardPage() {
             });
         };
 
-        const handleAssistantResponse = (
-            payload: AssistantResponsePayload,
-        ): void => {
-            if (!payload.message || !payload.request_id) {
-                return;
-            }
-
-            setConversationId(
-                (previousConversationId) =>
-                    payload.conversation_id ?? previousConversationId,
-            );
-
-            setChatMessages((previousMessages) => {
-                const placeholderId = `assistant-${payload.request_id}`;
-                const placeholderIndex = previousMessages.findIndex(
-                    (message) => message.id === placeholderId,
-                );
-
-                if (placeholderIndex !== -1) {
-                    return previousMessages.map((message) =>
-                        message.id === placeholderId
-                            ? {
-                                  ...message,
-                                  content: payload.message,
-                                  pending: false,
-                              }
-                            : message,
-                    );
-                }
-
-                const responseId = `assistant-response-${payload.request_id}`;
-
-                if (
-                    previousMessages.some(
-                        (message) => message.id === responseId,
-                    )
-                ) {
-                    return previousMessages;
-                }
-
-                return [
-                    ...previousMessages,
-                    {
-                        id: responseId,
-                        role: 'assistant',
-                        content: payload.message,
-                    },
-                ];
-            });
-
-            setIsAskingAssistant(false);
-            setAssistantPrompt('');
-        };
-
         channel.listen('.operations.updated', handleOperationsUpdated);
-        channel.listen('.assistant.response', handleAssistantResponse);
 
         return () => {
             channel.stopListening(
                 '.operations.updated',
                 handleOperationsUpdated,
-            );
-            channel.stopListening(
-                '.assistant.response',
-                handleAssistantResponse,
             );
         };
     }, [filters.branch_id, filters.show_all_branches, userId]);
@@ -414,12 +300,6 @@ export default function DashboardPage() {
 
         return selectedBranch?.name ?? branches[0]?.name ?? 'Cabang aktif';
     }, [branches, filters.show_all_branches, selectedBranch]);
-
-    useEffect(() => {
-        setConversationId(null);
-        setChatMessages([]);
-        setAssistantError('');
-    }, [filters.branch_id, filters.show_all_branches]);
 
     const incomingDeltaText = useMemo(() => {
         if (metrics.incoming_delta_percent === null) {
@@ -471,113 +351,6 @@ export default function DashboardPage() {
     const hasBranchPerformance = branchPerformance.some(
         (point) => point.gross_revenue > 0 || point.orders_count > 0,
     );
-
-    const submitAssistantPrompt = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        const prompt = assistantPrompt.trim();
-
-        if (!prompt) {
-            return;
-        }
-
-        setIsAskingAssistant(true);
-        setAssistantError('');
-
-        const requestId = generateRequestId();
-        const userMessageId = `user-${requestId}`;
-        const assistantPlaceholderId = `assistant-${requestId}`;
-        const period = resolveAssistantPeriod(prompt);
-
-        try {
-            const csrfToken =
-                document
-                    .querySelector('meta[name="csrf-token"]')
-                    ?.getAttribute('content') ?? '';
-
-            setChatMessages((previousMessages) => [
-                ...previousMessages,
-                {
-                    id: userMessageId,
-                    role: 'user',
-                    content: prompt,
-                },
-                {
-                    id: assistantPlaceholderId,
-                    role: 'assistant',
-                    content: 'Sedang memproses insight Anda...',
-                    pending: true,
-                },
-            ]);
-
-            setAssistantPrompt('');
-
-            const response = await fetch(ask.url(), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Accept: 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: JSON.stringify({
-                    prompt,
-                    conversation_id: conversationId,
-                    request_id: requestId,
-                    period,
-                    branch_id: filters.branch_id,
-                    include_all_branches: filters.show_all_branches,
-                }),
-            });
-
-            const payload = (await response.json()) as {
-                message?: string;
-                conversation_id?: string | null;
-                request_id?: string;
-            };
-
-            if (!response.ok || !payload.message) {
-                throw new Error(
-                    payload.message ??
-                        'AI assistant belum bisa dipakai sekarang.',
-                );
-            }
-
-            const responseRequestId = payload.request_id ?? requestId;
-
-            setChatMessages((previousMessages) => [
-                ...previousMessages.map((message) =>
-                    message.id === `assistant-${responseRequestId}`
-                        ? {
-                              ...message,
-                              content: payload.message ?? message.content,
-                              pending: false,
-                          }
-                        : message,
-                ),
-            ]);
-            setConversationId(payload.conversation_id ?? conversationId);
-        } catch (error) {
-            const message =
-                error instanceof Error
-                    ? error.message
-                    : 'Terjadi kendala saat memanggil AI assistant.';
-
-            setAssistantError(message);
-            setChatMessages((previousMessages) => [
-                ...previousMessages.map((chatMessage) =>
-                    chatMessage.id === assistantPlaceholderId
-                        ? {
-                              ...chatMessage,
-                              content: message,
-                              pending: false,
-                          }
-                        : chatMessage,
-                ),
-            ]);
-        } finally {
-            setIsAskingAssistant(false);
-        }
-    };
 
     return (
         <>
@@ -659,7 +432,7 @@ export default function DashboardPage() {
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
                                 <p className="text-xs text-neutral-500">
-                                    Omzet hari ini
+                                    Pendapatan terbayar hari ini
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
                                     {currencyFormatter.format(
@@ -667,7 +440,14 @@ export default function DashboardPage() {
                                     )}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
-                                    Pembayaran berhasil yang sudah tercatat
+                                    Nilai order hari ini{' '}
+                                    {currencyFormatter.format(
+                                        metrics.order_value_today,
+                                    )}{' '}
+                                    • belum lunas{' '}
+                                    {currencyFormatter.format(
+                                        metrics.unpaid_order_value_today,
+                                    )}
                                 </p>
                             </div>
 
@@ -717,7 +497,7 @@ export default function DashboardPage() {
                                     {showBranchComparison && topBranch
                                         ? `${currencyFormatter.format(topBranch.gross_revenue)} dalam 7 hari`
                                         : topChannel
-                                          ? `${numberFormatter.format(topChannel.orders_count)} order dalam 7 hari`
+                                          ? `${numberFormatter.format(topChannel.orders_count)} order • nilai ${currencyFormatter.format(topChannel.gross_revenue)} dalam 7 hari`
                                           : 'Belum ada transaksi dominan'}
                                 </p>
                             </div>
@@ -754,8 +534,8 @@ export default function DashboardPage() {
 
                 <section className="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
                     <ChartCard
-                        title="Tren omzet dan order 7 hari terakhir"
-                        description={`Cocok untuk membaca ritme performa ${activeScopeLabel.toLowerCase()} tanpa harus pindah ke laporan detail.`}
+                        title="Tren pendapatan terbayar dan order 7 hari terakhir"
+                        description={`Bar menunjukkan pembayaran yang sudah lunas, garis menunjukkan order masuk untuk ${activeScopeLabel.toLowerCase()}.`}
                     >
                         {hasOverviewTrend ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -800,7 +580,9 @@ export default function DashboardPage() {
                                     />
                                     <Tooltip
                                         formatter={(value, name) => {
-                                            if (name === 'Omzet') {
+                                            if (
+                                                name === 'Pendapatan terbayar'
+                                            ) {
                                                 return [
                                                     currencyFormatter.format(
                                                         Number(value),
@@ -822,7 +604,7 @@ export default function DashboardPage() {
                                     <Bar
                                         yAxisId="left"
                                         dataKey="gross_revenue"
-                                        name="Omzet"
+                                        name="Pendapatan terbayar"
                                         radius={[10, 10, 0, 0]}
                                         fill="#f1a1ad"
                                     />
@@ -839,7 +621,7 @@ export default function DashboardPage() {
                                 </ComposedChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada aktivitas order atau omzet pada 7 hari terakhir." />
+                            <ChartEmptyState message="Belum ada order atau pembayaran terbayar pada 7 hari terakhir." />
                         )}
                     </ChartCard>
 
@@ -1194,102 +976,6 @@ export default function DashboardPage() {
                     )}
                 </section>
             </div>
-
-            <button
-                type="button"
-                onClick={() => setChatOpen(true)}
-                className="fixed right-6 bottom-6 z-40 inline-flex items-center gap-2 rounded-full bg-[#b11226] px-4 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_-16px_rgba(177,18,38,0.9)] transition hover:bg-[#920f1f]"
-            >
-                <MessageCircle className="size-5" />
-                Owner Chat AI
-            </button>
-
-            {chatOpen ? (
-                <section className="fixed right-6 bottom-24 z-50 flex h-[70vh] w-[min(92vw,32rem)] flex-col rounded-2xl border border-[#efd3d8] bg-white shadow-[0_30px_70px_-30px_rgba(0,0,0,0.35)]">
-                    <header className="flex items-center justify-between border-b border-[#f1d9dd] px-4 py-3">
-                        <div>
-                            <p className="text-xs tracking-[0.12em] text-[#8f1e31] uppercase">
-                                Owner AI Assistant
-                            </p>
-                            <h2 className="text-sm font-semibold text-[#1d1d1d]">
-                                Insight operasional {activeScopeLabel}
-                            </h2>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => setChatOpen(false)}
-                            className="rounded-md p-1.5 text-neutral-500 transition hover:bg-[#f8eef1] hover:text-[#8f1e31]"
-                            aria-label="Tutup chat"
-                        >
-                            <X className="size-4" />
-                        </button>
-                    </header>
-
-                    <div className="flex-1 space-y-3 overflow-y-auto bg-[#fff9fa] p-4">
-                        {chatMessages.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-3 py-3 text-sm text-neutral-500">
-                                Tanyakan insight operasional Anda, misalnya:
-                                "stok bahan apa yang perlu saya restock dulu
-                                hari ini?" atau "channel order mana yang paling
-                                kuat 30 hari terakhir?"
-                            </div>
-                        ) : null}
-
-                        {chatMessages.map((message) => (
-                            <article
-                                key={message.id}
-                                className={`max-w-[90%] rounded-xl px-3 py-2 text-sm leading-relaxed ${
-                                    message.role === 'user'
-                                        ? 'ml-auto bg-[#b11226] text-white'
-                                        : 'border border-[#efd3d8] bg-white text-neutral-700'
-                                }`}
-                            >
-                                {message.content}
-                                {message.pending ? (
-                                    <span className="ml-1 inline-block animate-pulse text-xs text-neutral-400">
-                                        ...
-                                    </span>
-                                ) : null}
-                            </article>
-                        ))}
-                    </div>
-
-                    <form
-                        onSubmit={submitAssistantPrompt}
-                        className="space-y-2 border-t border-[#f1d9dd] p-4"
-                    >
-                        <textarea
-                            value={assistantPrompt}
-                            onChange={(event) =>
-                                setAssistantPrompt(event.target.value)
-                            }
-                            placeholder="Tanya insight operasional hari ini, 7 hari, atau 30 hari terakhir..."
-                            rows={3}
-                            className="w-full rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
-                        />
-
-                        {assistantError ? (
-                            <p className="text-xs text-rose-600">
-                                {assistantError}
-                            </p>
-                        ) : null}
-
-                        <div className="flex items-center justify-between gap-3">
-                            <p className="text-xs text-neutral-500">
-                                AI membaca scope dashboard aktif: {activeScopeLabel}.
-                            </p>
-                            <button
-                                type="submit"
-                                disabled={isAskingAssistant}
-                                className="inline-flex items-center gap-2 rounded-xl bg-[#b11226] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#920f1f] disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <SendHorizontal className="size-4" />
-                                {isAskingAssistant ? 'Memproses...' : 'Kirim'}
-                            </button>
-                        </div>
-                    </form>
-                </section>
-            ) : null}
         </>
     );
 }

@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Kitchen;
 
 use App\Enums\OrderStatus;
-use App\Events\OrderStatusUpdated;
 use App\Events\OperationsUpdated;
+use App\Events\OrderStatusUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class KitchenBoardController extends Controller
 {
@@ -31,7 +31,7 @@ class KitchenBoardController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
@@ -54,8 +54,12 @@ class KitchenBoardController extends Controller
             ? ($request->user()?->hasBranchPermission($selectedBranchId, 'manage-orders') ?? false)
             : ($request->user()?->hasAnyBranchPermissionIn($branchIds, 'manage-orders') ?? false);
 
-        // Map statuses to kitchen board sections
-        $incomingStatusValues = [OrderStatus::Confirmed->value];
+        // Surface QR orders immediately. New orders still need staff confirmation,
+        // but hiding them from the kitchen board makes the handoff look broken.
+        $incomingStatusValues = [
+            OrderStatus::New->value,
+            OrderStatus::Confirmed->value,
+        ];
         $preparingStatusValues = [OrderStatus::Preparing->value];
         $readyStatusValues = [OrderStatus::Ready->value];
 
@@ -84,7 +88,7 @@ class KitchenBoardController extends Controller
             ];
         };
 
-        // Get incoming orders that are already confirmed by cashier.
+        // Get incoming orders that either need confirmation or are ready to enter prep.
         $incomingOrders = Order::query()
             ->whereIn('branch_id', $branches->pluck('id'))
             ->when($selectedBranchId !== null, fn ($query) => $query->where('branch_id', $selectedBranchId))
@@ -145,7 +149,7 @@ class KitchenBoardController extends Controller
             ],
             'sections' => [
                 'incoming' => [
-                    'label' => 'Pesanan Masuk',
+                    'label' => 'Perlu Konfirmasi',
                     'color' => 'bg-orange-50',
                     'border' => 'border-orange-200',
                     'orders' => $incomingOrders,
@@ -165,6 +169,9 @@ class KitchenBoardController extends Controller
             ],
             'metrics' => [
                 'incoming_count' => count($incomingOrders),
+                'needs_confirmation_count' => $incomingOrders
+                    ->where('status', OrderStatus::New->value)
+                    ->count(),
                 'preparing_count' => count($preparingOrders),
                 'ready_count' => count($readyOrders),
             ],

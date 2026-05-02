@@ -230,7 +230,7 @@ class PromoController extends Controller
         }
 
         if ($promo->branch_id === null) {
-            return (int) $promo->user_id === (int) $user->id || $user->hasRole('owner');
+            return (int) $promo->user_id === (int) $user->id;
         }
 
         return $user->hasBranchPermission((int) $promo->branch_id, 'manage-orders')

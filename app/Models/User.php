@@ -72,10 +72,6 @@ class User extends Authenticatable
      */
     public function accessibleBranchesQuery(): Builder
     {
-        if ($this->hasRole('owner')) {
-            return Branch::query();
-        }
-
         return Branch::query()
             ->where(function (Builder $query): void {
                 $query->where('user_id', $this->id)
@@ -109,10 +105,6 @@ class User extends Authenticatable
      */
     public function hasAnyBranchPermission(Branch|int $branch, array $permissionNames): bool
     {
-        if ($this->hasRole('owner')) {
-            return true;
-        }
-
         $branchId = $branch instanceof Branch ? $branch->id : (int) $branch;
         $branchOwnerId = $branch instanceof Branch
             ? (int) ($branch->getAttribute('user_id')
@@ -141,10 +133,6 @@ class User extends Authenticatable
      */
     public function hasAnyBranchPermissionIn(array $branchIds, string|array $permissionNames): bool
     {
-        if ($this->hasRole('owner')) {
-            return true;
-        }
-
         if ($branchIds === []) {
             return false;
         }

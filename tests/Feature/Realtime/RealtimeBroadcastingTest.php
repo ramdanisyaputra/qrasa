@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrderSource;
 use App\Events\OperationsUpdated;
 use App\Events\OwnerAssistantResponseReady;
 use App\Events\QrOrderUpdated;
@@ -114,6 +115,7 @@ test('creating cashier order broadcasts operations update event', function () {
     $this->actingAs($owner)
         ->post(route('cashier-orders.store'), [
             'branch_id' => $branch->id,
+            'order_source' => OrderSource::TakeAway->value,
             'items' => [
                 [
                     'menu_item_id' => $menuItem->id,

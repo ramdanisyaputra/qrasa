@@ -1,25 +1,27 @@
-import { Form, Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Plus, Shield } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Link } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { store as storeRole } from '@/routes/roles';
+import { index as rolesIndex, store as storeRole } from '@/routes/roles';
 
 type Permission = {
     id: number;
     name: string;
 };
 
-export default function RoleCreate() {
+type Props = {
+    available_permissions: Permission[];
+};
+
+export default function RoleCreate({ available_permissions }: Props) {
     const [roleName, setRoleName] = useState('');
     const [selectedPermissions, setSelectedPermissions] = useState<number[]>([]);
-    const [availablePermissions, setAvailablePermissions] = useState<Permission[]>([]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isLoading, setIsLoading] = useState(false);
 
@@ -37,6 +39,7 @@ export default function RoleCreate() {
         if (!roleName.trim()) {
             setErrors({ name: 'Role name is required' });
             setIsLoading(false);
+
             return;
         }
 
@@ -47,7 +50,7 @@ export default function RoleCreate() {
         });
 
         try {
-            const response = await fetch(storeRole(), {
+            const response = await fetch(storeRole.url(), {
                 method: 'POST',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
@@ -56,7 +59,7 @@ export default function RoleCreate() {
             });
 
             if (response.ok) {
-                window.location.href = '/roles';
+                window.location.href = rolesIndex.url();
             } else {
                 const data = await response.json();
                 setErrors(data.errors || { general: 'Failed to create role' });
@@ -74,10 +77,13 @@ export default function RoleCreate() {
             <Head title="Create Role" />
             <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                    <Link href="/roles" className="hover:opacity-70">
+                    <Link href={rolesIndex.url()} className="hover:opacity-70">
                         <ArrowLeft className="h-5 w-5" />
                     </Link>
-                    <Heading icon={Shield} title="Create New Role" />
+                    <div className="flex items-center gap-2">
+                        <Shield className="h-5 w-5 text-gray-500" />
+                        <Heading title="Create New Role" />
+                    </div>
                 </div>
 
                 <Card className="mx-auto max-w-2xl">
@@ -104,8 +110,8 @@ export default function RoleCreate() {
                                 <Label className="text-base font-semibold">Permissions</Label>
                                 <p className="mt-1 text-sm text-gray-600">Select which permissions this role should have</p>
                                 <div className="mt-3 max-h-96 space-y-3 overflow-y-auto rounded-md border border-gray-200 bg-gray-50 p-4">
-                                    {availablePermissions && availablePermissions.length > 0 ? (
-                                        availablePermissions.map((permission) => (
+                                    {available_permissions && available_permissions.length > 0 ? (
+                                        available_permissions.map((permission) => (
                                             <div key={permission.id} className="flex items-center space-x-3">
                                                 <Checkbox
                                                     id={`permission-${permission.id}`}
@@ -127,7 +133,7 @@ export default function RoleCreate() {
                             </div>
 
                             <div className="flex justify-end gap-3 border-t pt-6">
-                                <Link href="/roles">
+                                <Link href={rolesIndex.url()}>
                                     <Button type="button" variant="outline">
                                         Cancel
                                     </Button>

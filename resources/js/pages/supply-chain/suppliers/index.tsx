@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -91,13 +91,18 @@ export default function SuppliersIndex({
 }: Props) {
     const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
     const form = useForm<SupplierForm>(createBlankForm(selectedBranchId));
+    const formRef = useRef(form);
+
+    useEffect(() => {
+        formRef.current = form;
+    }, [form]);
 
     useEffect(() => {
         if (editingSupplier !== null) {
             return;
         }
 
-        form.setData(createBlankForm(selectedBranchId));
+        formRef.current.setData(createBlankForm(selectedBranchId));
     }, [editingSupplier, selectedBranchId]);
 
     const resetForm = () => {

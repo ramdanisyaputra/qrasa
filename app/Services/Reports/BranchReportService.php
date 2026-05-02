@@ -68,6 +68,10 @@ class BranchReportService
             ->whereBetween('paid_at', [$dateFrom, $dateTo]);
 
         $grossRevenue = round((float) (clone $paidOrdersQuery)->sum('total_amount'), 2);
+        $placedOrderValue = round((float) (clone $ordersPlacedQuery)->sum('total_amount'), 2);
+        $unpaidOrderValue = round((float) (clone $ordersPlacedQuery)
+            ->whereNull('paid_at')
+            ->sum('total_amount'), 2);
         $paidOrdersCount = (clone $paidOrdersQuery)->count();
         $totalOrdersCount = (clone $ordersPlacedQuery)->count();
         $cancelledOrdersCount = (clone $ordersAllQuery)
@@ -76,6 +80,8 @@ class BranchReportService
 
         $summary = [
             'gross_revenue' => $grossRevenue,
+            'placed_order_value' => $placedOrderValue,
+            'unpaid_order_value' => $unpaidOrderValue,
             'total_orders' => $totalOrdersCount,
             'paid_orders' => $paidOrdersCount,
             'cancelled_orders' => $cancelledOrdersCount,

@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { Package, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -132,7 +132,7 @@ const normalizeDecimalInput = (
     options?: { allowNegative?: boolean },
 ): string => {
     const allowNegative = options?.allowNegative ?? false;
-    const sanitizedValue = value.replace(/[^\d,.\-]/g, '');
+    const sanitizedValue = value.replace(/[^\d,.-]/g, '');
     const isNegative = allowNegative && sanitizedValue.startsWith('-');
     const unsignedValue = sanitizedValue.replace(/-/g, '');
     const separatorMatch = unsignedValue.match(/[,.]/);
@@ -178,17 +178,22 @@ export default function IngredientsIndex({
     const form = useForm<IngredientForm>(
         createBlankIngredientForm(selectedBranchId),
     );
+    const formRef = useRef(form);
     const adjustmentForm = useForm<AdjustmentForm>({
         quantity_change: '',
         notes: '',
     });
 
     useEffect(() => {
+        formRef.current = form;
+    }, [form]);
+
+    useEffect(() => {
         if (editingIngredient !== null) {
             return;
         }
 
-        form.setData(createBlankIngredientForm(selectedBranchId));
+        formRef.current.setData(createBlankIngredientForm(selectedBranchId));
     }, [editingIngredient, selectedBranchId]);
 
     const resetIngredientForm = () => {

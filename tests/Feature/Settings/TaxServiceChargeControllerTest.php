@@ -67,26 +67,27 @@ test('owner can update tax settings with large nominal service charge', function
     expect($configuration->is_service_charge_active)->toBeTrue();
 });
 
-test('global owner can view tax and service charge settings for any branch', function () {
+test('owner role cannot view tax and service charge settings for another owners branch', function () {
     Permission::firstOrCreate(['name' => 'manage-tax-settings', 'guard_name' => 'web']);
     Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
 
-    /** @var User $globalOwner */
-    $globalOwner = User::factory()->create();
-    $globalOwner->assignRole('owner');
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    $owner->assignRole('owner');
+    $ownedBranch = $owner->branches()->firstOrFail();
 
     /** @var Branch $branch */
-    $branch = Branch::factory()->create([
+    $foreignBranch = Branch::factory()->create([
         'user_id' => User::factory()->create()->id,
         'name' => 'QRasa Any Branch',
     ]);
 
-    $this->actingAs($globalOwner)
-        ->get(route('tax-service-charge.index', ['branch' => $branch->slug]))
+    $this->actingAs($owner)
+        ->get(route('tax-service-charge.index', ['branch' => $foreignBranch->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('tax-service-charge/index')
-            ->where('branch.slug', $branch->slug)
+            ->where('branch.slug', $ownedBranch->slug)
         );
 });
 

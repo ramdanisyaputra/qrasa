@@ -58,6 +58,7 @@ type Props = {
     };
     metrics: {
         incoming_count: number;
+        needs_confirmation_count: number;
         preparing_count: number;
         ready_count: number;
     };
@@ -139,7 +140,11 @@ export default function KitchenBoard({
     } = usePage<SharedProps>().props;
 
     const [selectedBranchId, setSelectedBranchId] = useState<string>(
-        filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ? String(filters.branch_id) : ALL_BRANCHES),
+        filters.show_all_branches
+            ? ALL_BRANCHES
+            : filters.branch_id
+              ? String(filters.branch_id)
+              : ALL_BRANCHES,
     );
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
@@ -152,8 +157,14 @@ export default function KitchenBoard({
 
         const channel = echo.private(`users.${userId}`);
 
-        const handleOperationsUpdated = (payload: OperationsUpdatedPayload): void => {
-            if (!filters.show_all_branches && typeof filters.branch_id === 'number' && payload.branch_id !== filters.branch_id) {
+        const handleOperationsUpdated = (
+            payload: OperationsUpdatedPayload,
+        ): void => {
+            if (
+                !filters.show_all_branches &&
+                typeof filters.branch_id === 'number' &&
+                payload.branch_id !== filters.branch_id
+            ) {
                 return;
             }
 
@@ -165,7 +176,10 @@ export default function KitchenBoard({
         channel.listen('.operations.updated', handleOperationsUpdated);
 
         return () => {
-            channel.stopListening('.operations.updated', handleOperationsUpdated);
+            channel.stopListening(
+                '.operations.updated',
+                handleOperationsUpdated,
+            );
         };
     }, [filters.branch_id, filters.show_all_branches, userId]);
 
@@ -175,6 +189,9 @@ export default function KitchenBoard({
 
     const getAvailableStatusOptions = (currentStatus: string): StatusOption[] =>
         kitchenStatusOptions[currentStatus] ?? [];
+
+    const getPrimaryActionLabel = (order: Order): string =>
+        getAvailableStatusOptions(order.status)[0]?.label ?? 'Ubah Status';
 
     const handleStatusChange = (order: Order) => {
         const nextOptions = getAvailableStatusOptions(order.status);
@@ -215,7 +232,13 @@ export default function KitchenBoard({
         ? getAvailableStatusOptions(editingOrder.status)
         : [];
 
-    const OrderCard = ({ order, section }: { order: Order; section: Section }) => {
+    const OrderCard = ({
+        order,
+        section,
+    }: {
+        order: Order;
+        section: Section;
+    }) => {
         const elapsedMinutes = formatMinutesElapsed(order.placed_at);
 
         return (
@@ -228,9 +251,15 @@ export default function KitchenBoard({
                         <p className="text-sm font-bold text-[#1d1d1d]">
                             Pesanan #{order.order_number}
                         </p>
+                        <p className="mt-1 inline-flex rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#8f1e31] ring-1 ring-[#f0d3d8]">
+                            {order.status_label}
+                        </p>
                         {order.table_code && (
                             <p className="mt-1 text-xs text-neutral-600">
-                                Meja: <span className="font-semibold">{order.table_code}</span>
+                                Meja:{' '}
+                                <span className="font-semibold">
+                                    {order.table_code}
+                                </span>
                             </p>
                         )}
                     </div>
@@ -250,18 +279,30 @@ export default function KitchenBoard({
                     </div>
                 )}
 
+                {order.status === 'new' ? (
+                    <div className="mb-3 rounded-lg border border-orange-200 bg-orange-50 p-2 text-xs text-orange-800">
+                        Order QR baru. Konfirmasi dulu supaya dapur mulai
+                        memproses pesanan ini.
+                    </div>
+                ) : null}
+
                 <div className="mb-4 space-y-2">
                     {order.items_detail.map((item, idx) => (
-                        <div key={idx} className="border-l-2 border-neutral-200 pl-3 text-xs">
+                        <div
+                            key={idx}
+                            className="border-l-2 border-neutral-200 pl-3 text-xs"
+                        >
                             <p className="font-semibold text-neutral-800">
-                                {item.item_name} × <span className="text-base">{item.quantity}</span>
+                                {item.item_name} ×{' '}
+                                <span className="text-base">
+                                    {item.quantity}
+                                </span>
                             </p>
                             {item.notes && (
                                 <p className="mt-1 text-neutral-600">
-                                    <span className="text-[10px] uppercase text-neutral-500">
+                                    <span className="text-[10px] text-neutral-500 uppercase">
                                         Note:
-                                    </span>
-                                    {' '}
+                                    </span>{' '}
                                     {item.notes}
                                 </p>
                             )}
@@ -274,7 +315,7 @@ export default function KitchenBoard({
                     className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                     disabled={!canUpdateOrders || processing}
                 >
-                    Ubah Status
+                    {getPrimaryActionLabel(order)}
                 </Button>
             </div>
         );
@@ -289,16 +330,24 @@ export default function KitchenBoard({
                 <section className="rounded-2xl border border-[#efc8cf] bg-[linear-gradient(140deg,#ffffff_0%,#fff5f7_70%,#fce7ea_100%)] p-5 md:p-7">
                     <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div>
-                            <p className="text-xs uppercase tracking-[0.16em] text-[#8f1e31]">
+                            <p className="text-xs tracking-[0.16em] text-[#8f1e31] uppercase">
                                 Real-Time Operations
                             </p>
                             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#151515] md:text-3xl">
                                 Kitchen Board
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm text-neutral-600">
-                                Pantau pesanan masuk, kelola progres persiapan, dan tandai siap
-                                diantar.
+                                Pantau order QR baru, konfirmasi pesanan yang
+                                siap masuk dapur, lalu kelola progres sampai
+                                siap diantar.
                             </p>
+                            {metrics.needs_confirmation_count > 0 ? (
+                                <p className="mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-medium text-orange-800">
+                                    {metrics.needs_confirmation_count} order
+                                    baru perlu dikonfirmasi sebelum masuk proses
+                                    masak.
+                                </p>
+                            ) : null}
                         </div>
                     </div>
                 </section>
@@ -306,15 +355,18 @@ export default function KitchenBoard({
                 {/* Metrics */}
                 <section className="grid gap-3 sm:grid-cols-3">
                     <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-center">
-                        <p className="text-xs uppercase tracking-[0.12em] text-orange-700">
-                            Pesanan Masuk
+                        <p className="text-xs tracking-[0.12em] text-orange-700 uppercase">
+                            Perlu Konfirmasi
                         </p>
                         <p className="mt-2 text-3xl font-bold text-orange-600">
                             {metrics.incoming_count}
                         </p>
+                        <p className="mt-1 text-xs text-orange-800">
+                            {metrics.needs_confirmation_count} order baru
+                        </p>
                     </div>
                     <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-center">
-                        <p className="text-xs uppercase tracking-[0.12em] text-blue-700">
+                        <p className="text-xs tracking-[0.12em] text-blue-700 uppercase">
                             Sedang Disiapkan
                         </p>
                         <p className="mt-2 text-3xl font-bold text-blue-600">
@@ -322,7 +374,7 @@ export default function KitchenBoard({
                         </p>
                     </div>
                     <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
-                        <p className="text-xs uppercase tracking-[0.12em] text-green-700">
+                        <p className="text-xs tracking-[0.12em] text-green-700 uppercase">
                             Siap Diantar
                         </p>
                         <p className="mt-2 text-3xl font-bold text-green-600">
@@ -338,14 +390,22 @@ export default function KitchenBoard({
                             <label className="block text-sm font-medium text-[#1d1d1d]">
                                 Filter Cabang
                             </label>
-                            <Select value={String(selectedBranchId ?? ALL_BRANCHES)} onValueChange={handleBranchChange}>
+                            <Select
+                                value={String(selectedBranchId ?? ALL_BRANCHES)}
+                                onValueChange={handleBranchChange}
+                            >
                                 <SelectTrigger className="mt-2 border-[#ebd5d9]">
                                     <SelectValue placeholder="Semua cabang" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={ALL_BRANCHES}>Semua cabang</SelectItem>
+                                    <SelectItem value={ALL_BRANCHES}>
+                                        Semua cabang
+                                    </SelectItem>
                                     {branches.map((branch) => (
-                                        <SelectItem key={branch.id} value={String(branch.id)}>
+                                        <SelectItem
+                                            key={branch.id}
+                                            value={String(branch.id)}
+                                        >
                                             {branch.name}
                                         </SelectItem>
                                     ))}
@@ -372,7 +432,11 @@ export default function KitchenBoard({
                             </div>
                             <div className="space-y-3">
                                 {section.orders.map((order) => (
-                                    <OrderCard key={order.id} order={order} section={section} />
+                                    <OrderCard
+                                        key={order.id}
+                                        order={order}
+                                        section={section}
+                                    />
                                 ))}
                                 {section.orders.length === 0 && (
                                     <div className="rounded-lg border-2 border-dashed border-neutral-300 py-8 text-center text-sm text-neutral-500">
@@ -398,7 +462,11 @@ export default function KitchenBoard({
                             </div>
                             <div className="space-y-3">
                                 {section.orders.map((order) => (
-                                    <OrderCard key={order.id} order={order} section={section} />
+                                    <OrderCard
+                                        key={order.id}
+                                        order={order}
+                                        section={section}
+                                    />
                                 ))}
                                 {section.orders.length === 0 && (
                                     <div className="rounded-lg border-2 border-dashed border-neutral-300 py-8 text-center text-sm text-neutral-500">
@@ -412,7 +480,10 @@ export default function KitchenBoard({
             </div>
 
             {/* Status Update Dialog */}
-            <Dialog open={editingOrder !== null} onOpenChange={(open) => !open && setEditingOrder(null)}>
+            <Dialog
+                open={editingOrder !== null}
+                onOpenChange={(open) => !open && setEditingOrder(null)}
+            >
                 <DialogContent>
                     <DialogTitle>Ubah Status Pesanan</DialogTitle>
                     <DialogDescription>
@@ -422,35 +493,46 @@ export default function KitchenBoard({
                     </DialogDescription>
 
                     {editingOrder && canUpdateOrders ? (
-                        <form onSubmit={handleUpdateStatus} className="space-y-4">
+                        <form
+                            onSubmit={handleUpdateStatus}
+                            className="space-y-4"
+                        >
                             <div className="grid gap-2">
                                 <label className="text-sm font-medium text-neutral-700">
                                     Status
                                 </label>
                                 <Select
                                     value={data.status}
-                                    onValueChange={(value) => setData('status', value)}
+                                    onValueChange={(value) =>
+                                        setData('status', value)
+                                    }
                                 >
                                     <SelectTrigger>
                                         <SelectValue placeholder="Pilih status" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {availableStatusOptions.map((statusOption) => (
-                                            <SelectItem
-                                                key={statusOption.value}
-                                                value={statusOption.value}
-                                            >
-                                                {statusOption.label}
-                                            </SelectItem>
-                                        ))}
+                                        {availableStatusOptions.map(
+                                            (statusOption) => (
+                                                <SelectItem
+                                                    key={statusOption.value}
+                                                    value={statusOption.value}
+                                                >
+                                                    {statusOption.label}
+                                                </SelectItem>
+                                            ),
+                                        )}
                                     </SelectContent>
                                 </Select>
                                 {errors.status && (
-                                    <p className="text-sm text-red-600">{errors.status}</p>
+                                    <p className="text-sm text-red-600">
+                                        {errors.status}
+                                    </p>
                                 )}
                                 {availableStatusOptions.length === 1 && (
                                     <p className="text-xs text-neutral-500">
-                                        Status berikutnya mengikuti alur operasional dapur.
+                                        Status berikutnya mengikuti alur
+                                        operasional dapur. Order baru akan masuk
+                                        ke dapur setelah dikonfirmasi.
                                     </p>
                                 )}
                             </div>
@@ -474,7 +556,8 @@ export default function KitchenBoard({
                         </form>
                     ) : (
                         <p className="text-sm text-neutral-600">
-                            Anda tidak memiliki izin untuk mengubah status pesanan.
+                            Anda tidak memiliki izin untuk mengubah status
+                            pesanan.
                         </p>
                     )}
                 </DialogContent>

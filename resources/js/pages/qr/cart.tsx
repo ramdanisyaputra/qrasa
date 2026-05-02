@@ -23,6 +23,14 @@ type Props = {
         address: string | null;
     };
     activePromos: ActivePromoPreview[];
+    taxServiceCharge: {
+        is_tax_active: boolean;
+        tax_type: 'percent' | 'nominal';
+        tax_rate: number;
+        is_service_charge_active: boolean;
+        service_charge_type: 'percent' | 'nominal';
+        service_charge_rate: number;
+    };
 };
 
 type CartLine = {
@@ -45,7 +53,9 @@ const currencyFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
 
-const readGuestProfile = (token: string): { name: string; phone: string } | null => {
+const readGuestProfile = (
+    token: string,
+): { name: string; phone: string } | null => {
     if (typeof window === 'undefined') {
         return null;
     }
@@ -58,7 +68,10 @@ const readGuestProfile = (token: string): { name: string; phone: string } | null
     }
 
     try {
-        const parsedValue = JSON.parse(rawValue) as { name?: string; phone?: string };
+        const parsedValue = JSON.parse(rawValue) as {
+            name?: string;
+            phone?: string;
+        };
         const parsedName = parsedValue.name?.trim() ?? '';
         const parsedPhone = parsedValue.phone?.trim() ?? '';
 
@@ -92,7 +105,11 @@ const readGuestCart = (token: string): Record<string, CartLine> => {
     try {
         const parsedValue = JSON.parse(rawValue) as unknown;
 
-        if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+        if (
+            !parsedValue ||
+            typeof parsedValue !== 'object' ||
+            Array.isArray(parsedValue)
+        ) {
             return {};
         }
 
@@ -134,7 +151,25 @@ const formatItemNotesForSubmit = (item: CartLine): string => {
     return `${item.notes.trim()} | ${optionNote}`;
 };
 
-export default function QrCart({ table, branch, activePromos }: Props) {
+const calculateCharge = (
+    amount: number,
+    isActive: boolean,
+    type: 'percent' | 'nominal',
+    rate: number,
+): number => {
+    if (!isActive || rate <= 0) {
+        return 0;
+    }
+
+    return type === 'percent' ? Math.round((amount * rate) / 100) : rate;
+};
+
+export default function QrCart({
+    table,
+    branch,
+    activePromos,
+    taxServiceCharge,
+}: Props) {
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [orderNotes, setOrderNotes] = useState('');
@@ -210,7 +245,11 @@ export default function QrCart({ table, branch, activePromos }: Props) {
     );
 
     const subtotal = useMemo(
-        () => cartItems.reduce((total, item) => total + item.unit_price * item.quantity, 0),
+        () =>
+            cartItems.reduce(
+                (total, item) => total + item.unit_price * item.quantity,
+                0,
+            ),
         [cartItems],
     );
 
@@ -229,6 +268,23 @@ export default function QrCart({ table, branch, activePromos }: Props) {
             'qr_menu',
         );
     }, [activePromos, cartItems, promoCode]);
+
+    const automaticDiscountAmount = automaticPromoPreview?.discount_amount ?? 0;
+    const taxableAmount = Math.max(subtotal - automaticDiscountAmount, 0);
+    const estimatedTaxAmount = calculateCharge(
+        taxableAmount,
+        taxServiceCharge.is_tax_active,
+        taxServiceCharge.tax_type,
+        taxServiceCharge.tax_rate,
+    );
+    const estimatedServiceAmount = calculateCharge(
+        taxableAmount,
+        taxServiceCharge.is_service_charge_active,
+        taxServiceCharge.service_charge_type,
+        taxServiceCharge.service_charge_rate,
+    );
+    const estimatedTotal =
+        taxableAmount + estimatedTaxAmount + estimatedServiceAmount;
 
     const updateCartLineQuantity = (cartKey: string, quantity: number) => {
         setCart((previousCart) => {
@@ -268,9 +324,9 @@ export default function QrCart({ table, branch, activePromos }: Props) {
 
     const confirmOrder = async () => {
         if (
-            cartItems.length === 0
-            || customerName.trim() === ''
-            || customerPhone.trim() === ''
+            cartItems.length === 0 ||
+            customerName.trim() === '' ||
+            customerPhone.trim() === ''
         ) {
             return;
         }
@@ -299,10 +355,10 @@ export default function QrCart({ table, branch, activePromos }: Props) {
 
             <main className="mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-10 md:p-6">
                 <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
-                    <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-white/80">
+                    <p className="font-sans text-xs font-medium tracking-[0.16em] text-white/80 uppercase">
                         QR Ordering
                     </p>
-                    <h1 className="mt-1 font-sans text-3xl font-semibold leading-tight text-white md:text-[1.9rem]">
+                    <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[1.9rem]">
                         Kelola Keranjang
                     </h1>
                     <p className="mt-1 text-sm text-white/85">
@@ -318,7 +374,9 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                             return;
                         }
 
-                        window.localStorage.removeItem(`qr_guest_cart:${table.qr_token}`);
+                        window.localStorage.removeItem(
+                            `qr_guest_cart:${table.qr_token}`,
+                        );
                     }}
                 >
                     {({ processing, errors }) => (
@@ -326,25 +384,44 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                             <section className="space-y-2 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 {cartItems.length === 0 ? (
                                     <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fffafb] px-4 py-5 text-sm text-neutral-600">
-                                        Keranjang masih kosong. Tambahkan menu dulu dari halaman menu.
+                                        Keranjang masih kosong. Tambahkan menu
+                                        dulu dari halaman menu.
                                     </p>
                                 ) : (
                                     cartItems.map((item) => (
-                                        <article key={item.cart_key} className="rounded-lg border border-[#f0dde1] bg-[#fffafb] p-3">
+                                        <article
+                                            key={item.cart_key}
+                                            className="rounded-lg border border-[#f0dde1] bg-[#fffafb] p-3"
+                                        >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div>
-                                                    <p className="font-medium text-[#1d1d1d]">{item.name}</p>
-                                                    {formatSelectedOptions(item) ? (
-                                                        <p className="text-xs text-neutral-500">{formatSelectedOptions(item)}</p>
+                                                    <p className="font-medium text-[#1d1d1d]">
+                                                        {item.name}
+                                                    </p>
+                                                    {formatSelectedOptions(
+                                                        item,
+                                                    ) ? (
+                                                        <p className="text-xs text-neutral-500">
+                                                            {formatSelectedOptions(
+                                                                item,
+                                                            )}
+                                                        </p>
                                                     ) : null}
                                                     {item.notes.trim() ? (
-                                                        <p className="text-xs text-neutral-500">Catatan: {item.notes}</p>
+                                                        <p className="text-xs text-neutral-500">
+                                                            Catatan:{' '}
+                                                            {item.notes}
+                                                        </p>
                                                     ) : null}
                                                 </div>
                                                 <button
                                                     type="button"
                                                     className="text-xs font-medium text-rose-700 hover:text-rose-800"
-                                                    onClick={() => removeCartLine(item.cart_key)}
+                                                    onClick={() =>
+                                                        removeCartLine(
+                                                            item.cart_key,
+                                                        )
+                                                    }
                                                 >
                                                     Hapus
                                                 </button>
@@ -352,12 +429,21 @@ export default function QrCart({ table, branch, activePromos }: Props) {
 
                                             <div className="mt-2 flex items-center justify-between">
                                                 <p className="text-sm font-semibold text-[#b11226]">
-                                                    {currencyFormatter.format(item.unit_price * item.quantity)}
+                                                    {currencyFormatter.format(
+                                                        item.unit_price *
+                                                            item.quantity,
+                                                    )}
                                                 </p>
                                                 <div className="flex items-center gap-2">
                                                     <button
                                                         type="button"
-                                                        onClick={() => updateCartLineQuantity(item.cart_key, item.quantity - 1)}
+                                                        onClick={() =>
+                                                            updateCartLineQuantity(
+                                                                item.cart_key,
+                                                                item.quantity -
+                                                                    1,
+                                                            )
+                                                        }
                                                         className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
                                                     >
                                                         <Minus className="size-4" />
@@ -367,7 +453,13 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                                                     </span>
                                                     <button
                                                         type="button"
-                                                        onClick={() => updateCartLineQuantity(item.cart_key, item.quantity + 1)}
+                                                        onClick={() =>
+                                                            updateCartLineQuantity(
+                                                                item.cart_key,
+                                                                item.quantity +
+                                                                    1,
+                                                            )
+                                                        }
                                                         className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
                                                     >
                                                         <Plus className="size-4" />
@@ -381,54 +473,79 @@ export default function QrCart({ table, branch, activePromos }: Props) {
 
                             <section className="space-y-4 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="customer_name">Nama customer</Label>
+                                    <Label htmlFor="customer_name">
+                                        Nama customer
+                                    </Label>
                                     <Input
                                         id="customer_name"
                                         name="customer_name"
                                         value={customerName}
-                                        onChange={(event) => setCustomerName(event.target.value)}
+                                        onChange={(event) =>
+                                            setCustomerName(event.target.value)
+                                        }
                                         placeholder="Wajib"
                                     />
-                                    <InputError message={errors.customer_name} />
+                                    <InputError
+                                        message={errors.customer_name}
+                                    />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="customer_phone">Nomor telepon</Label>
+                                    <Label htmlFor="customer_phone">
+                                        Nomor telepon
+                                    </Label>
                                     <Input
                                         id="customer_phone"
                                         name="customer_phone"
                                         value={customerPhone}
-                                        onChange={(event) => setCustomerPhone(event.target.value)}
+                                        onChange={(event) =>
+                                            setCustomerPhone(event.target.value)
+                                        }
                                         placeholder="Wajib"
                                     />
-                                    <InputError message={errors.customer_phone} />
+                                    <InputError
+                                        message={errors.customer_phone}
+                                    />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="notes">Catatan pesanan</Label>
+                                    <Label htmlFor="notes">
+                                        Catatan pesanan
+                                    </Label>
                                     <textarea
                                         id="notes"
                                         name="notes"
                                         value={orderNotes}
-                                        onChange={(event) => setOrderNotes(event.target.value)}
+                                        onChange={(event) =>
+                                            setOrderNotes(event.target.value)
+                                        }
                                         rows={3}
-                                        className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                        className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] transition outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                         placeholder="Opsional"
                                     />
                                     <InputError message={errors.notes} />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="promo_code">Kode promo (opsional)</Label>
+                                    <Label htmlFor="promo_code">
+                                        Kode promo (opsional)
+                                    </Label>
                                     <Input
                                         id="promo_code"
                                         name="promo_code"
                                         value={promoCode}
-                                        onChange={(event) => setPromoCode(event.target.value.toUpperCase())}
+                                        onChange={(event) =>
+                                            setPromoCode(
+                                                event.target.value.toUpperCase(),
+                                            )
+                                        }
                                         placeholder="Contoh: PROMO10"
                                     />
                                     <p className="text-xs text-neutral-500">
-                                        Jika diisi, kode promo akan diprioritaskan. Jika kosong, promo otomatis terbaik akan dipakai bila memenuhi syarat.
+                                        Jika diisi, kode promo akan
+                                        diprioritaskan. Jika kosong, promo
+                                        otomatis terbaik akan dipakai bila
+                                        memenuhi syarat.
                                     </p>
                                     <InputError message={errors.promo_code} />
                                 </div>
@@ -460,18 +577,27 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                                 <section className="rounded-2xl border border-[#f0dde1] bg-white p-4">
                                     <div className="flex items-center gap-2">
                                         <TicketPercent className="size-4 text-[#b11226]" />
-                                        <p className="text-sm font-semibold text-[#1d1d1d]">Promo aktif</p>
+                                        <p className="text-sm font-semibold text-[#1d1d1d]">
+                                            Promo aktif
+                                        </p>
                                     </div>
                                     <div className="mt-3 space-y-2">
                                         {activePromos.map((promo) => (
-                                            <article key={promo.id} className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2">
+                                            <article
+                                                key={promo.id}
+                                                className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2"
+                                            >
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <p className="text-sm font-semibold text-[#1d1d1d]">{promo.name}</p>
+                                                    <p className="text-sm font-semibold text-[#1d1d1d]">
+                                                        {promo.name}
+                                                    </p>
                                                     <span className="rounded-full bg-[#fdeef1] px-2 py-0.5 text-[11px] font-medium text-[#b11226]">
                                                         {promo.campaign_label}
                                                     </span>
                                                 </div>
-                                                <p className="mt-1 text-xs text-neutral-600">{promo.summary}</p>
+                                                <p className="mt-1 text-xs text-neutral-600">
+                                                    {promo.summary}
+                                                </p>
                                             </article>
                                         ))}
                                     </div>
@@ -479,26 +605,90 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                             ) : null}
 
                             <section className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
-                                <p className="text-sm text-neutral-600">
-                                    {cartItems.length} item dipilih
-                                </p>
-                                <p className="text-lg font-semibold text-[#1d1d1d]">
-                                    {currencyFormatter.format(subtotal)}
-                                </p>
+                                <div className="space-y-2 text-sm">
+                                    <div className="flex items-center justify-between gap-3 text-neutral-600">
+                                        <span>
+                                            {cartItems.length} item dipilih
+                                        </span>
+                                        <span>
+                                            {currencyFormatter.format(subtotal)}
+                                        </span>
+                                    </div>
+                                    {automaticDiscountAmount > 0 ? (
+                                        <div className="flex items-center justify-between gap-3 text-[#0d8f4a]">
+                                            <span>Diskon promo otomatis</span>
+                                            <span>
+                                                -
+                                                {currencyFormatter.format(
+                                                    automaticDiscountAmount,
+                                                )}
+                                            </span>
+                                        </div>
+                                    ) : null}
+                                    {estimatedTaxAmount > 0 ? (
+                                        <div className="flex items-center justify-between gap-3 text-neutral-600">
+                                            <span>Pajak</span>
+                                            <span>
+                                                {currencyFormatter.format(
+                                                    estimatedTaxAmount,
+                                                )}
+                                            </span>
+                                        </div>
+                                    ) : null}
+                                    {estimatedServiceAmount > 0 ? (
+                                        <div className="flex items-center justify-between gap-3 text-neutral-600">
+                                            <span>Service charge</span>
+                                            <span>
+                                                {currencyFormatter.format(
+                                                    estimatedServiceAmount,
+                                                )}
+                                            </span>
+                                        </div>
+                                    ) : null}
+                                    <div className="border-t border-[#f0dde1] pt-2">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="font-medium text-[#1d1d1d]">
+                                                Estimasi total
+                                            </span>
+                                            <span className="text-lg font-semibold text-[#1d1d1d]">
+                                                {currencyFormatter.format(
+                                                    estimatedTotal,
+                                                )}
+                                            </span>
+                                        </div>
+                                        {promoCode.trim() !== '' ? (
+                                            <p className="mt-1 text-xs text-neutral-500">
+                                                Kode promo manual akan
+                                                divalidasi saat pesanan dikirim.
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                </div>
                                 {automaticPromoPreview ? (
                                     <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
                                         <p className="text-xs font-semibold text-[#0d8f4a]">
-                                            Promo otomatis aktif: {automaticPromoPreview.name}
+                                            Promo otomatis aktif:{' '}
+                                            {automaticPromoPreview.name}
                                         </p>
                                         <p className="mt-1 text-xs text-neutral-600">
                                             {automaticPromoPreview.summary}
                                         </p>
                                         <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
-                                            Hemat {currencyFormatter.format(automaticPromoPreview.discount_amount)}
+                                            Hemat{' '}
+                                            {currencyFormatter.format(
+                                                automaticPromoPreview.discount_amount,
+                                            )}
                                         </p>
-                                        {automaticPromoPreview.bonus_items.length > 0 ? (
+                                        {automaticPromoPreview.bonus_items
+                                            .length > 0 ? (
                                             <p className="mt-1 text-xs text-neutral-600">
-                                                Bonus: {automaticPromoPreview.bonus_items.map((item) => `${item.quantity}x ${item.menu_item_name}`).join(', ')}
+                                                Bonus:{' '}
+                                                {automaticPromoPreview.bonus_items
+                                                    .map(
+                                                        (item) =>
+                                                            `${item.quantity}x ${item.menu_item_name}`,
+                                                    )
+                                                    .join(', ')}
                                             </p>
                                         ) : null}
                                     </div>
@@ -518,17 +708,24 @@ export default function QrCart({ table, branch, activePromos }: Props) {
                                     className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                                     onClick={confirmOrder}
                                     disabled={
-                                        processing
-                                        || cartItems.length === 0
-                                        || customerName.trim() === ''
-                                        || customerPhone.trim() === ''
+                                        processing ||
+                                        cartItems.length === 0 ||
+                                        customerName.trim() === '' ||
+                                        customerPhone.trim() === ''
                                     }
                                 >
-                                    {processing ? 'Mengirim pesanan...' : 'Kirim Pesanan'}
+                                    {processing
+                                        ? 'Mengirim pesanan...'
+                                        : 'Kirim Pesanan'}
                                 </Button>
                             </div>
 
-                            <button ref={submitButtonRef} type="submit" className="hidden" aria-hidden="true" />
+                            <button
+                                ref={submitButtonRef}
+                                type="submit"
+                                className="hidden"
+                                aria-hidden="true"
+                            />
                         </>
                     )}
                 </Form>

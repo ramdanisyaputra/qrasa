@@ -184,6 +184,12 @@ class OrderController extends Controller
             return back();
         }
 
+        if ($currentStatus === OrderStatus::Preparing && $nextStatus === OrderStatus::Ready) {
+            throw ValidationException::withMessages([
+                'status' => 'Status siap diantar hanya bisa diatur dari Papan Dapur.',
+            ]);
+        }
+
         if (! $currentStatus->canTransitionTo($nextStatus)) {
             throw ValidationException::withMessages([
                 'status' => 'Transisi status tidak valid untuk alur order saat ini.',

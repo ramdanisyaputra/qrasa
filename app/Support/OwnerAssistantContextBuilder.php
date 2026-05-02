@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
+use App\Enums\PromoCampaignType;
 use App\Enums\StockTransactionType;
 use App\Models\Branch;
 use App\Models\DiningTable;
@@ -28,6 +29,20 @@ use Illuminate\Support\Facades\Schema;
 
 class OwnerAssistantContextBuilder
 {
+    private const DINING_TABLE_CONTEXT_LIMIT = 80;
+
+    private const MENU_CATEGORY_CONTEXT_LIMIT = 60;
+
+    private const MENU_ITEM_CONTEXT_LIMIT = 160;
+
+    private const PROMO_CONTEXT_LIMIT = 80;
+
+    private const SUPPLY_SUPPLIER_CONTEXT_LIMIT = 80;
+
+    private const SUPPLY_INGREDIENT_CONTEXT_LIMIT = 160;
+
+    private const SUPPLY_RECIPE_CONTEXT_LIMIT = 120;
+
     /**
      * Build owner assistant context that follows the active dashboard scope.
      */
@@ -140,7 +155,7 @@ class OwnerAssistantContextBuilder
         $context['payments'] = $this->buildPaymentsSnapshot($scopedBranchIds, $periodStart, $periodEnd);
         $context['dining_tables'] = $this->buildDiningTableSnapshot($scopedBranchIds);
         $context['menu'] = $this->buildMenuSnapshot($scopedBranchIds);
-        $context['promos'] = $this->buildPromoSnapshot($user, $now);
+        $context['promos'] = $this->buildPromoSnapshot($user, $now, $scopedBranchIds);
         $context['tax_service_charge'] = $this->buildTaxSnapshot($scopedBranches);
         $context['supply_chain'] = $this->buildSupplyChainSnapshot(
             $supplyChainBranchIds,
@@ -156,11 +171,11 @@ class OwnerAssistantContextBuilder
             $notes->push((string) $context['promos']['reason']);
         }
 
-        if (($context['promos']['scope'] ?? null) === 'tenant_level') {
-            $notes->push('Promo bersifat level tenant/owner, bukan per cabang.');
+        if (($context['promos']['scope'] ?? null) === 'owner_level_filtered_to_scope') {
+            $notes->push('Data promo di konteks AI mencakup promo global owner dan promo yang terkait cabang aktif saja.');
         }
 
-        $notes->push('Owner AI Assistant saat ini hanya read-only: bisa memberi insight dan rekomendasi, tetapi belum mengeksekusi perubahan data otomatis.');
+        $notes->push('Owner AI Assistant bisa memberi insight, membuat grafik laporan, serta menjalankan create/update terbatas untuk cabang, meja, menu, dan promo melalui tool yang tetap mengecek permission dan scope tenant.');
 
         $context['notes'] = $notes
             ->filter(fn (mixed $note): bool => filled($note))
@@ -271,7 +286,7 @@ class OwnerAssistantContextBuilder
     {
         return [
             'tenancy_model' => 'QRasa sekarang memakai scope user + branch yang bisa diakses. Tidak ada lagi current_team/team route sebagai konteks utama.',
-            'assistant_mode' => 'read_only',
+            'assistant_mode' => 'tool_enabled_with_guardrails',
             'implemented_modules' => [
                 'Cabang dan member cabang',
                 'Global role dan branch role permission',
@@ -891,6 +906,26 @@ class OwnerAssistantContextBuilder
      */
     private function buildDiningTableSnapshot(array $scopedBranchIds): array
     {
+        $activeStatuses = collect(OrderStatus::active())
+            ->map(fn (OrderStatus $status): string => $status->value)
+            ->all();
+
+        $tables = DiningTable::query()
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->with('branch:id,name')
+            ->withCount([
+                'orders as active_orders_count' => fn (Builder $query) => $query->whereIn('status', $activeStatuses),
+            ])
+            ->orderBy('branch_id')
+            ->orderBy('code')
+            ->get([
+                'id',
+                'branch_id',
+                'code',
+                'seats',
+                'status',
+            ]);
+
         $statusBreakdown = DiningTable::query()
             ->whereIn('branch_id', $scopedBranchIds)
             ->selectRaw('status, COUNT(*) as total')
@@ -910,6 +945,21 @@ class OwnerAssistantContextBuilder
                 'maintenance' => (int) ($statusBreakdown['maintenance'] ?? 0),
                 'occupancy_percent' => $this->percentage($occupiedTables, $totalTables),
             ],
+            'tables' => $tables
+                ->take(self::DINING_TABLE_CONTEXT_LIMIT)
+                ->map(fn (DiningTable $table): array => [
+                    'id' => (int) $table->id,
+                    'branch_id' => (int) $table->branch_id,
+                    'branch_name' => $table->branch?->name,
+                    'code' => $table->code,
+                    'seats' => (int) $table->seats,
+                    'status' => $table->status,
+                    'active_orders_count' => (int) $table->active_orders_count,
+                ])
+                ->values()
+                ->all(),
+            'tables_limit' => self::DINING_TABLE_CONTEXT_LIMIT,
+            'tables_truncated' => $tables->count() > self::DINING_TABLE_CONTEXT_LIMIT,
         ];
     }
 
@@ -921,18 +971,33 @@ class OwnerAssistantContextBuilder
      */
     private function buildMenuSnapshot(array $scopedBranchIds): array
     {
-        $categoriesTotal = MenuCategory::query()
-            ->whereIn('branch_id', $scopedBranchIds)
-            ->count();
-
-        $items = MenuItem::query()
+        $categories = MenuCategory::query()
             ->whereIn('branch_id', $scopedBranchIds)
             ->with('branch:id,name')
+            ->withCount('menuItems')
+            ->orderBy('branch_id')
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get([
                 'id',
                 'branch_id',
                 'name',
+                'sort_order',
+                'is_active',
+            ]);
+
+        $items = MenuItem::query()
+            ->whereIn('branch_id', $scopedBranchIds)
+            ->with(['branch:id,name', 'category:id,name'])
+            ->orderBy('branch_id')
+            ->orderBy('menu_category_id')
+            ->orderBy('name')
+            ->get([
+                'id',
+                'branch_id',
+                'menu_category_id',
+                'name',
+                'description',
                 'price',
                 'is_available',
                 'track_inventory',
@@ -968,7 +1033,7 @@ class OwnerAssistantContextBuilder
         return [
             'available' => true,
             'summary' => [
-                'categories_total' => $categoriesTotal,
+                'categories_total' => $categories->count(),
                 'items_total' => $items->count(),
                 'available_items' => $items->where('is_available', true)->count(),
                 'unavailable_items' => $items->where('is_available', false)->count(),
@@ -983,6 +1048,45 @@ class OwnerAssistantContextBuilder
                         || ! empty($item->soup_type_options),
                 )->count(),
             ],
+            'category_catalog' => $categories
+                ->take(self::MENU_CATEGORY_CONTEXT_LIMIT)
+                ->map(fn (MenuCategory $category): array => [
+                    'id' => (int) $category->id,
+                    'branch_id' => (int) $category->branch_id,
+                    'branch_name' => $category->branch?->name,
+                    'name' => $category->name,
+                    'sort_order' => (int) $category->sort_order,
+                    'is_active' => (bool) $category->is_active,
+                    'items_count' => (int) $category->menu_items_count,
+                ])
+                ->values()
+                ->all(),
+            'category_catalog_limit' => self::MENU_CATEGORY_CONTEXT_LIMIT,
+            'category_catalog_truncated' => $categories->count() > self::MENU_CATEGORY_CONTEXT_LIMIT,
+            'item_catalog' => $items
+                ->take(self::MENU_ITEM_CONTEXT_LIMIT)
+                ->map(fn (MenuItem $item): array => [
+                    'id' => (int) $item->id,
+                    'branch_id' => (int) $item->branch_id,
+                    'branch_name' => $item->branch?->name,
+                    'category_id' => $item->menu_category_id !== null ? (int) $item->menu_category_id : null,
+                    'category_name' => $item->category?->name,
+                    'name' => $item->name,
+                    'description' => $this->trimContextText($item->description, 140),
+                    'price' => round((float) $item->price, 2),
+                    'is_available' => (bool) $item->is_available,
+                    'track_inventory' => (bool) $item->track_inventory,
+                    'stock_quantity' => $item->track_inventory ? (int) ($item->stock_quantity ?? 0) : null,
+                    'stock_reset_frequency' => $item->stock_reset_frequency,
+                    'stock_reset_quantity' => $item->stock_reset_quantity !== null ? (int) $item->stock_reset_quantity : null,
+                    'has_customization' => ! empty($item->customization_options)
+                        || ! empty($item->spice_level_options)
+                        || ! empty($item->soup_type_options),
+                ])
+                ->values()
+                ->all(),
+            'item_catalog_limit' => self::MENU_ITEM_CONTEXT_LIMIT,
+            'item_catalog_truncated' => $items->count() > self::MENU_ITEM_CONTEXT_LIMIT,
             'out_of_stock_items' => $outOfStockItems,
             'unavailable_items' => $unavailableItems,
         ];
@@ -991,9 +1095,10 @@ class OwnerAssistantContextBuilder
     /**
      * Build promo snapshot for the owner-level tenant.
      *
+     * @param  array<int, int>  $scopedBranchIds
      * @return array<string, mixed>
      */
-    private function buildPromoSnapshot(User $user, CarbonImmutable $now): array
+    private function buildPromoSnapshot(User $user, CarbonImmutable $now, array $scopedBranchIds): array
     {
         if (! Schema::hasColumn('promo_vouchers', 'user_id')) {
             return [
@@ -1002,21 +1107,46 @@ class OwnerAssistantContextBuilder
             ];
         }
 
+        $hasBranchScope = Schema::hasColumn('promo_vouchers', 'branch_id');
+        $select = [
+            'id',
+            'code',
+            'name',
+            'description',
+            'campaign_type',
+            'type',
+            'discount_value',
+            'max_discount_amount',
+            'min_order_amount',
+            'usage_limit',
+            'usage_count',
+            'per_customer_limit',
+            'valid_from',
+            'valid_until',
+            'channel_scopes',
+            'priority',
+            'is_active',
+        ];
+
+        if ($hasBranchScope) {
+            $select[] = 'branch_id';
+        }
+
         $promos = PromoVoucher::query()
             ->where('user_id', $user->id)
+            ->when($hasBranchScope, function (Builder $query) use ($scopedBranchIds): void {
+                $query
+                    ->with('branch:id,name')
+                    ->where(function (Builder $scopeQuery) use ($scopedBranchIds): void {
+                        $scopeQuery->whereNull('branch_id');
+
+                        if ($scopedBranchIds !== []) {
+                            $scopeQuery->orWhereIn('branch_id', $scopedBranchIds);
+                        }
+                    });
+            })
             ->orderBy('valid_until')
-            ->get([
-                'id',
-                'code',
-                'name',
-                'type',
-                'discount_value',
-                'usage_limit',
-                'usage_count',
-                'valid_from',
-                'valid_until',
-                'is_active',
-            ]);
+            ->get($select);
 
         $activePromos = $promos
             ->filter(fn (PromoVoucher $promo): bool => $promo->isValid())
@@ -1029,17 +1159,52 @@ class OwnerAssistantContextBuilder
 
         return [
             'available' => true,
-            'scope' => 'tenant_level',
+            'scope' => $hasBranchScope ? 'owner_level_filtered_to_scope' : 'tenant_level',
             'summary' => [
                 'total_promos' => $promos->count(),
                 'active_promos' => $activePromos->count(),
                 'inactive_promos' => $promos->where('is_active', false)->count(),
                 'expiring_within_7_days' => $expiringSoon->count(),
                 'total_usage' => (int) $promos->sum('usage_count'),
+                'global_promos' => $hasBranchScope ? $promos->whereNull('branch_id')->count() : $promos->count(),
+                'branch_scoped_promos' => $hasBranchScope ? $promos->whereNotNull('branch_id')->count() : 0,
             ],
+            'promo_catalog' => $promos
+                ->take(self::PROMO_CONTEXT_LIMIT)
+                ->map(fn (PromoVoucher $promo): array => [
+                    'id' => (int) $promo->id,
+                    'branch_id' => $hasBranchScope && $promo->branch_id !== null ? (int) $promo->branch_id : null,
+                    'branch_name' => $hasBranchScope ? $promo->branch?->name : null,
+                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'Semua cabang owner',
+                    'code' => $promo->code,
+                    'name' => $promo->name,
+                    'description' => $this->trimContextText($promo->description, 140),
+                    'campaign_type' => $promo->campaign_type instanceof PromoCampaignType
+                        ? $promo->campaign_type->value
+                        : (string) $promo->campaign_type,
+                    'discount_type' => $promo->type,
+                    'discount_value' => round((float) $promo->discount_value, 2),
+                    'max_discount_amount' => $promo->max_discount_amount !== null ? round((float) $promo->max_discount_amount, 2) : null,
+                    'min_order_amount' => round((float) $promo->min_order_amount, 2),
+                    'usage_count' => (int) $promo->usage_count,
+                    'usage_limit' => $promo->usage_limit !== null ? (int) $promo->usage_limit : null,
+                    'per_customer_limit' => (int) $promo->per_customer_limit,
+                    'channel_scopes' => $promo->channel_scopes ?? [],
+                    'priority' => (int) $promo->priority,
+                    'is_active' => (bool) $promo->is_active,
+                    'is_valid_now' => $promo->isValid($now),
+                    'valid_from' => $promo->valid_from?->toIso8601String(),
+                    'valid_until' => $promo->valid_until?->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
+            'promo_catalog_limit' => self::PROMO_CONTEXT_LIMIT,
+            'promo_catalog_truncated' => $promos->count() > self::PROMO_CONTEXT_LIMIT,
             'active_promos' => $activePromos
                 ->take(5)
                 ->map(fn (PromoVoucher $promo): array => [
+                    'branch_name' => $hasBranchScope ? $promo->branch?->name : null,
+                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'Semua cabang owner',
                     'code' => $promo->code,
                     'name' => $promo->name,
                     'type' => $promo->type,
@@ -1163,8 +1328,11 @@ class OwnerAssistantContextBuilder
                 $unitCost = round((float) $ingredient->unit_cost, 2);
 
                 return [
+                    'id' => (int) $ingredient->id,
+                    'branch_id' => (int) $ingredient->branch_id,
                     'branch_name' => $ingredient->branch?->name,
                     'ingredient_name' => $ingredient->name,
+                    'supplier_id' => $ingredient->supplier_id !== null ? (int) $ingredient->supplier_id : null,
                     'supplier_name' => $ingredient->supplier?->name,
                     'stock_quantity' => $stockQuantity,
                     'min_stock_level' => $minStockLevel,
@@ -1177,13 +1345,17 @@ class OwnerAssistantContextBuilder
             ->take(8)
             ->values();
 
-        $supplierOverview = Supplier::query()
+        $suppliers = Supplier::query()
             ->whereIn('branch_id', $branchIds)
             ->with('branch:id,name')
             ->withCount('ingredients')
             ->orderBy('name')
-            ->get(['id', 'branch_id', 'name', 'is_active'])
+            ->get(['id', 'branch_id', 'name', 'contact_person', 'phone', 'email', 'payment_terms', 'is_active']);
+
+        $supplierOverview = $suppliers
             ->map(fn (Supplier $supplier): array => [
+                'id' => (int) $supplier->id,
+                'branch_id' => (int) $supplier->branch_id,
                 'branch_name' => $supplier->branch?->name,
                 'supplier_name' => $supplier->name,
                 'is_active' => (bool) $supplier->is_active,
@@ -1191,6 +1363,40 @@ class OwnerAssistantContextBuilder
             ])
             ->sortByDesc('ingredients_count')
             ->take(6)
+            ->values()
+            ->all();
+
+        $recipeCatalog = Recipe::query()
+            ->whereIn('branch_id', $branchIds)
+            ->with([
+                'branch:id,name',
+                'menuItem:id,name,branch_id',
+                'ingredients.ingredient:id,name,unit',
+            ])
+            ->orderBy('branch_id')
+            ->orderBy('menu_item_id')
+            ->take(self::SUPPLY_RECIPE_CONTEXT_LIMIT)
+            ->get()
+            ->map(fn (Recipe $recipe): array => [
+                'id' => (int) $recipe->id,
+                'branch_id' => (int) $recipe->branch_id,
+                'branch_name' => $recipe->branch?->name,
+                'menu_item_id' => (int) $recipe->menu_item_id,
+                'menu_item_name' => $recipe->menuItem?->name,
+                'yield_quantity' => round((float) $recipe->yield_quantity, 3),
+                'notes' => $this->trimContextText($recipe->notes, 140),
+                'ingredients' => $recipe->ingredients
+                    ->map(fn ($line): array => [
+                        'ingredient_id' => (int) $line->ingredient_id,
+                        'ingredient_name' => $line->ingredient?->name,
+                        'quantity' => round((float) $line->quantity, 3),
+                        'unit' => $line->unit,
+                        'conversion_factor' => round((float) $line->conversion_factor, 6),
+                        'waste_factor' => round((float) $line->waste_factor, 4),
+                    ])
+                    ->values()
+                    ->all(),
+            ])
             ->values()
             ->all();
 
@@ -1341,6 +1547,48 @@ class OwnerAssistantContextBuilder
                 'period_usage_cost' => $periodUsageCost,
                 'estimated_restock_value' => round((float) $lowStockItems->sum('estimated_restock_value'), 2),
             ],
+            'supplier_catalog' => $suppliers
+                ->take(self::SUPPLY_SUPPLIER_CONTEXT_LIMIT)
+                ->map(fn (Supplier $supplier): array => [
+                    'id' => (int) $supplier->id,
+                    'branch_id' => (int) $supplier->branch_id,
+                    'branch_name' => $supplier->branch?->name,
+                    'name' => $supplier->name,
+                    'contact_person' => $supplier->contact_person,
+                    'phone' => $supplier->phone,
+                    'email' => $supplier->email,
+                    'payment_terms' => $supplier->payment_terms,
+                    'is_active' => (bool) $supplier->is_active,
+                ])
+                ->values()
+                ->all(),
+            'supplier_catalog_limit' => self::SUPPLY_SUPPLIER_CONTEXT_LIMIT,
+            'supplier_catalog_truncated' => $suppliers->count() > self::SUPPLY_SUPPLIER_CONTEXT_LIMIT,
+            'ingredient_catalog' => $ingredients
+                ->take(self::SUPPLY_INGREDIENT_CONTEXT_LIMIT)
+                ->map(fn (Ingredient $ingredient): array => [
+                    'id' => (int) $ingredient->id,
+                    'branch_id' => (int) $ingredient->branch_id,
+                    'branch_name' => $ingredient->branch?->name,
+                    'supplier_id' => $ingredient->supplier_id !== null ? (int) $ingredient->supplier_id : null,
+                    'supplier_name' => $ingredient->supplier?->name,
+                    'name' => $ingredient->name,
+                    'unit' => $ingredient->unit,
+                    'unit_cost' => round((float) $ingredient->unit_cost, 2),
+                    'stock_quantity' => round((float) $ingredient->stock_quantity, 3),
+                    'min_stock_level' => round((float) $ingredient->min_stock_level, 3),
+                    'reorder_quantity' => round((float) $ingredient->reorder_quantity, 3),
+                    'is_active' => (bool) $ingredient->is_active,
+                    'is_low_stock' => (bool) $ingredient->is_active
+                        && round((float) $ingredient->stock_quantity, 3) <= round((float) $ingredient->min_stock_level, 3),
+                ])
+                ->values()
+                ->all(),
+            'ingredient_catalog_limit' => self::SUPPLY_INGREDIENT_CONTEXT_LIMIT,
+            'ingredient_catalog_truncated' => $ingredients->count() > self::SUPPLY_INGREDIENT_CONTEXT_LIMIT,
+            'recipe_catalog' => $recipeCatalog,
+            'recipe_catalog_limit' => self::SUPPLY_RECIPE_CONTEXT_LIMIT,
+            'recipe_catalog_truncated' => $configuredRecipes > self::SUPPLY_RECIPE_CONTEXT_LIMIT,
             'low_stock_items' => $lowStockItems->all(),
             'supplier_overview' => $supplierOverview,
             'movement_type_breakdown' => $movementTypeBreakdown,
@@ -1448,6 +1696,18 @@ class OwnerAssistantContextBuilder
                 rtrim(rtrim(number_format((float) $configuration->service_charge_rate, 2, '.', ''), '0'), '.'),
             )
             : 'Service nominal Rp'.number_format((float) $configuration->service_charge_rate, 0, ',', '.');
+    }
+
+    private function trimContextText(?string $value, int $limit): ?string
+    {
+        if (! filled($value)) {
+            return null;
+        }
+
+        return str((string) $value)
+            ->squish()
+            ->limit($limit, '...')
+            ->toString();
     }
 
     private function percentage(float|int $value, float|int $total): float

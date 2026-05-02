@@ -33,11 +33,11 @@ test('owner can create branch role with permissions', function () {
         ->toContain('view-reports', 'manage-menu');
 });
 
-test('global owner can create branch role for any branch', function () {
+test('owner role cannot create branch role for another owners branch', function () {
     Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
 
-    $globalOwner = User::factory()->create();
-    $globalOwner->assignRole('owner');
+    $owner = User::factory()->create();
+    $owner->assignRole('owner');
 
     $foreignBranch = Branch::factory()->create([
         'user_id' => User::factory()->create()->id,
@@ -45,17 +45,17 @@ test('global owner can create branch role for any branch', function () {
 
     $permissions = Permission::whereIn('name', ['view-reports', 'manage-menu'])->pluck('id')->toArray();
 
-    $this->actingAs($globalOwner)
+    $this->actingAs($owner)
         ->post(route('branch-roles.store', $foreignBranch), [
             'name' => 'supervisor',
             'description' => 'Supervisor role',
             'permission_ids' => $permissions,
         ])
-        ->assertRedirect();
+        ->assertForbidden();
 
     $role = $foreignBranch->roles()->where('name', 'supervisor')->first();
 
-    expect($role)->not->toBeNull();
+    expect($role)->toBeNull();
 });
 
 test('non-owner cannot create branch role', function () {

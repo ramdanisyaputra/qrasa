@@ -1,10 +1,12 @@
-import { Form, Head, usePage } from '@inertiajs/react';
-import { Plus, Pencil, Trash2, Shield } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Pencil, Plus, Shield, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -21,9 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { index as rolesIndex, store as storeRole, destroy as destroyRole } from '@/routes/roles';
+import { destroy as destroyRole, show as showRole, store as storeRole } from '@/routes/roles';
 
 type Role = {
     id: number;
@@ -37,12 +37,12 @@ type Permission = {
     name: string;
 };
 
-export default function RolesIndex() {
-    const { roles, available_permissions } = usePage().props as {
-        roles: Role[];
-        available_permissions: Permission[];
-    };
+type Props = {
+    roles: Role[];
+    available_permissions: Permission[];
+};
 
+export default function RolesIndex({ roles, available_permissions }: Props) {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [roleName, setRoleName] = useState('');
     const [selectedPermissions, setSelectedPermissions] = useState<number[]>([]);
@@ -60,6 +60,7 @@ export default function RolesIndex() {
 
         if (!roleName.trim()) {
             setErrors({ name: 'Role name is required' });
+
             return;
         }
 
@@ -69,7 +70,7 @@ export default function RolesIndex() {
             formData.append('permissions[]', id.toString());
         });
 
-        fetch(storeRole(), {
+        fetch(storeRole.url(), {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
@@ -95,7 +96,10 @@ export default function RolesIndex() {
             <div className="space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <Heading icon={Shield} title="Roles" />
+                        <div className="flex items-center gap-2">
+                            <Shield className="h-5 w-5 text-gray-500" />
+                            <Heading title="Roles" />
+                        </div>
                         <p className="mt-1 text-sm text-gray-500">Manage roles and their permissions</p>
                     </div>
                     <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
@@ -183,25 +187,18 @@ export default function RolesIndex() {
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem asChild>
-                                                    <a href={`/roles/${role.id}`}>
+                                                    <Link href={showRole.url(role.id)}>
                                                         <Pencil className="mr-2 h-4 w-4" />
                                                         Edit
-                                                    </a>
+                                                    </Link>
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     className="text-red-600"
                                                     onClick={() => {
                                                         if (confirm(`Delete role "${role.name}"?`)) {
-                                                            const form = document.createElement('form');
-                                                            form.method = 'POST';
-                                                            form.action = destroyRole(role.id);
-                                                            const input = document.createElement('input');
-                                                            input.type = 'hidden';
-                                                            input.name = '_method';
-                                                            input.value = 'DELETE';
-                                                            form.appendChild(input);
-                                                            document.body.appendChild(form);
-                                                            form.submit();
+                                                            router.delete(destroyRole.url(role.id), {
+                                                                preserveScroll: true,
+                                                            });
                                                         }
                                                     }}
                                                 >

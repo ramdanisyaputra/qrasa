@@ -1,7 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { ChefHat, Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -110,7 +110,7 @@ const normalizeDecimalInput = (
     options?: { allowNegative?: boolean },
 ): string => {
     const allowNegative = options?.allowNegative ?? false;
-    const sanitizedValue = value.replace(/[^\d,.\-]/g, '');
+    const sanitizedValue = value.replace(/[^\d,.-]/g, '');
     const isNegative = allowNegative && sanitizedValue.startsWith('-');
     const unsignedValue = sanitizedValue.replace(/-/g, '');
     const separatorMatch = unsignedValue.match(/[,.]/);
@@ -153,6 +153,12 @@ export default function RecipesIndex({
         initialSelectedMenuItemId ?? menuItems[0]?.id ?? null,
     );
     const form = useForm<RecipeForm>(createBlankRecipeForm());
+    const formRef = useRef(form);
+
+    useEffect(() => {
+        formRef.current = form;
+    }, [form]);
+
     const effectiveSelectedMenuItemId = menuItems.some(
         (item) => item.id === selectedMenuItemId,
     )
@@ -164,21 +170,23 @@ export default function RecipesIndex({
         null;
 
     useEffect(() => {
+        const recipeForm = formRef.current;
+
         if (selectedMenuItem === null) {
-            form.setData(createBlankRecipeForm());
+            recipeForm.setData(createBlankRecipeForm());
 
             return;
         }
 
         if (selectedMenuItem.recipe === null) {
-            form.clearErrors();
-            form.setData(createBlankRecipeForm());
+            recipeForm.clearErrors();
+            recipeForm.setData(createBlankRecipeForm());
 
             return;
         }
 
-        form.clearErrors();
-        form.setData({
+        recipeForm.clearErrors();
+        recipeForm.setData({
             yield_quantity: String(selectedMenuItem.recipe.yield_quantity),
             notes: selectedMenuItem.recipe.notes ?? '',
             ingredients:

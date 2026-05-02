@@ -154,6 +154,67 @@
 }
 
 @layer utilities {
+    html.qrasa-page-scrollbar {
+        scrollbar-color: transparent transparent;
+        scrollbar-width: thin;
+    }
+
+    html.qrasa-page-scrollbar::-webkit-scrollbar {
+        width: 0.625rem;
+    }
+
+    html.qrasa-page-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    html.qrasa-page-scrollbar::-webkit-scrollbar-thumb {
+        background: transparent;
+        background-clip: content-box;
+        border: 0.1875rem solid transparent;
+        border-radius: 9999px;
+        transition: background-color 180ms ease;
+    }
+
+    html.qrasa-page-scrollbar.is-page-scrolling {
+        scrollbar-color: rgb(177 18 38 / 0.36) transparent;
+    }
+
+    html.qrasa-page-scrollbar.is-page-scrolling::-webkit-scrollbar-thumb {
+        background: rgb(177 18 38 / 0.42);
+        background-clip: content-box;
+    }
+
+    .qrasa-sidebar-scrollbar {
+        overscroll-behavior: contain;
+        scrollbar-color: transparent transparent;
+        scrollbar-width: thin;
+    }
+
+    .qrasa-sidebar-scrollbar::-webkit-scrollbar {
+        width: 0.5rem;
+    }
+
+    .qrasa-sidebar-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .qrasa-sidebar-scrollbar::-webkit-scrollbar-thumb {
+        background: transparent;
+        background-clip: content-box;
+        border: 0.125rem solid transparent;
+        border-radius: 9999px;
+        transition: background-color 180ms ease;
+    }
+
+    .qrasa-sidebar-scrollbar.is-scrolling {
+        scrollbar-color: rgb(255 255 255 / 0.42) transparent;
+    }
+
+    .qrasa-sidebar-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
+        background: rgb(255 255 255 / 0.46);
+        background-clip: content-box;
+    }
+
     .framer-reveal {
         opacity: 1;
         transform: translateY(0) scale(1);

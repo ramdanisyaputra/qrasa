@@ -214,6 +214,27 @@ test('owner assistant context follows the selected branch and includes current q
     $orderSources = collect(data_get($context, 'sales_report.order_source_breakdown'))
         ->pluck('order_source')
         ->all();
+    $tableCodes = collect(data_get($context, 'dining_tables.tables'))
+        ->pluck('code')
+        ->all();
+    $categoryNames = collect(data_get($context, 'menu.category_catalog'))
+        ->pluck('name')
+        ->all();
+    $menuItemNames = collect(data_get($context, 'menu.item_catalog'))
+        ->pluck('name')
+        ->all();
+    $promoCodes = collect(data_get($context, 'promos.promo_catalog'))
+        ->pluck('code')
+        ->all();
+    $supplySupplierNames = collect(data_get($context, 'supply_chain.supplier_catalog'))
+        ->pluck('name')
+        ->all();
+    $supplyIngredientNames = collect(data_get($context, 'supply_chain.ingredient_catalog'))
+        ->pluck('name')
+        ->all();
+    $supplyRecipeMenuIds = collect(data_get($context, 'supply_chain.recipe_catalog'))
+        ->pluck('menu_item_id')
+        ->all();
 
     expect(data_get($context, 'scope.selected_branch.id'))->toBe($branchB->id)
         ->and(data_get($context, 'scope.label'))->toBe('QRasa Beta')
@@ -228,9 +249,19 @@ test('owner assistant context follows the selected branch and includes current q
         ->toContain('Tidak ada lagi current_team/team route');
 
     expect($orderSources)->toContain('gojek');
+    expect($tableCodes)
+        ->toContain('B-01')
+        ->toContain('B-02')
+        ->not->toContain('A-01');
+    expect($categoryNames)->toContain('Makanan Utama');
+    expect($menuItemNames)->toContain('Ayam Geprek');
+    expect($supplySupplierNames)->toContain('Supplier Beta');
+    expect($supplyIngredientNames)->toContain('Ayam Fillet');
+    expect($supplyRecipeMenuIds)->toContain($menuItem->id);
 
     if (Schema::hasColumn('promo_vouchers', 'user_id')) {
-        expect(data_get($context, 'promos.summary.active_promos'))->toBe(1);
+        expect(data_get($context, 'promos.summary.active_promos'))->toBe(1)
+            ->and($promoCodes)->toContain('PROMOBETA');
     } else {
         expect(data_get($context, 'promos.available'))->toBeFalse()
             ->and(implode(' ', data_get($context, 'notes', [])))
@@ -270,6 +301,11 @@ test('owner assistant context does not leak other tenants even when user has own
         'slug' => 'outsider-branch',
     ]);
 
+    DiningTable::factory()->create([
+        'branch_id' => $otherBranch->id,
+        'code' => 'LEAK-TABLE',
+    ]);
+
     createAssistantOrder(
         branch: $branchA,
         orderNumber: 'ORD-SAFE-A1',
@@ -307,12 +343,17 @@ test('owner assistant context does not leak other tenants even when user has own
         ->pluck('branch_name')
         ->all();
 
+    $tableCodes = collect(data_get($context, 'dining_tables.tables'))
+        ->pluck('code')
+        ->all();
+
     expect($accessibleBranchNames)->toContain('Owner Branch A')
         ->and($accessibleBranchNames)->toContain('Owner Branch B')
         ->and($accessibleBranchNames)->not->toContain('Outsider Branch')
         ->and(data_get($context, 'scope.mode'))->toBe('all_accessible_branches')
         ->and(data_get($context, 'sales_report.summary.total_orders'))->toBe(1)
-        ->and($comparisonBranchNames)->not->toContain('Outsider Branch');
+        ->and($comparisonBranchNames)->not->toContain('Outsider Branch')
+        ->and($tableCodes)->not->toContain('LEAK-TABLE');
 });
 
 function createAssistantOrder(

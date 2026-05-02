@@ -16,6 +16,7 @@ import {
     Truck,
     UtensilsCrossed,
 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -29,6 +30,8 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { useBranchScopedHref } from '@/hooks/use-branch-scoped-href';
+import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as branchesIndex } from '@/routes/branches';
 import { index as cashierOrdersIndex } from '@/routes/cashier-orders';
@@ -48,6 +51,32 @@ import type { NavItem } from '@/types';
 
 export function AppSidebar() {
     const { setOpenMobile } = useSidebar();
+    const { withBranchScope } = useBranchScopedHref();
+    const sidebarScrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
+    const [isSidebarScrolling, setIsSidebarScrolling] = useState(false);
+
+    useEffect(() => {
+        return () => {
+            if (sidebarScrollTimeout.current !== null) {
+                clearTimeout(sidebarScrollTimeout.current);
+            }
+        };
+    }, []);
+
+    const handleSidebarScroll = (): void => {
+        setIsSidebarScrolling(true);
+
+        if (sidebarScrollTimeout.current !== null) {
+            clearTimeout(sidebarScrollTimeout.current);
+        }
+
+        sidebarScrollTimeout.current = setTimeout(() => {
+            setIsSidebarScrolling(false);
+            sidebarScrollTimeout.current = null;
+        }, 900);
+    };
 
     const page = usePage().props as {
         auth?: {
@@ -64,10 +93,13 @@ export function AppSidebar() {
         };
     };
 
-    const canManageBranches = page.auth?.permissions?.canManageBranches ?? false;
+    const canManageBranches =
+        page.auth?.permissions?.canManageBranches ?? false;
     const canViewReports = page.auth?.permissions?.canViewReports ?? false;
-    const canManageTaxSettings = page.auth?.permissions?.canManageTaxSettings ?? false;
-    const canManageSupplyChain = page.auth?.permissions?.canManageSupplyChain ?? false;
+    const canManageTaxSettings =
+        page.auth?.permissions?.canManageTaxSettings ?? false;
+    const canManageSupplyChain =
+        page.auth?.permissions?.canManageSupplyChain ?? false;
     const canManagePromos = page.auth?.permissions?.canManagePromos ?? false;
     const newQrOrdersCount = page.auth?.notifications?.newQrOrdersCount ?? 0;
 
@@ -79,12 +111,12 @@ export function AppSidebar() {
         },
         ...(canManageBranches
             ? [
-                {
-                    title: 'Cabang',
-                    href: branchesIndex(),
-                    icon: Building2,
-                },
-            ]
+                  {
+                      title: 'Cabang',
+                      href: branchesIndex(),
+                      icon: Building2,
+                  },
+              ]
             : []),
         {
             title: 'Meja',
@@ -98,12 +130,12 @@ export function AppSidebar() {
         },
         ...(canManagePromos
             ? [
-                {
-                    title: 'Promo',
-                    href: promosIndex(),
-                    icon: TicketPercent,
-                },
-            ]
+                  {
+                      title: 'Promo',
+                      href: promosIndex(),
+                      icon: TicketPercent,
+                  },
+              ]
             : []),
         {
             title: 'Pesanan QR',
@@ -128,57 +160,57 @@ export function AppSidebar() {
         },
         ...(canManageTaxSettings
             ? [
-                {
-                    title: 'Pajak & Service',
-                    href: taxServiceChargeIndex(),
-                    icon: Landmark,
-                },
-            ]
+                  {
+                      title: 'Pajak & Service',
+                      href: taxServiceChargeIndex(),
+                      icon: Landmark,
+                  },
+              ]
             : []),
         ...(canViewReports
             ? [
-                {
-                    title: 'Laporan',
-                    href: '/reports',
-                    icon: BarChart3,
-                },
-            ]
+                  {
+                      title: 'Laporan',
+                      href: '/reports',
+                      icon: BarChart3,
+                  },
+              ]
             : []),
     ];
 
     const supplyChainNavItems: NavItem[] = canManageSupplyChain
         ? [
-            {
-                title: 'Bahan Baku',
-                href: supplyChainIngredientsIndex(),
-                icon: Package,
-            },
-            {
-                title: 'Resep',
-                href: supplyChainRecipesIndex(),
-                icon: ChefHat,
-            },
-            {
-                title: 'Supplier',
-                href: suppliersIndex(),
-                icon: Truck,
-            },
-            {
-                title: 'Mutasi Stok',
-                href: stockTransactionsIndex(),
-                icon: ArrowLeftRight,
-            },
-            {
-                title: 'Laporan SC',
-                href: supplyChainReportsIndex(),
-                icon: BarChart3,
-            },
-        ]
+              {
+                  title: 'Bahan Baku',
+                  href: supplyChainIngredientsIndex(),
+                  icon: Package,
+              },
+              {
+                  title: 'Resep',
+                  href: supplyChainRecipesIndex(),
+                  icon: ChefHat,
+              },
+              {
+                  title: 'Supplier',
+                  href: suppliersIndex(),
+                  icon: Truck,
+              },
+              {
+                  title: 'Mutasi Stok',
+                  href: stockTransactionsIndex(),
+                  icon: ArrowLeftRight,
+              },
+              {
+                  title: 'Laporan SC',
+                  href: supplyChainReportsIndex(),
+                  icon: BarChart3,
+              },
+          ]
         : [];
 
     return (
         <Sidebar
-            collapsible="icon"
+            collapsible="offcanvas"
             variant="inset"
             className="border-r-0 bg-gradient-to-b from-[#b11226] to-[#8f1020] [&_[data-sidebar=sidebar]]:bg-gradient-to-b [&_[data-sidebar=sidebar]]:from-[#b11226] [&_[data-sidebar=sidebar]]:to-[#8f1020] [&_[data-sidebar=sidebar]]:text-[#fff4f6]"
         >
@@ -191,7 +223,7 @@ export function AppSidebar() {
                             className="h-16 rounded-xl border border-white/35 bg-white text-[#7d1120] shadow-sm"
                         >
                             <Link
-                                href={dashboard()}
+                                href={withBranchScope(dashboard())}
                                 prefetch
                                 className="flex w-full items-center justify-center"
                                 onClick={() => setOpenMobile(false)}
@@ -206,9 +238,17 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="px-1 py-2">
+            <SidebarContent
+                onScroll={handleSidebarScroll}
+                className={cn(
+                    'qrasa-sidebar-scrollbar overflow-x-hidden px-1 py-2',
+                    isSidebarScrolling && 'is-scrolling',
+                )}
+            >
                 <NavMain items={mainNavItems} />
-                {supplyChainNavItems.length > 0 ? <NavMain items={supplyChainNavItems} label="Supply Chain" /> : null}
+                {supplyChainNavItems.length > 0 ? (
+                    <NavMain items={supplyChainNavItems} label="Supply Chain" />
+                ) : null}
             </SidebarContent>
 
             <SidebarFooter className="border-t border-white/25 p-3">

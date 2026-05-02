@@ -38,6 +38,8 @@ type Props = {
         notes: string | null;
         subtotal: number;
         discount_amount: number;
+        tax_amount: number;
+        service_amount: number;
         total_amount: number;
         applied_promo_name: string | null;
         applied_promo_summary: string | null;
@@ -53,7 +55,12 @@ const currencyFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
 });
 
-export default function QrOrderStatus({ table, branch, order, statusTimeline }: Props) {
+export default function QrOrderStatus({
+    table,
+    branch,
+    order,
+    statusTimeline,
+}: Props) {
     useEffect(() => {
         const echo = getEcho();
 
@@ -67,7 +74,6 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
         const handleQrOrderUpdated = (): void => {
             router.reload({
                 only: ['order', 'statusTimeline'],
-                preserveScroll: true,
             });
         };
 
@@ -85,10 +91,10 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
 
             <main className="mx-auto min-h-screen w-full max-w-3xl space-y-5 bg-[#fff9fa] p-4 pb-24 md:p-6">
                 <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
-                    <p className="font-sans text-xs font-medium uppercase tracking-[0.16em] text-white/80">
-                        Order Submitted
+                    <p className="font-sans text-xs font-medium tracking-[0.16em] text-white/80 uppercase">
+                        Pesanan Terkirim
                     </p>
-                    <h1 className="mt-1 font-sans text-3xl font-semibold leading-tight text-white md:text-[2.1rem]">
+                    <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[2.1rem]">
                         {order.order_number}
                     </h1>
                     <p className="mt-1 text-sm text-white/90">
@@ -102,7 +108,9 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                         <span className="inline-flex items-center gap-1 rounded-full border border-white/45 bg-white/12 px-3 py-1 text-xs text-white/90">
                             <Clock3 className="size-3.5 text-white/90" />
                             {order.placed_at
-                                ? new Date(order.placed_at).toLocaleString('id-ID')
+                                ? new Date(order.placed_at).toLocaleString(
+                                      'id-ID',
+                                  )
                                 : '-'}
                         </span>
                     </div>
@@ -125,7 +133,10 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                                             {item.item_name}
                                         </p>
                                         <p className="text-xs text-neutral-600">
-                                            {item.quantity} x {currencyFormatter.format(item.unit_price)}
+                                            {item.quantity} x{' '}
+                                            {currencyFormatter.format(
+                                                item.unit_price,
+                                            )}
                                         </p>
                                         {item.notes ? (
                                             <p className="mt-1 text-xs text-neutral-500">
@@ -134,7 +145,9 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                                         ) : null}
                                     </div>
                                     <p className="text-sm font-semibold text-[#1d1d1d]">
-                                        {currencyFormatter.format(item.line_subtotal)}
+                                        {currencyFormatter.format(
+                                            item.line_subtotal,
+                                        )}
                                     </p>
                                 </div>
                             </article>
@@ -150,12 +163,37 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                     <div className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3">
                         <div className="flex items-center justify-between text-sm text-neutral-600">
                             <span>Subtotal</span>
-                            <span>{currencyFormatter.format(order.subtotal)}</span>
+                            <span>
+                                {currencyFormatter.format(order.subtotal)}
+                            </span>
                         </div>
                         {order.discount_amount > 0 ? (
                             <div className="mt-2 flex items-center justify-between text-sm text-[#0d8f4a]">
                                 <span>Diskon Promo</span>
-                                <span>-{currencyFormatter.format(order.discount_amount)}</span>
+                                <span>
+                                    -
+                                    {currencyFormatter.format(
+                                        order.discount_amount,
+                                    )}
+                                </span>
+                            </div>
+                        ) : null}
+                        {order.tax_amount > 0 ? (
+                            <div className="mt-2 flex items-center justify-between text-sm text-neutral-600">
+                                <span>Pajak</span>
+                                <span>
+                                    {currencyFormatter.format(order.tax_amount)}
+                                </span>
+                            </div>
+                        ) : null}
+                        {order.service_amount > 0 ? (
+                            <div className="mt-2 flex items-center justify-between text-sm text-neutral-600">
+                                <span>Service charge</span>
+                                <span>
+                                    {currencyFormatter.format(
+                                        order.service_amount,
+                                    )}
+                                </span>
                             </div>
                         ) : null}
                         {order.applied_promo_name ? (
@@ -174,6 +212,10 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                             <p className="text-sm text-neutral-600">Total</p>
                             <p className="text-lg font-semibold text-[#1d1d1d]">
                                 {currencyFormatter.format(order.total_amount)}
+                            </p>
+                            <p className="mt-1 text-xs text-neutral-500">
+                                Bayar di kasir setelah pesanan selesai atau saat
+                                staff meminta pembayaran.
                             </p>
                         </div>
                     </div>
@@ -197,7 +239,9 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                                     </p>
                                     <p className="text-xs text-neutral-500">
                                         {statusLog.changed_at
-                                            ? new Date(statusLog.changed_at).toLocaleString('id-ID')
+                                            ? new Date(
+                                                  statusLog.changed_at,
+                                              ).toLocaleString('id-ID')
                                             : '-'}
                                     </p>
                                 </div>
@@ -214,7 +258,8 @@ export default function QrOrderStatus({ table, branch, order, statusTimeline }: 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 text-center">
                     <p className="mb-3 inline-flex items-center gap-1 text-sm text-neutral-600">
                         <UtensilsCrossed className="size-4" />
-                        Ingin menambah pesanan baru di meja ini?
+                        Ingin menambah pesanan baru di meja ini? Pesanan baru
+                        akan masuk sebagai order tambahan untuk meja yang sama.
                     </p>
                     <br />
                     <Link

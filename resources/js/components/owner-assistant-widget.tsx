@@ -1,0 +1,1353 @@
+import { usePage } from '@inertiajs/react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+    Bot,
+    LoaderCircle,
+    Maximize2,
+    MessageCircle,
+    Minimize2,
+    SendHorizontal,
+    Sparkles,
+    X,
+} from 'lucide-react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    Line,
+    LineChart,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import { getEcho } from '@/lib/echo';
+import { cn } from '@/lib/utils';
+import { ask } from '@/routes/assistant';
+import type { Auth } from '@/types';
+
+type BranchOption = {
+    id: number;
+    name: string;
+};
+
+type ChatMessage = {
+    id: string;
+    role: 'user' | 'assistant';
+    content: string;
+    pending?: boolean;
+    streaming?: boolean;
+};
+
+type AssistantChartDatum = {
+    label: string;
+    value: number;
+    secondary?: number;
+};
+
+type AssistantChart = {
+    type: 'bar' | 'line';
+    title: string;
+    description?: string;
+    value_kind?: 'currency' | 'number';
+    data: AssistantChartDatum[];
+};
+
+type AssistantHistory = {
+    conversation_id: string | null;
+    messages: ChatMessage[];
+};
+
+type AssistantScope = {
+    key: string;
+    branchId: number | null;
+    includeAllBranches: boolean;
+    label: string;
+};
+
+type AssistantResponsePayload = {
+    request_id: string;
+    message: string;
+    conversation_id: string | null;
+    generated_at?: string;
+};
+
+type StreamPayload = {
+    request_id?: string;
+    delta?: string;
+    message?: string;
+    conversation_id?: string | null;
+};
+
+type SseEvent = {
+    event: string;
+    data: StreamPayload;
+};
+
+type AssistantPageProps = {
+    auth?: Auth;
+    userBranches?: unknown;
+    branches?: unknown;
+    filters?: unknown;
+    selectedBranch?: unknown;
+    selectedBranchId?: unknown;
+};
+
+const emptyHistory: AssistantHistory = {
+    conversation_id: null,
+    messages: [],
+};
+
+const generateRequestId = (): string => {
+    if (
+        typeof crypto !== 'undefined' &&
+        typeof crypto.randomUUID === 'function'
+    ) {
+        return crypto.randomUUID();
+    }
+
+    return `req-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+};
+
+const resolveAssistantPeriod = (prompt: string): 'today' | '7d' | '30d' => {
+    const normalizedPrompt = prompt.toLowerCase();
+
+    if (
+        normalizedPrompt.includes('hari ini') ||
+        normalizedPrompt.includes('today')
+    ) {
+        return 'today';
+    }
+
+    if (
+        normalizedPrompt.includes('30 hari') ||
+        normalizedPrompt.includes('30d') ||
+        normalizedPrompt.includes('bulan ini')
+    ) {
+        return '30d';
+    }
+
+    return '7d';
+};
+
+const normalizeAssistantContent = (content: string): string =>
+    content
+        .replace(/\r\n/g, '\n')
+        .replace(/\s(\d+\.\s)/g, '\n$1')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+const renderInlineMarkdown = (text: string): ReactNode[] =>
+    text
+        .replace(/\*\*([^\n*]+)\*\*/g, '::bold::$1::/bold::')
+        .replace(/\*\*/g, '')
+        .split(/(::bold::.*?::\/bold::)/g)
+        .filter((part) => part !== '')
+        .map((part, index) => {
+            if (part.startsWith('::bold::') && part.endsWith('::/bold::')) {
+                const value = part
+                    .replace(/^::bold::/, '')
+                    .replace(/::\/bold::$/, '');
+
+                return (
+                    <strong key={`${part}-${index}`} className="font-semibold">
+                        {value}
+                    </strong>
+                );
+            }
+
+            return part;
+        });
+
+const isAssistantHeading = (line: string): boolean => {
+    const cleanedLine = line.replace(/\*\*/g, '').trim();
+
+    if (!cleanedLine.endsWith(':')) {
+        return false;
+    }
+
+    if (cleanedLine.length > 76) {
+        return false;
+    }
+
+    return !/^(halo|untuk)\b/i.test(cleanedLine);
+};
+
+const cleanAssistantHeading = (line: string): string =>
+    line.replace(/\*\*/g, '').replace(/:$/, '').trim();
+
+const renderListText = (text: string): ReactNode[] => {
+    const cleanedText = text.replace(/\*\*/g, '').trim();
+    const labelMatch = cleanedText.match(/^([^:]{3,42}):\s*(.+)$/);
+
+    if (labelMatch) {
+        return [
+            <strong
+                key={`${labelMatch[1]}-label`}
+                className="font-semibold text-neutral-800"
+            >
+                {labelMatch[1]}:
+            </strong>,
+            ' ',
+            ...renderInlineMarkdown(labelMatch[2]),
+        ];
+    }
+
+    return renderInlineMarkdown(text);
+};
+
+const renderParagraphText = (line: string): ReactNode[] => {
+    if (line.includes('**')) {
+        return renderInlineMarkdown(line);
+    }
+
+    const labelMatch = line.match(/^([^:]{3,42}):\s*(.+)$/);
+
+    if (labelMatch && !isAssistantHeading(line)) {
+        return renderListText(line);
+    }
+
+    return renderInlineMarkdown(line);
+};
+
+const splitAssistantLines = (content: string): string[] =>
+    normalizeAssistantContent(content)
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .reduce<string[]>((lines, line) => {
+            const previousLine = lines.at(-1);
+            const hasUnclosedBold =
+                previousLine !== undefined &&
+                (previousLine.match(/\*\*/g)?.length ?? 0) % 2 === 1;
+
+            if (hasUnclosedBold && !/^[-*]\s+/.test(line)) {
+                lines[lines.length - 1] = `${previousLine} ${line}`;
+
+                return lines;
+            }
+
+            lines.push(line);
+
+            return lines;
+        }, []);
+
+const chartBlockRegex = /```qrasa-chart\s*([\s\S]*?)```/g;
+
+const isAssistantChart = (value: unknown): value is AssistantChart => {
+    if (value === null || typeof value !== 'object') {
+        return false;
+    }
+
+    const chart = value as Partial<AssistantChart>;
+
+    return (
+        (chart.type === 'bar' || chart.type === 'line') &&
+        typeof chart.title === 'string' &&
+        Array.isArray(chart.data) &&
+        chart.data.every((item) => {
+            if (item === null || typeof item !== 'object') {
+                return false;
+            }
+
+            const datum = item as Partial<AssistantChartDatum>;
+
+            return (
+                typeof datum.label === 'string' &&
+                typeof datum.value === 'number' &&
+                Number.isFinite(datum.value)
+            );
+        })
+    );
+};
+
+const extractAssistantCharts = (
+    content: string,
+): { text: string; charts: AssistantChart[] } => {
+    const charts: AssistantChart[] = [];
+
+    for (const match of content.matchAll(chartBlockRegex)) {
+        try {
+            const parsed = JSON.parse(match[1]) as unknown;
+
+            if (isAssistantChart(parsed)) {
+                charts.push(parsed);
+            }
+        } catch {
+            // Ignore incomplete chart blocks while the response is still streaming.
+        }
+    }
+
+    return {
+        text: content.replace(chartBlockRegex, '').trim(),
+        charts,
+    };
+};
+
+const formatChartValue = (
+    value: number,
+    valueKind: AssistantChart['value_kind'],
+): string => {
+    if (valueKind === 'currency') {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        }).format(value);
+    }
+
+    return new Intl.NumberFormat('id-ID').format(value);
+};
+
+const formatCompactChartValue = (
+    value: number,
+    valueKind: AssistantChart['value_kind'],
+): string => {
+    if (valueKind === 'currency') {
+        if (Math.abs(value) >= 1_000_000) {
+            return `Rp${new Intl.NumberFormat('id-ID', {
+                maximumFractionDigits: 1,
+            }).format(value / 1_000_000)}jt`;
+        }
+
+        if (Math.abs(value) >= 1_000) {
+            return `Rp${new Intl.NumberFormat('id-ID', {
+                maximumFractionDigits: 0,
+            }).format(value / 1_000)}rb`;
+        }
+
+        return `Rp${new Intl.NumberFormat('id-ID', {
+            maximumFractionDigits: 0,
+        }).format(value)}`;
+    }
+
+    return new Intl.NumberFormat('id-ID', {
+        notation: Math.abs(value) >= 10_000 ? 'compact' : 'standard',
+        maximumFractionDigits: 1,
+    }).format(value);
+};
+
+function AssistantChartCard({ chart }: { chart: AssistantChart }) {
+    const chartData = chart.data.filter((item) => Number.isFinite(item.value));
+    const valueKind = chart.value_kind ?? 'number';
+
+    return (
+        <div className="mt-3 rounded-xl border border-[#efd3d8] bg-[#fff9fa] p-3">
+            <div className="mb-3">
+                <h4 className="text-sm font-semibold text-neutral-900">
+                    {chart.title}
+                </h4>
+                {chart.description ? (
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                        {chart.description}
+                    </p>
+                ) : null}
+            </div>
+
+            {chartData.length > 0 ? (
+                <div className="h-56 min-h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                        {chart.type === 'line' ? (
+                            <LineChart
+                                data={chartData}
+                                margin={{
+                                    top: 8,
+                                    right: 10,
+                                    bottom: 4,
+                                    left: 0,
+                                }}
+                            >
+                                <CartesianGrid
+                                    stroke="#f1d9dd"
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                />
+                                <XAxis
+                                    dataKey="label"
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tickMargin={8}
+                                    tick={{ fontSize: 11, fill: '#6b7280' }}
+                                />
+                                <YAxis
+                                    width={48}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tick={{ fontSize: 11, fill: '#6b7280' }}
+                                    tickFormatter={(value) =>
+                                        formatCompactChartValue(
+                                            Number(value),
+                                            valueKind,
+                                        )
+                                    }
+                                />
+                                <Tooltip
+                                    formatter={(value) => [
+                                        formatChartValue(
+                                            Number(value),
+                                            valueKind,
+                                        ),
+                                        valueKind === 'currency'
+                                            ? 'Nominal'
+                                            : 'Jumlah',
+                                    ]}
+                                    contentStyle={{
+                                        borderRadius: 10,
+                                        borderColor: '#efd3d8',
+                                        fontSize: 12,
+                                    }}
+                                />
+                                <Line
+                                    type="monotone"
+                                    dataKey="value"
+                                    stroke="#b11226"
+                                    strokeWidth={2.5}
+                                    dot={false}
+                                    activeDot={{ r: 4 }}
+                                />
+                            </LineChart>
+                        ) : (
+                            <BarChart
+                                data={chartData}
+                                margin={{
+                                    top: 8,
+                                    right: 10,
+                                    bottom: 4,
+                                    left: 0,
+                                }}
+                            >
+                                <CartesianGrid
+                                    stroke="#f1d9dd"
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                />
+                                <XAxis
+                                    dataKey="label"
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tickMargin={8}
+                                    tick={{ fontSize: 11, fill: '#6b7280' }}
+                                    tickFormatter={(value) => {
+                                        const label = String(value);
+
+                                        return label.length > 12
+                                            ? `${label.slice(0, 12)}...`
+                                            : label;
+                                    }}
+                                />
+                                <YAxis
+                                    width={48}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tick={{ fontSize: 11, fill: '#6b7280' }}
+                                    tickFormatter={(value) =>
+                                        formatCompactChartValue(
+                                            Number(value),
+                                            valueKind,
+                                        )
+                                    }
+                                />
+                                <Tooltip
+                                    formatter={(value) => [
+                                        formatChartValue(
+                                            Number(value),
+                                            valueKind,
+                                        ),
+                                        valueKind === 'currency'
+                                            ? 'Nominal'
+                                            : 'Jumlah',
+                                    ]}
+                                    contentStyle={{
+                                        borderRadius: 10,
+                                        borderColor: '#efd3d8',
+                                        fontSize: 12,
+                                    }}
+                                />
+                                <Bar
+                                    dataKey="value"
+                                    fill="#b11226"
+                                    radius={[6, 6, 0, 0]}
+                                    maxBarSize={46}
+                                />
+                            </BarChart>
+                        )}
+                    </ResponsiveContainer>
+                </div>
+            ) : (
+                <p className="rounded-lg bg-white px-3 py-2 text-xs text-neutral-500">
+                    Belum ada data untuk grafik ini.
+                </p>
+            )}
+        </div>
+    );
+}
+
+function AssistantMessageContent({ content }: { content: string }) {
+    const { text, charts } = extractAssistantCharts(content);
+    const lines = splitAssistantLines(text);
+
+    return (
+        <div className="space-y-2.5">
+            {lines.map((line, index) => {
+                if (isAssistantHeading(line)) {
+                    return (
+                        <h3
+                            key={`${line}-${index}`}
+                            className="pt-2 text-[0.95rem] font-semibold leading-snug text-[#8f1e31] first:pt-0"
+                        >
+                            {cleanAssistantHeading(line)}
+                        </h3>
+                    );
+                }
+
+                if (/^[-*]\s+/.test(line)) {
+                    return (
+                        <div
+                            key={`${line}-${index}`}
+                            className="flex gap-2 text-sm"
+                        >
+                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[#b11226]" />
+                            <span>
+                                {renderListText(line.replace(/^[-*]\s+/, ''))}
+                            </span>
+                        </div>
+                    );
+                }
+
+                const numberedMatch = line.match(/^(\d+)\.\s(.+)$/);
+
+                if (numberedMatch) {
+                    return (
+                        <div
+                            key={`${line}-${index}`}
+                            className="flex gap-2 text-sm"
+                        >
+                            <span className="shrink-0 font-semibold text-[#8f1e31]">
+                                {numberedMatch[1]}.
+                            </span>
+                            <span>
+                                {renderParagraphText(numberedMatch[2])}
+                            </span>
+                        </div>
+                    );
+                }
+
+                return (
+                    <p key={`${line}-${index}`}>
+                        {renderParagraphText(line)}
+                    </p>
+                );
+            })}
+            {charts.map((chart, index) => (
+                <AssistantChartCard
+                    key={`${chart.title}-${index}`}
+                    chart={chart}
+                />
+            ))}
+        </div>
+    );
+}
+
+function ThinkingDots() {
+    return (
+        <div className="flex items-center gap-2 text-sm text-neutral-500">
+            <span className="flex size-6 items-center justify-center rounded-full bg-[#fff1f4] text-[#b11226]">
+                <Sparkles className="size-3" />
+            </span>
+            <span className="inline-flex items-center gap-1">
+                Mikir
+                {[0, 1, 2].map((index) => (
+                    <span
+                        key={index}
+                        className="size-1.5 animate-pulse rounded-full bg-[#b11226]"
+                        style={{ animationDelay: `${index * 160}ms` }}
+                    />
+                ))}
+            </span>
+        </div>
+    );
+}
+
+const normalizeBranches = (value: unknown): BranchOption[] => {
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    return value
+        .map((branch) => {
+            if (
+                branch === null ||
+                typeof branch !== 'object' ||
+                !('id' in branch) ||
+                !('name' in branch)
+            ) {
+                return null;
+            }
+
+            const id = Number(branch.id);
+            const name = String(branch.name);
+
+            if (!Number.isFinite(id) || id <= 0 || name.trim() === '') {
+                return null;
+            }
+
+            return {
+                id,
+                name,
+            };
+        })
+        .filter((branch): branch is BranchOption => branch !== null);
+};
+
+const numberFromUnknown = (value: unknown): number | null => {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+        return value;
+    }
+
+    if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+        const parsed = Number(value);
+
+        return parsed > 0 ? parsed : null;
+    }
+
+    return null;
+};
+
+const objectFromUnknown = (value: unknown): Record<string, unknown> | null =>
+    value !== null && typeof value === 'object'
+        ? (value as Record<string, unknown>)
+        : null;
+
+const resolveAssistantScope = (
+    props: AssistantPageProps,
+    url: string | undefined,
+): AssistantScope => {
+    const pageBranches = normalizeBranches(props.branches);
+    const userBranches = normalizeBranches(props.userBranches);
+    const branches = pageBranches.length > 0 ? pageBranches : userBranches;
+    const filters = objectFromUnknown(props.filters);
+    const selectedBranch = objectFromUnknown(props.selectedBranch);
+    const query = new URLSearchParams(url?.split('?')[1] ?? '');
+    const queryBranch = query.get('branch_id');
+
+    if (
+        filters?.show_all_branches === true ||
+        (typeof queryBranch === 'string' &&
+            queryBranch.toLowerCase() === 'all')
+    ) {
+        return {
+            key: 'all',
+            branchId: null,
+            includeAllBranches: true,
+            label: 'Semua cabang',
+        };
+    }
+
+    const branchId =
+        numberFromUnknown(filters?.branch_id) ??
+        numberFromUnknown(props.selectedBranchId) ??
+        numberFromUnknown(selectedBranch?.id) ??
+        numberFromUnknown(queryBranch);
+
+    if (branchId !== null) {
+        return {
+            key: `branch-${branchId}`,
+            branchId,
+            includeAllBranches: false,
+            label:
+                branches.find((branch) => branch.id === branchId)?.name ??
+                String(selectedBranch?.name ?? 'Cabang aktif'),
+        };
+    }
+
+    if (branches.length === 1) {
+        return {
+            key: `branch-${branches[0].id}`,
+            branchId: branches[0].id,
+            includeAllBranches: false,
+            label: branches[0].name,
+        };
+    }
+
+    return {
+        key: 'all',
+        branchId: null,
+        includeAllBranches: true,
+        label: 'Semua cabang',
+    };
+};
+
+const parseSseBlock = (block: string): SseEvent | null => {
+    const lines = block.split(/\r?\n/);
+    let event = 'message';
+    const dataLines: string[] = [];
+
+    lines.forEach((line) => {
+        if (line.startsWith('event:')) {
+            event = line.slice(6).trim();
+        }
+
+        if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).trimStart());
+        }
+    });
+
+    if (dataLines.length === 0) {
+        return null;
+    }
+
+    try {
+        return {
+            event,
+            data: JSON.parse(dataLines.join('\n')) as StreamPayload,
+        };
+    } catch {
+        return null;
+    }
+};
+
+export function OwnerAssistantWidget() {
+    const page = usePage();
+    const props = page.props as AssistantPageProps;
+    const userId = props.auth?.user?.id;
+    const scope = useMemo(
+        () => resolveAssistantScope(props, page.url),
+        [page.url, props],
+    );
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const [chatOpen, setChatOpen] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [assistantPrompt, setAssistantPrompt] = useState('');
+    const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+    const [conversationId, setConversationId] = useState<string | null>(null);
+    const [assistantError, setAssistantError] = useState('');
+    const [isAskingAssistant, setIsAskingAssistant] = useState(false);
+    const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+    const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
+
+    const loadHistory = useCallback(async () => {
+        if (!userId || isLoadingHistory) {
+            return;
+        }
+
+        setIsLoadingHistory(true);
+
+        try {
+            const url = new URL('/assistant/history', window.location.origin);
+
+            if (scope.includeAllBranches) {
+                url.searchParams.set('include_all_branches', '1');
+                url.searchParams.set('branch_id', 'all');
+            } else if (scope.branchId !== null) {
+                url.searchParams.set('branch_id', String(scope.branchId));
+            }
+
+            const response = await fetch(url, {
+                headers: {
+                    Accept: 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error('Riwayat chat belum bisa dimuat.');
+            }
+
+            const history = (await response.json()) as AssistantHistory;
+
+            setConversationId(history.conversation_id);
+            setChatMessages(history.messages ?? emptyHistory.messages);
+            setLoadedScopeKey(scope.key);
+        } catch (error) {
+            setAssistantError(
+                error instanceof Error
+                    ? error.message
+                    : 'Riwayat chat belum bisa dimuat.',
+            );
+        } finally {
+            setIsLoadingHistory(false);
+        }
+    }, [
+        isLoadingHistory,
+        scope.branchId,
+        scope.includeAllBranches,
+        scope.key,
+        userId,
+    ]);
+
+    useEffect(() => {
+        setConversationId(null);
+        setChatMessages([]);
+        setAssistantError('');
+        setLoadedScopeKey(null);
+    }, [scope.key]);
+
+    useEffect(() => {
+        if (chatOpen && loadedScopeKey !== scope.key) {
+            void loadHistory();
+        }
+    }, [chatOpen, loadHistory, loadedScopeKey, scope.key]);
+
+    useEffect(() => {
+        if (!chatOpen) {
+            return;
+        }
+
+        scrollRef.current?.scrollTo({
+            top: scrollRef.current.scrollHeight,
+            behavior: 'auto',
+        });
+    }, [chatMessages, chatOpen]);
+
+    useEffect(() => {
+        if (typeof userId !== 'number') {
+            return;
+        }
+
+        const echo = getEcho();
+
+        if (echo === null) {
+            return;
+        }
+
+        const channel = echo.private(`users.${userId}`);
+
+        const handleAssistantResponse = (
+            payload: AssistantResponsePayload,
+        ): void => {
+            if (!payload.message || !payload.request_id) {
+                return;
+            }
+
+            setConversationId(
+                (previousConversationId) =>
+                    payload.conversation_id ?? previousConversationId,
+            );
+
+            setChatMessages((previousMessages) => {
+                const placeholderId = `assistant-${payload.request_id}`;
+                const hasPlaceholder = previousMessages.some(
+                    (message) => message.id === placeholderId,
+                );
+
+                if (!hasPlaceholder) {
+                    return previousMessages;
+                }
+
+                return previousMessages.map((message) =>
+                    message.id === placeholderId
+                        ? {
+                              ...message,
+                              content: payload.message,
+                              pending: false,
+                              streaming: false,
+                          }
+                        : message,
+                );
+            });
+        };
+
+        channel.listen('.assistant.response', handleAssistantResponse);
+
+        return () => {
+            channel.stopListening(
+                '.assistant.response',
+                handleAssistantResponse,
+            );
+        };
+    }, [userId]);
+
+    const applyStreamEvent = useCallback(
+        (event: SseEvent, assistantMessageId: string): void => {
+            if (event.event === 'delta' && event.data.delta) {
+                setChatMessages((previousMessages) =>
+                    previousMessages.map((message) =>
+                        message.id === assistantMessageId
+                            ? {
+                                  ...message,
+                                  content: `${message.content}${event.data.delta}`,
+                                  pending: true,
+                                  streaming: true,
+                              }
+                            : message,
+                    ),
+                );
+            }
+
+            if (event.event === 'done' && event.data.message) {
+                setConversationId(
+                    (previousConversationId) =>
+                        event.data.conversation_id ?? previousConversationId,
+                );
+                setChatMessages((previousMessages) =>
+                    previousMessages.map((message) =>
+                        message.id === assistantMessageId
+                            ? {
+                                  ...message,
+                                  content:
+                                      message.content.trim() === ''
+                                          ? event.data.message ?? ''
+                                          : message.content,
+                                  pending: false,
+                                  streaming: false,
+                              }
+                            : message,
+                    ),
+                );
+            }
+
+            if (event.event === 'error') {
+                const message =
+                    event.data.message ??
+                    'Terjadi kendala saat memanggil AI assistant.';
+
+                setAssistantError(message);
+                setChatMessages((previousMessages) =>
+                    previousMessages.map((chatMessage) =>
+                        chatMessage.id === assistantMessageId
+                            ? {
+                                  ...chatMessage,
+                                  content: message,
+                                  pending: false,
+                                  streaming: false,
+                              }
+                            : chatMessage,
+                    ),
+                );
+            }
+        },
+        [],
+    );
+
+    const submitAssistantPrompt = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        const prompt = assistantPrompt.trim();
+
+        if (!prompt || isAskingAssistant) {
+            return;
+        }
+
+        setIsAskingAssistant(true);
+        setAssistantError('');
+
+        const requestId = generateRequestId();
+        const userMessageId = `user-${requestId}`;
+        const assistantMessageId = `assistant-${requestId}`;
+        const period = resolveAssistantPeriod(prompt);
+
+        const userMessage: ChatMessage = {
+            id: userMessageId,
+            role: 'user',
+            content: prompt,
+        };
+        const assistantPlaceholder: ChatMessage = {
+            id: assistantMessageId,
+            role: 'assistant',
+            content: '',
+            pending: true,
+            streaming: true,
+        };
+
+        setChatMessages((previousMessages) =>
+            [...previousMessages, userMessage, assistantPlaceholder].slice(-10),
+        );
+        setAssistantPrompt('');
+
+        try {
+            const csrfToken =
+                document
+                    .querySelector('meta[name="csrf-token"]')
+                    ?.getAttribute('content') ?? '';
+
+            const response = await fetch(ask.url(), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'text/event-stream',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    prompt,
+                    conversation_id: conversationId,
+                    request_id: requestId,
+                    period,
+                    branch_id: scope.branchId,
+                    include_all_branches: scope.includeAllBranches,
+                }),
+            });
+
+            if (!response.ok) {
+                const payload = (await response.json().catch(() => null)) as {
+                    message?: string;
+                } | null;
+
+                throw new Error(
+                    payload?.message ??
+                        'AI assistant belum bisa dipakai sekarang.',
+                );
+            }
+
+            const contentType = response.headers.get('content-type') ?? '';
+
+            if (
+                !response.body ||
+                !contentType.includes('text/event-stream')
+            ) {
+                const payload = (await response.json()) as {
+                    message?: string;
+                    conversation_id?: string | null;
+                };
+
+                if (!payload.message) {
+                    throw new Error(
+                        'AI assistant belum bisa dipakai sekarang.',
+                    );
+                }
+
+                setConversationId(
+                    (previousConversationId) =>
+                        payload.conversation_id ?? previousConversationId,
+                );
+                setChatMessages((previousMessages) =>
+                    previousMessages.map((message) =>
+                        message.id === assistantMessageId
+                            ? {
+                                  ...message,
+                                  content: payload.message ?? message.content,
+                                  pending: false,
+                                  streaming: false,
+                              }
+                            : message,
+                    ),
+                );
+
+                return;
+            }
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+
+            while (true) {
+                const { done, value } = await reader.read();
+
+                if (done) {
+                    break;
+                }
+
+                buffer += decoder.decode(value, { stream: true });
+
+                const blocks = buffer.split(/\n\n/);
+                buffer = blocks.pop() ?? '';
+
+                blocks
+                    .map(parseSseBlock)
+                    .filter((streamEvent): streamEvent is SseEvent => {
+                        return streamEvent !== null;
+                    })
+                    .forEach((streamEvent) => {
+                        applyStreamEvent(streamEvent, assistantMessageId);
+                    });
+            }
+
+            const finalEvent = parseSseBlock(buffer);
+
+            if (finalEvent !== null) {
+                applyStreamEvent(finalEvent, assistantMessageId);
+            }
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : 'Terjadi kendala saat memanggil AI assistant.';
+
+            setAssistantError(message);
+            setChatMessages((previousMessages) =>
+                previousMessages.map((chatMessage) =>
+                    chatMessage.id === assistantMessageId
+                        ? {
+                              ...chatMessage,
+                              content: message,
+                              pending: false,
+                              streaming: false,
+                          }
+                        : chatMessage,
+                ),
+            );
+        } finally {
+            setIsAskingAssistant(false);
+        }
+    };
+
+    const submitOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+        }
+    };
+
+    if (typeof userId !== 'number') {
+        return null;
+    }
+
+    return (
+        <>
+            <motion.button
+                type="button"
+                onClick={() => setChatOpen(true)}
+                className="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#b11226] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_-18px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+            >
+                <span className="relative">
+                    <MessageCircle className="size-5" />
+                    <span className="absolute -top-1 -right-1 size-2.5 rounded-full bg-emerald-400 ring-2 ring-white" />
+                </span>
+                Owner Chat AI
+            </motion.button>
+
+            <AnimatePresence>
+                {chatOpen ? (
+                    <>
+                        {isExpanded ? (
+                            <motion.div
+                                className="fixed inset-0 z-40 bg-neutral-950/25 backdrop-blur-[2px]"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                onClick={() => setIsExpanded(false)}
+                            />
+                        ) : null}
+
+                        <motion.section
+                            className={cn(
+                                'fixed z-50 flex flex-col overflow-hidden border border-[#efd3d8] bg-white shadow-[0_30px_80px_-30px_rgba(30,20,24,0.4)]',
+                                isExpanded
+                                    ? 'top-[max(1rem,calc(50vh-25rem))] right-[max(1rem,calc(50vw-34rem))] bottom-[max(1rem,calc(50vh-25rem))] left-[max(1rem,calc(50vw-34rem))] rounded-2xl'
+                                    : 'right-3 bottom-20 h-[74vh] w-[min(94vw,34rem)] rounded-2xl sm:right-6 sm:bottom-24 sm:h-[70vh]',
+                            )}
+                            initial={{
+                                opacity: 0,
+                                y: 24,
+                                scale: 0.96,
+                            }}
+                            animate={{
+                                opacity: 1,
+                                y: 0,
+                                scale: 1,
+                            }}
+                            exit={{
+                                opacity: 0,
+                                y: 18,
+                                scale: 0.98,
+                            }}
+                            transition={{
+                                type: 'spring',
+                                stiffness: 360,
+                                damping: 34,
+                            }}
+                        >
+                            <header className="flex items-center justify-between border-b border-[#f1d9dd] bg-white px-4 py-3">
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#b11226] text-white shadow-[0_10px_24px_-16px_rgba(177,18,38,0.85)]">
+                                        <Bot className="size-5" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-medium text-[#8f1e31] uppercase">
+                                            Owner AI Assistant
+                                        </p>
+                                        <h2 className="truncate text-sm font-semibold text-[#1d1d1d]">
+                                            Insight operasional {scope.label}
+                                        </h2>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setIsExpanded((value) => !value)
+                                        }
+                                        className="rounded-lg p-2 text-neutral-500 transition hover:bg-[#f8eef1] hover:text-[#8f1e31]"
+                                        aria-label={
+                                            isExpanded
+                                                ? 'Kecilkan chat'
+                                                : 'Perbesar chat'
+                                        }
+                                        title={
+                                            isExpanded
+                                                ? 'Kecilkan chat'
+                                                : 'Perbesar chat'
+                                        }
+                                    >
+                                        {isExpanded ? (
+                                            <Minimize2 className="size-4" />
+                                        ) : (
+                                            <Maximize2 className="size-4" />
+                                        )}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setChatOpen(false)}
+                                        className="rounded-lg p-2 text-neutral-500 transition hover:bg-[#f8eef1] hover:text-[#8f1e31]"
+                                        aria-label="Tutup chat"
+                                        title="Tutup chat"
+                                    >
+                                        <X className="size-4" />
+                                    </button>
+                                </div>
+                            </header>
+
+                            <div
+                                ref={scrollRef}
+                                className={cn(
+                                    'flex-1 overflow-y-auto bg-[#fff9fa]',
+                                    isExpanded
+                                        ? 'px-4 py-5 sm:px-6'
+                                        : 'p-4',
+                                )}
+                            >
+                                <div
+                                    className={cn(
+                                        'mx-auto flex w-full flex-col gap-3',
+                                        isExpanded
+                                            ? 'max-w-[58rem]'
+                                            : 'max-w-none',
+                                    )}
+                                >
+                                    {isLoadingHistory ? (
+                                        <div className="flex items-center gap-2 rounded-xl border border-[#efd3d8] bg-white px-3 py-3 text-sm text-neutral-500">
+                                            <LoaderCircle className="size-4 animate-spin text-[#b11226]" />
+                                            Memuat chat terakhir...
+                                        </div>
+                                    ) : null}
+
+                                    {!isLoadingHistory &&
+                                    chatMessages.length === 0 ? (
+                                        <div className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-3 py-3 text-sm text-neutral-500">
+                                            Tanyakan insight operasional, stok,
+                                            order, pembayaran, atau performa
+                                            cabang.
+                                        </div>
+                                    ) : null}
+
+                                    {chatMessages.map((message) => (
+                                        <motion.article
+                                            key={message.id}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ duration: 0.16 }}
+                                            className={cn(
+                                                'w-fit overflow-hidden rounded-xl text-sm leading-relaxed break-words',
+                                                isExpanded
+                                                    ? 'px-4 py-3'
+                                                    : 'px-3 py-2',
+                                                message.role === 'user'
+                                                    ? cn(
+                                                          'ml-auto bg-[#b11226] text-white shadow-[0_12px_24px_-20px_rgba(177,18,38,0.9)]',
+                                                          isExpanded
+                                                              ? 'max-w-[min(42rem,86%)]'
+                                                              : 'max-w-[min(34rem,82%)]',
+                                                      )
+                                                    : cn(
+                                                          'mr-auto border border-[#efd3d8] bg-white text-neutral-700',
+                                                          isExpanded
+                                                              ? 'max-w-[min(56rem,100%)]'
+                                                              : 'max-w-[min(44rem,100%)]',
+                                                      ),
+                                            )}
+                                        >
+                                            {message.role === 'assistant' ? (
+                                                message.content.trim() === '' &&
+                                                message.pending ? (
+                                                    <ThinkingDots />
+                                                ) : (
+                                                    <AssistantMessageContent
+                                                        content={
+                                                            message.content
+                                                        }
+                                                    />
+                                                )
+                                            ) : (
+                                                <p className="whitespace-pre-wrap">
+                                                    {message.content}
+                                                </p>
+                                            )}
+                                        </motion.article>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <form
+                                onSubmit={submitAssistantPrompt}
+                                className={cn(
+                                    'border-t border-[#f1d9dd] bg-white',
+                                    isExpanded
+                                        ? 'px-4 py-4 sm:px-6'
+                                        : 'p-4',
+                                )}
+                            >
+                                <div
+                                    className={cn(
+                                        'mx-auto w-full space-y-3',
+                                        isExpanded
+                                            ? 'max-w-[58rem]'
+                                            : 'max-w-none',
+                                    )}
+                                >
+                                    <textarea
+                                        value={assistantPrompt}
+                                        onChange={(event) =>
+                                            setAssistantPrompt(
+                                                event.target.value,
+                                            )
+                                        }
+                                        onKeyDown={submitOnEnter}
+                                        placeholder="Tanya operasional hari ini, 7 hari, atau 30 hari terakhir..."
+                                        rows={isExpanded ? 4 : 3}
+                                        className="w-full resize-none rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
+                                    />
+
+                                    {assistantError ? (
+                                        <p className="text-xs text-rose-600">
+                                            {assistantError}
+                                        </p>
+                                    ) : null}
+
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2 text-xs text-neutral-500">
+                                            <span className="size-2 rounded-full bg-emerald-500" />
+                                            {scope.label}
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            disabled={isAskingAssistant}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-[#b11226] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#920f1f] disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            {isAskingAssistant ? (
+                                                <LoaderCircle className="size-4 animate-spin" />
+                                            ) : (
+                                                <SendHorizontal className="size-4" />
+                                            )}
+                                            {isAskingAssistant
+                                                ? 'Streaming...'
+                                                : 'Kirim'}
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </motion.section>
+                    </>
+                ) : null}
+            </AnimatePresence>
+        </>
+    );
+}

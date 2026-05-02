@@ -1,6 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { ChevronDown, Layers3, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -195,15 +195,17 @@ export default function MenuIndex({
         { id: 1, label: '', values: '' },
     ]);
 
-    useEffect(() => {
-        if (editingItem === null) {
-            setEditPriceDisplay('');
+    const openItemEditor = (item: MenuItemData) => {
+        setEditingItem(item);
+        setEditPriceDisplay(priceInputFormatter.format(Math.round(item.price)));
+        setEditCustomizationRows(buildCustomizationRows(item.customization_options));
+    };
 
-            return;
-        }
-
-        setEditPriceDisplay(priceInputFormatter.format(Math.round(editingItem.price)));
-    }, [editingItem]);
+    const closeItemEditor = () => {
+        setEditingItem(null);
+        setEditPriceDisplay('');
+        setEditCustomizationRows([{ id: 1, label: '', values: '' }]);
+    };
 
     const activeBranchId = selectedBranchId ?? branches[0]?.id ?? null;
     const categoriesForActiveBranch = categories.filter(
@@ -737,7 +739,7 @@ export default function MenuIndex({
                                         Tambah Item
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="border-[#efd3d8] bg-white sm:max-w-2xl">
+                                <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-2xl">
                                     <DialogHeader>
                                         <DialogTitle>Tambah Item Menu</DialogTitle>
                                         <DialogDescription>
@@ -1156,10 +1158,7 @@ export default function MenuIndex({
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuItem
-                                                            onClick={() => {
-                                                                setEditingItem(item);
-                                                                setEditCustomizationRows(buildCustomizationRows(item.customization_options));
-                                                            }}
+                                                            onClick={() => openItemEditor(item)}
                                                         >
                                                             <Pencil className="size-4" />
                                                             Edit
@@ -1246,10 +1245,7 @@ export default function MenuIndex({
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem
-                                                                onClick={() => {
-                                                                    setEditingItem(item);
-                                                                    setEditCustomizationRows(buildCustomizationRows(item.customization_options));
-                                                                }}
+                                                                onClick={() => openItemEditor(item)}
                                                             >
                                                                 <Pencil className="size-4" />
                                                                 Edit
@@ -1418,8 +1414,7 @@ export default function MenuIndex({
                     open={editingItem !== null}
                     onOpenChange={(open) => {
                         if (!open) {
-                            setEditingItem(null);
-                            setEditCustomizationRows([{ id: 1, label: '', values: '' }]);
+                            closeItemEditor();
                         }
                     }}
                 >
@@ -1436,7 +1431,7 @@ export default function MenuIndex({
                                 {...updateItem.form([editingItem.id])}
                                 encType="multipart/form-data"
                                 className="grid gap-4"
-                                onSuccess={() => setEditingItem(null)}
+                                onSuccess={closeItemEditor}
                             >
                                 {({ processing, errors }) => {
                                     const categoryOptions = categories.filter(
@@ -1672,7 +1667,7 @@ export default function MenuIndex({
                                             </div>
 
                                             <div className="flex justify-end gap-2">
-                                                <Button type="button" variant="outline" onClick={() => setEditingItem(null)}>
+                                                <Button type="button" variant="outline" onClick={closeItemEditor}>
                                                     Batal
                                                 </Button>
                                                 <Button
@@ -1697,7 +1692,7 @@ export default function MenuIndex({
     );
 }
 
-MenuIndex.layout = (props: object) => ({
+MenuIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Menu Management',

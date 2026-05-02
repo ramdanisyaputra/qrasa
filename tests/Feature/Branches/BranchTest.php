@@ -38,11 +38,12 @@ test('owners can create branches', function () {
     ]);
 });
 
-test('global owner can see all branches in index', function () {
+test('owner role cannot see branches owned by another owner', function () {
     Role::firstOrCreate(['name' => 'owner', 'guard_name' => 'web']);
 
-    $globalOwner = User::factory()->create();
-    $globalOwner->assignRole('owner');
+    $owner = User::factory()->create();
+    $owner->assignRole('owner');
+    $ownedBranch = $owner->branches()->firstOrFail();
 
     Branch::factory()->create([
         'user_id' => User::factory()->create()->id,
@@ -53,16 +54,13 @@ test('global owner can see all branches in index', function () {
         'name' => 'QRasa Selatan',
     ]);
 
-    $totalBranches = Branch::query()->count();
-
-    $this->actingAs($globalOwner)
+    $this->actingAs($owner)
         ->get(route('branches.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('branches/index')
-            ->has('branches', $totalBranches)
-            ->where('metrics.total', $totalBranches)
-            ->where('branches', fn ($branches) => collect($branches)->pluck('name')->contains('QRasa Pusat')
-                && collect($branches)->pluck('name')->contains('QRasa Selatan'))
+            ->has('branches', 1)
+            ->where('metrics.total', 1)
+            ->where('branches.0.name', $ownedBranch->name)
         );
 });

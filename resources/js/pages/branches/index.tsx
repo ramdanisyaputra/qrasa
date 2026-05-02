@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { ArrowUpDown, Building2, ChevronDown, MapPin, Pencil, Phone, Plus, Trash2, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Link } from '@inertiajs/react';
 import { destroy, index as branchesIndex, store, update } from '@/routes/branches';
 import type { Branch } from '@/types';
 
@@ -651,7 +650,7 @@ export default function BranchesIndex({
     );
 }
 
-BranchesIndex.layout = (props: object) => ({
+BranchesIndex.layout = () => ({
     breadcrumbs: [
         {
             title: 'Branch Management',
