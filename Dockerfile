@@ -65,9 +65,12 @@ RUN rm -f bootstrap/cache/*.php \
     && chmod -R 775 storage bootstrap/cache
 
 COPY docker/php-fpm/www.conf /usr/local/etc/php-fpm.d/www.conf
+COPY docker/php-fpm/entrypoint.sh /usr/local/bin/qrasa-entrypoint
+RUN chmod +x /usr/local/bin/qrasa-entrypoint
 
 EXPOSE 9000
 
+ENTRYPOINT ["qrasa-entrypoint"]
 CMD ["php-fpm"]
 
 FROM nginx:alpine AS web
