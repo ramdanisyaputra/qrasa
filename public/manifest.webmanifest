@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "QRasa - Sistem Kasir Restoran dan QR Menu Ordering",
+  "short_name": "QRasa",
+  "description": "Platform operasional restoran untuk QR menu, kasir, kitchen display, pembayaran, stok, promo, laporan, dan asisten AI.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#b11226",
+  "icons": [
+    {
+      "src": "/img/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/img/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

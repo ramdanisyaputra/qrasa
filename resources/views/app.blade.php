@@ -5,6 +5,59 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        @php
+            $siteName = config('app.name', 'QRasa');
+            $siteUrl = rtrim(config('app.url', url('/')), '/');
+            $canonicalUrl = url()->current();
+            $pageComponent = $page['component'] ?? '';
+            $isMarketingPage = $pageComponent === 'welcome';
+            $seoTitle = 'QRasa - Sistem Kasir Restoran dan QR Menu Ordering';
+            $seoDescription = 'QRasa adalah platform operasional restoran untuk QR menu, order meja, kasir, kitchen display, pembayaran, stok bahan baku, promo, laporan cabang, dan asisten AI dalam satu sistem.';
+            $seoKeywords = 'qrasa, qr menu restoran, aplikasi kasir restoran, aplikasi restoran indonesia, kitchen display system, manajemen menu restoran, order meja digital, laporan restoran, stok bahan baku restoran';
+            $ogImage = asset('img/logo.png');
+            $robots = $isMarketingPage ? 'index, follow, max-image-preview:large' : 'noindex, nofollow, noarchive';
+            $organizationJsonLd = [
+                '@context' => 'https://schema.org',
+                '@type' => 'Organization',
+                'name' => $siteName,
+                'url' => $siteUrl,
+                'logo' => $ogImage,
+                'contactPoint' => [[
+                    '@type' => 'ContactPoint',
+                    'contactType' => 'sales',
+                    'email' => 'sales@qrasa.app',
+                    'areaServed' => 'ID',
+                    'availableLanguage' => ['id'],
+                ]],
+            ];
+            $websiteJsonLd = [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebSite',
+                'name' => $siteName,
+                'url' => $siteUrl,
+                'inLanguage' => 'id-ID',
+                'description' => $seoDescription,
+            ];
+            $softwareJsonLd = [
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => $siteName,
+                'url' => $siteUrl,
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'inLanguage' => 'id-ID',
+                'description' => $seoDescription,
+                'featureList' => [
+                    'QR menu ordering',
+                    'Restaurant point of sale',
+                    'Kitchen display',
+                    'Inventory and recipe tracking',
+                    'Branch reporting',
+                    'Restaurant AI assistant',
+                ],
+            ];
+        @endphp
+
         {{-- Keep initial paint consistent with the app's forced light appearance --}}
         <style>
             html {
@@ -12,9 +65,51 @@
             }
         </style>
 
-        <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
-        <link rel="icon" href="/img/logo.png" sizes="32x32" type="image/png">
-        <link rel="apple-touch-icon" href="/img/logo.png">
+        <link rel="icon" href="/favicon.ico" sizes="any">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#b11226">
+        <meta name="application-name" content="QRasa">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="apple-mobile-web-app-title" content="QRasa">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="format-detection" content="telephone=no">
+
+        {{-- Primary Meta Tags --}}
+        <meta name="title" content="{{ $seoTitle }}">
+        <meta name="description" content="{{ $seoDescription }}">
+        <meta name="keywords" content="{{ $seoKeywords }}">
+        <meta name="author" content="QRasa">
+        <meta name="robots" content="{{ $robots }}">
+        <link rel="canonical" href="{{ $canonicalUrl }}">
+        <link rel="alternate" hreflang="id-ID" href="{{ $canonicalUrl }}">
+
+        {{-- Open Graph / Facebook --}}
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ $siteName }}">
+        <meta property="og:locale" content="id_ID">
+        <meta property="og:url" content="{{ $canonicalUrl }}">
+        <meta property="og:title" content="{{ $seoTitle }}">
+        <meta property="og:description" content="{{ $seoDescription }}">
+        <meta property="og:image" content="{{ $ogImage }}">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="1350">
+        <meta property="og:image:height" content="1080">
+        <meta property="og:image:alt" content="Logo QRasa">
+
+        {{-- Twitter --}}
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:url" content="{{ $canonicalUrl }}">
+        <meta name="twitter:title" content="{{ $seoTitle }}">
+        <meta name="twitter:description" content="{{ $seoDescription }}">
+        <meta name="twitter:image" content="{{ $ogImage }}">
+        <meta name="twitter:image:alt" content="Logo QRasa">
+
+        <script type="application/ld+json">@json($organizationJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script type="application/ld+json">@json($websiteJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        <script type="application/ld+json">@json($softwareJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
 
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
@@ -22,7 +117,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'QRasa') }}</title>
+            <title>{{ $seoTitle }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

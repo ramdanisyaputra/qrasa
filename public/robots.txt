@@ -1,2 +1,29 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /assistant
+Disallow: /branches
+Disallow: /cashier-orders
+Disallow: /dashboard
+Disallow: /dining-tables
+Disallow: /email
+Disallow: /forgot-password
+Disallow: /kitchen
+Disallow: /login
+Disallow: /logout
+Disallow: /menu
+Disallow: /orders
+Disallow: /payments
+Disallow: /promos
+Disallow: /qr/
+Disallow: /register
+Disallow: /reports
+Disallow: /reset-password
+Disallow: /roles
+Disallow: /settings
+Disallow: /supply-chain
+Disallow: /tax-service-charge
+Disallow: /two-factor
+Disallow: /two-factor-challenge
+Disallow: /user
+
+Sitemap: https://qrasa.ramdanisyaputra.my.id/sitemap.xml
