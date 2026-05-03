@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('tax_service_charge_configurations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('branch_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
             $table->string('tax_type')->default('percent'); // 'percent' or 'nominal'
             $table->decimal('tax_rate', 5, 2)->default(0); // percentage (e.g., 10.00) or nominal amount
             $table->string('service_charge_type')->default('percent'); // 'percent' or 'nominal'
@@ -23,8 +22,7 @@ return new class extends Migration
             $table->boolean('is_service_charge_active')->default(false);
             $table->timestamps();
 
-            $table->unique(['branch_id', 'team_id']);
-            $table->index('team_id');
+            $table->unique('branch_id');
         });
     }
 

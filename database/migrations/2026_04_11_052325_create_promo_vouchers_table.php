@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('promo_vouchers', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('team_id')->constrained()->cascadeOnDelete();
             $table->string('code')->unique(); // e.g., PROMO10, SAVE20
             $table->string('name'); // e.g., "10% Off Nasi Goreng"
             $table->text('description')->nullable();
@@ -29,7 +28,6 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
             $table->index('code');
-            $table->index(['team_id', 'is_active']);
         });
     }
 
