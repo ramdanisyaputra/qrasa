@@ -1,17 +1,19 @@
+x-qrasa-app-build: &qrasa-app-build
+  context: .
+  dockerfile: Dockerfile
+  target: app
+  args:
+    user: www-data
+    uid: 1000
+    VITE_APP_NAME: ${VITE_APP_NAME:-QRasa}
+    VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:?Set VITE_REVERB_APP_KEY in .env before building}
+    VITE_REVERB_HOST: ${VITE_REVERB_HOST:-qrasa.ramdanisyaputra.my.id}
+    VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
+    VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-wss}
+
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: app
-      args:
-        user: www-data
-        uid: 1000
-        VITE_APP_NAME: ${VITE_APP_NAME:-QRasa}
-        VITE_REVERB_APP_KEY: ${VITE_REVERB_APP_KEY:?Set VITE_REVERB_APP_KEY in .env before building}
-        VITE_REVERB_HOST: ${VITE_REVERB_HOST:-qrasa.ramdanisyaputra.my.id}
-        VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
-        VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-wss}
+    build: *qrasa-app-build
     image: qrasa-app
     container_name: qrasa-app
     restart: unless-stopped
@@ -56,6 +58,7 @@ services:
       retries: 10
 
   queue:
+    build: *qrasa-app-build
     image: qrasa-app
     container_name: qrasa-queue
     restart: unless-stopped
@@ -73,6 +76,7 @@ services:
         condition: service_healthy
 
   scheduler:
+    build: *qrasa-app-build
     image: qrasa-app
     container_name: qrasa-scheduler
     restart: unless-stopped
@@ -90,6 +94,7 @@ services:
         condition: service_healthy
 
   reverb:
+    build: *qrasa-app-build
     image: qrasa-app
     container_name: qrasa-reverb
     restart: unless-stopped
