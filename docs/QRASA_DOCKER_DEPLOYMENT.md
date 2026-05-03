@@ -47,6 +47,7 @@ For production behind this reverse proxy, these values should stay:
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://qrasa.ramdanisyaputra.my.id
+ASSET_URL=https://qrasa.ramdanisyaputra.my.id
 DB_CONNECTION=mysql
 DB_HOST=db
 REDIS_HOST=redis
