@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        if (app()->isProduction()) {
+        if (app()->isProduction() && config('app.url') !== 'http://localhost') {
             $appUrl = rtrim((string) config('app.url'), '/');
             $assetUrl = config('app.asset_url') ?: $appUrl;
 

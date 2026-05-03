@@ -69,6 +69,21 @@ docker compose exec app php artisan migrate --force
 docker compose exec app php artisan optimize
 ```
 
+When deploying application or frontend changes later, rebuild both the PHP app
+image and the Nginx web image so Laravel's Vite manifest and Nginx's
+`public/build` files stay in sync:
+
+```bash
+docker compose up -d --build app nginx
+docker compose exec app php artisan optimize:clear
+docker compose exec app php artisan optimize
+```
+
+`APP_URL` and `ASSET_URL` are also passed as Docker build arguments because
+Wayfinder route helpers are generated during the image build. Keep them set in
+`.env` before rebuilding, otherwise generated frontend route helpers can point
+at the wrong origin.
+
 ## Update Simetri Edge Nginx
 
 After the Simetri config changes are deployed:

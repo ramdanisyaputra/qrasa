@@ -2,13 +2,17 @@ FROM php:8.4-fpm-bookworm AS app
 
 ARG user=www-data
 ARG uid=1000
+ARG APP_URL=https://qrasa.ramdanisyaputra.my.id
+ARG ASSET_URL=https://qrasa.ramdanisyaputra.my.id
 ARG VITE_APP_NAME=QRasa
 ARG VITE_REVERB_APP_KEY=
 ARG VITE_REVERB_HOST=qrasa.ramdanisyaputra.my.id
 ARG VITE_REVERB_PORT=443
 ARG VITE_REVERB_SCHEME=wss
 
-ENV VITE_APP_NAME="${VITE_APP_NAME}" \
+ENV APP_URL="${APP_URL}" \
+    ASSET_URL="${ASSET_URL}" \
+    VITE_APP_NAME="${VITE_APP_NAME}" \
     VITE_REVERB_APP_KEY="${VITE_REVERB_APP_KEY}" \
     VITE_REVERB_HOST="${VITE_REVERB_HOST}" \
     VITE_REVERB_PORT="${VITE_REVERB_PORT}" \
