@@ -50,7 +50,8 @@ COPY . /var/www/html/qrasa
 RUN rm -f bootstrap/cache/*.php \
     && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist \
     && npm ci \
-    && npm run build \
+    && php artisan wayfinder:generate --with-form \
+    && VITE_SKIP_WAYFINDER=1 npm run build \
     && npm cache clean --force \
     && php artisan storage:link --force \
     && chown -R "${user}:${user}" storage bootstrap/cache \
