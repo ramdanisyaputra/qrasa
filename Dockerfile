@@ -48,6 +48,13 @@ WORKDIR /var/www/html/qrasa
 COPY . /var/www/html/qrasa
 
 RUN rm -f bootstrap/cache/*.php \
+    && mkdir -p storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/testing \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
     && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist \
     && npm ci \
     && php artisan wayfinder:generate --with-form \
