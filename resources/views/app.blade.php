@@ -65,9 +65,9 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" href="/favicon.ico?v=qrasa" sizes="any">
+        <link rel="icon" href="/favicon.svg?v=qrasa" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=qrasa">
         <link rel="manifest" href="/manifest.webmanifest">
         <meta name="theme-color" content="#b11226">
         <meta name="application-name" content="QRasa">

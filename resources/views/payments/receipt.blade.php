@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Receipt {{ $order->order_number }}</title>
-    <link rel="icon" href="/img/logo.png" sizes="32x32" type="image/png">
-    <link rel="apple-touch-icon" href="/img/logo.png">
+    <link rel="icon" href="/favicon.ico?v=qrasa" sizes="any">
+    <link rel="icon" href="/favicon.svg?v=qrasa" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=qrasa">
     <style>
         :root {
             --ink: #111111;
