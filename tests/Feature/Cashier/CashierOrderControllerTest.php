@@ -7,6 +7,7 @@ use App\Models\DiningTable;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -28,6 +29,8 @@ test('owner can open cashier order page', function () {
             ->has('menuItems')
             ->has('tables')
             ->has('orderSourceOptions', 4)
+            ->has('paymentMethodOptions')
+            ->where('canRecordPayments', true)
         );
 });
 
@@ -87,6 +90,65 @@ test('owner can create cashier order without qr scan', function () {
 
     expect($table->fresh()?->status)->toBe('occupied');
     expect((int) ($menuItem->fresh()?->stock_quantity ?? 0))->toBe(3);
+});
+
+test('owner can create cashier order and record full payment directly', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var MenuCategory $category */
+    $category = MenuCategory::factory()->create([
+        'branch_id' => $branch->id,
+    ]);
+    /** @var MenuItem $menuItem */
+    $menuItem = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'price' => 45000,
+        'track_inventory' => true,
+        'stock_quantity' => 4,
+        'is_available' => true,
+    ]);
+    /** @var DiningTable $table */
+    $table = DiningTable::factory()->create([
+        'branch_id' => $branch->id,
+        'status' => 'available',
+    ]);
+
+    $response = $this->actingAs($owner)
+        ->post(route('cashier-orders.store'), [
+            'branch_id' => $branch->id,
+            'checkout_action' => 'pay_print',
+            'payment_method' => 'cash',
+            'payment_reference' => 'CASH-001',
+            'dining_table_id' => $table->id,
+            'items' => [
+                [
+                    'menu_item_id' => $menuItem->id,
+                    'quantity' => 2,
+                ],
+            ],
+        ]);
+
+    /** @var Order $order */
+    $order = Order::query()->where('branch_id', $branch->id)->firstOrFail();
+    /** @var Payment $payment */
+    $payment = Payment::query()->where('order_id', $order->id)->firstOrFail();
+
+    $response
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]))
+        ->assertSessionHas('inertia.flash_data.receiptUrl', route('payments.receipt', $payment));
+
+    expect($order->fresh()?->status)->toBe(OrderStatus::Completed->value)
+        ->and($order->fresh()?->paid_at)->not->toBeNull()
+        ->and((float) $payment->amount)->toBe((float) $order->fresh()?->total_amount)
+        ->and($payment->status)->toBe('paid')
+        ->and($payment->method)->toBe('cash')
+        ->and($payment->reference)->toBe('CASH-001');
+
+    expect($table->fresh()?->status)->toBe('available');
+    expect((int) ($menuItem->fresh()?->stock_quantity ?? 0))->toBe(2);
 });
 
 test('cashier marketplace order stores source and clears dining table automatically', function () {

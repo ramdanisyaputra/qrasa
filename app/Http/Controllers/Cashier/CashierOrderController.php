@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Cashier;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
+use App\Events\OrderStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cashier\StoreCashierOrderRequest;
 use App\Models\Branch;
@@ -13,6 +14,7 @@ use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusLog;
+use App\Models\Payment;
 use App\Models\PromoVoucher;
 use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
@@ -152,6 +154,14 @@ class CashierOrderController extends Controller
                 $manageableBranches->firstWhere('id', $selectedBranchId),
             )->all(),
             'canCreateCashierOrders' => true,
+            'canRecordPayments' => $request->user()?->hasBranchPermission((int) $selectedBranchId, 'manage-payments') ?? false,
+            'paymentMethodOptions' => [
+                ['value' => 'cash', 'label' => 'Cash'],
+                ['value' => 'manual_transfer', 'label' => 'Manual Transfer'],
+                ['value' => 'qris', 'label' => 'QRIS'],
+                ['value' => 'card', 'label' => 'Card'],
+                ['value' => 'ewallet', 'label' => 'E-Wallet'],
+            ],
         ]);
     }
 
@@ -162,8 +172,11 @@ class CashierOrderController extends Controller
     {
         $payload = $request->validated();
         $branch = Branch::query()->findOrFail((int) $payload['branch_id']);
+        $checkoutAction = (string) ($payload['checkout_action'] ?? 'save');
+        $shouldRecordPayment = in_array($checkoutAction, ['pay', 'pay_print'], true);
 
         abort_unless($request->user()?->hasBranchPermission((int) $branch->id, 'manage-orders'), 403);
+        abort_if($shouldRecordPayment && ! ($request->user()?->hasBranchPermission((int) $branch->id, 'manage-payments') ?? false), 403);
 
         $itemsPayload = collect($payload['items']);
         $requestedItemIds = $itemsPayload
@@ -250,6 +263,9 @@ class CashierOrderController extends Controller
             ->groupBy('menu_item_id')
             ->map(fn ($rows) => (int) collect($rows)->sum('quantity'));
 
+        $payment = null;
+        $completedFromStatus = null;
+
         $order = DB::transaction(function () use (
             $branch,
             $diningTable,
@@ -261,6 +277,9 @@ class CashierOrderController extends Controller
             $bonusOrderItems,
             $promotionResult,
             $promoService,
+            $shouldRecordPayment,
+            &$payment,
+            &$completedFromStatus,
         ): Order {
             $trackedItemIds = $menuItems
                 ->filter(fn (MenuItem $item) => $item->track_inventory)
@@ -378,18 +397,88 @@ class CashierOrderController extends Controller
                 $diningTable->update(['status' => 'occupied']);
             }
 
+            if ($shouldRecordPayment) {
+                $payment = $this->recordFullPaymentForCashierOrder(
+                    order: $order->refresh(),
+                    payload: $payload,
+                    changedByUserId: $request->user()?->id,
+                );
+                $completedFromStatus = OrderStatus::Confirmed;
+            }
+
             return $order;
         });
 
+        $order->refresh();
+
+        if ($completedFromStatus instanceof OrderStatus) {
+            event(new OrderStatusUpdated(
+                order: $order,
+                previousStatus: $completedFromStatus,
+                newStatus: OrderStatus::Completed,
+                changedByUserId: $request->user()?->id,
+            ));
+        }
+
         broadcast(new OperationsUpdated(
             branchId: (int) $order->branch_id,
-            reason: 'cashier-order.created',
+            reason: $payment instanceof Payment ? 'cashier-order.paid' : 'cashier-order.created',
             orderId: (int) $order->id,
         ));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Cashier order created.')]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $payment instanceof Payment
+                ? __('Cashier order created and paid.')
+                : __('Cashier order created.'),
+        ]);
+
+        if ($checkoutAction === 'pay_print' && $payment instanceof Payment) {
+            Inertia::flash('receiptUrl', route('payments.receipt', $payment));
+        }
 
         return to_route('cashier-orders.index', BranchUrlScope::query((int) $order->branch_id));
+    }
+
+    /**
+     * Record a full paid payment for a cashier order inside the order transaction.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function recordFullPaymentForCashierOrder(Order $order, array $payload, ?int $changedByUserId): Payment
+    {
+        $payment = Payment::query()->create([
+            'order_id' => $order->id,
+            'method' => $payload['payment_method'] ?? 'cash',
+            'provider' => null,
+            'status' => 'paid',
+            'reference' => $payload['payment_reference'] ?? null,
+            'amount' => round((float) $order->total_amount, 2),
+            'paid_at' => now(),
+            'meta' => [
+                'source' => 'cashier_direct_checkout',
+                'checkout_action' => $payload['checkout_action'] ?? 'pay',
+            ],
+        ]);
+
+        $order->update([
+            'paid_at' => now(),
+            'status' => OrderStatus::Completed->value,
+        ]);
+
+        OrderStatusLog::query()->create([
+            'order_id' => $order->id,
+            'from_status' => OrderStatus::Confirmed->value,
+            'to_status' => OrderStatus::Completed->value,
+            'changed_by_user_id' => $changedByUserId,
+            'changed_at' => now(),
+        ]);
+
+        if ($order->diningTable !== null) {
+            $order->diningTable->update(['status' => 'available']);
+        }
+
+        return $payment;
     }
 
     /**

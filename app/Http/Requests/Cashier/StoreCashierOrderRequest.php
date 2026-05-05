@@ -18,6 +18,7 @@ class StoreCashierOrderRequest extends FormRequest
         }
 
         $normalized = [
+            'checkout_action' => $this->input('checkout_action') ?: 'save',
             'order_source' => $orderSource,
         ];
 
@@ -58,6 +59,7 @@ class StoreCashierOrderRequest extends FormRequest
 
         return [
             'branch_id' => ['required', 'integer', 'exists:branches,id'],
+            'checkout_action' => ['required', 'string', Rule::in(['save', 'pay', 'pay_print'])],
             'order_source' => ['required', Rule::enum(OrderSource::class)],
             'dining_table_id' => [
                 Rule::requiredIf($orderSource === OrderSource::Manual->value),
@@ -70,6 +72,13 @@ class StoreCashierOrderRequest extends FormRequest
             'customer_phone' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'promo_code' => ['nullable', 'string', 'max:50'],
+            'payment_method' => [
+                Rule::requiredIf(in_array($this->input('checkout_action'), ['pay', 'pay_print'], true)),
+                'nullable',
+                'string',
+                Rule::in(['cash', 'manual_transfer', 'qris', 'card', 'ewallet']),
+            ],
+            'payment_reference' => ['nullable', 'string', 'max:120'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.menu_item_id' => [
                 'required',
