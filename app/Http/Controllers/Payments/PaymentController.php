@@ -39,7 +39,7 @@ class PaymentController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -134,6 +134,7 @@ class PaymentController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'ordersAwaitingPayment' => $ordersAwaitingPayment,

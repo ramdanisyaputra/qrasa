@@ -10,6 +10,7 @@ use App\Models\Recipe;
 use App\Models\StockTransaction;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\BranchUrlScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -44,11 +45,11 @@ class QrasaSupplyChainOperator
         $resource = $this->normalizedResource($input['resource'] ?? null);
 
         if ($action === null) {
-            return $this->needsClarification('Aksi supply chain belum jelas. Pilih create, update, delete, atau report.', ['action']);
+            return $this->needsClarification('The supply chain action is not clear yet. Choose create, update, delete, or report.', ['action']);
         }
 
         if ($resource === null) {
-            return $this->needsClarification('Resource supply chain belum jelas. Pilih supplier, ingredient, recipe, stock_adjustment, atau report.', ['resource']);
+            return $this->needsClarification('The supply chain resource is not clear yet. Choose supplier, ingredient, recipe, stock_adjustment, or report.', ['resource']);
         }
 
         if ($action === 'delete') {
@@ -65,7 +66,7 @@ class QrasaSupplyChainOperator
                 'ingredient' => $this->handleIngredient($action, $input),
                 'recipe' => $this->handleRecipe($action, $input),
                 'stock_adjustment' => $this->handleStockAdjustment($input),
-                default => $this->needsClarification('Resource supply chain belum didukung.', ['resource']),
+                default => $this->needsClarification('This supply chain resource is not supported yet.', ['resource']),
             };
         });
     }
@@ -86,11 +87,11 @@ class QrasaSupplyChainOperator
             $name = $this->nullableString($input['name'] ?? null);
 
             if ($name === null) {
-                return $this->needsClarification('Nama supplier wajib diisi dulu.', ['name']);
+                return $this->needsClarification('Supplier name is required first.', ['name']);
             }
 
             if ($this->supplierNameExists((int) $branch->id, $name)) {
-                return $this->error("Supplier {$name} sudah ada di cabang {$branch->name}.");
+                return $this->error("Supplier {$name} already exists in branch {$branch->name}.");
             }
 
             $supplier = Supplier::query()->create([
@@ -111,8 +112,8 @@ class QrasaSupplyChainOperator
                 resource: 'supplier',
                 id: (int) $supplier->id,
                 name: $supplier->name,
-                message: "Supplier {$supplier->name} berhasil dibuat di cabang {$branch->name}.",
-                url: route('supply-chain.suppliers.index', ['branch_id' => $branch->id], false),
+                message: "Supplier {$supplier->name} was created in branch {$branch->name}.",
+                url: route('supply-chain.suppliers.index', BranchUrlScope::query($branch), false),
                 details: [
                     'branch_id' => (int) $branch->id,
                     'is_active' => (bool) $supplier->is_active,
@@ -127,7 +128,7 @@ class QrasaSupplyChainOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $supplier->branch_id, 'manage-supply-chain')) {
-            return $this->forbidden('Kamu belum punya akses manage-supply-chain untuk supplier ini.');
+            return $this->forbidden('You do not have manage-supply-chain access for this supplier.');
         }
 
         $branch = $this->resolveTargetBranchForUpdate($input, (int) $supplier->branch_id);
@@ -146,7 +147,7 @@ class QrasaSupplyChainOperator
 
             if ($newName !== $supplier->name) {
                 if ($this->supplierNameExists((int) $branch->id, $newName, (int) $supplier->id)) {
-                    return $this->error("Supplier {$newName} sudah ada di cabang {$branch->name}.");
+                    return $this->error("Supplier {$newName} already exists in branch {$branch->name}.");
                 }
 
                 $updates['name'] = $newName;
@@ -163,7 +164,7 @@ class QrasaSupplyChainOperator
             $paymentTerms = $this->paymentTerms($input['payment_terms']);
 
             if ($paymentTerms === null) {
-                return $this->needsClarification('Payment terms supplier harus cod, net_7, net_14, atau net_30.', ['payment_terms']);
+                return $this->needsClarification('Supplier payment terms must be cod, net_7, net_14, or net_30.', ['payment_terms']);
             }
 
             $updates['payment_terms'] = $paymentTerms;
@@ -176,7 +177,7 @@ class QrasaSupplyChainOperator
         $meaningfulUpdates = array_diff_key($updates, array_flip(['branch_id', 'user_id']));
 
         if ($meaningfulUpdates === [] && (int) $supplier->branch_id === (int) $branch->id) {
-            return $this->needsClarification('Mau update bagian apa dari supplier ini?', ['name', 'contact_person', 'phone', 'email', 'address', 'payment_terms', 'is_active', 'notes']);
+            return $this->needsClarification('Which part of this supplier should be updated?', ['name', 'contact_person', 'phone', 'email', 'address', 'payment_terms', 'is_active', 'notes']);
         }
 
         $supplier->update($updates);
@@ -187,8 +188,8 @@ class QrasaSupplyChainOperator
             resource: 'supplier',
             id: (int) $supplier->id,
             name: $supplier->name,
-            message: "Supplier {$supplier->name} berhasil diperbarui.",
-            url: route('supply-chain.suppliers.index', ['branch_id' => $supplier->branch_id], false),
+            message: "Supplier {$supplier->name} was updated.",
+            url: route('supply-chain.suppliers.index', BranchUrlScope::query((int) $supplier->branch_id), false),
             details: [
                 'branch_id' => (int) $supplier->branch_id,
                 'is_active' => (bool) $supplier->is_active,
@@ -213,21 +214,21 @@ class QrasaSupplyChainOperator
             $unit = $this->nullableString($input['unit'] ?? null);
 
             if ($name === null) {
-                return $this->needsClarification('Nama bahan baku wajib diisi dulu.', ['name']);
+                return $this->needsClarification('Ingredient name is required first.', ['name']);
             }
 
             if ($unit === null) {
-                return $this->needsClarification('Unit bahan baku wajib diisi dulu, misalnya kg, gram, liter, pcs.', ['unit']);
+                return $this->needsClarification('Ingredient unit is required first, for example kg, gram, liter, or pcs.', ['unit']);
             }
 
             if ($this->ingredientNameExists((int) $branch->id, $name)) {
-                return $this->error("Bahan baku {$name} sudah ada di cabang {$branch->name}.");
+                return $this->error("Ingredient {$name} already exists in branch {$branch->name}.");
             }
 
             $sku = $this->nullableString($input['sku'] ?? null);
 
             if ($sku !== null && $this->ingredientSkuExists((int) $branch->id, $sku)) {
-                return $this->error("SKU {$sku} sudah dipakai di cabang {$branch->name}.");
+                return $this->error("SKU {$sku} is already used in branch {$branch->name}.");
             }
 
             $supplier = $this->resolveOptionalSupplierForBranch($branch, $input);
@@ -239,7 +240,7 @@ class QrasaSupplyChainOperator
             $initialStockQuantity = $this->decimalValue($input['initial_stock_quantity'] ?? $input['stock_quantity'] ?? null) ?? 0.0;
 
             if ($initialStockQuantity < 0) {
-                return $this->error('Stok awal tidak boleh minus.');
+                return $this->error('Initial stock cannot be negative.');
             }
 
             $ingredient = Ingredient::query()->create([
@@ -262,7 +263,7 @@ class QrasaSupplyChainOperator
                     ingredient: $ingredient,
                     type: StockTransactionType::ManualAdjust,
                     quantityChange: $initialStockQuantity,
-                    notes: 'Stok awal bahan baku dari AI assistant.',
+                    notes: 'Initial ingredient stock from AI assistant.',
                 );
             }
 
@@ -273,8 +274,8 @@ class QrasaSupplyChainOperator
                 resource: 'ingredient',
                 id: (int) $ingredient->id,
                 name: $ingredient->name,
-                message: "Bahan baku {$ingredient->name} berhasil dibuat di cabang {$branch->name}.",
-                url: route('supply-chain.ingredients.index', ['branch_id' => $branch->id], false),
+                message: "Ingredient {$ingredient->name} was created in branch {$branch->name}.",
+                url: route('supply-chain.ingredients.index', BranchUrlScope::query($branch), false),
                 details: [
                     'branch_id' => (int) $branch->id,
                     'supplier_id' => $ingredient->supplier_id !== null ? (int) $ingredient->supplier_id : null,
@@ -292,7 +293,7 @@ class QrasaSupplyChainOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $ingredient->branch_id, 'manage-supply-chain')) {
-            return $this->forbidden('Kamu belum punya akses manage-supply-chain untuk bahan baku ini.');
+            return $this->forbidden('You do not have manage-supply-chain access for this ingredient.');
         }
 
         $branch = $this->resolveTargetBranchForUpdate($input, (int) $ingredient->branch_id);
@@ -311,7 +312,7 @@ class QrasaSupplyChainOperator
 
             if ($newName !== $ingredient->name) {
                 if ($this->ingredientNameExists((int) $branch->id, $newName, (int) $ingredient->id)) {
-                    return $this->error("Bahan baku {$newName} sudah ada di cabang {$branch->name}.");
+                    return $this->error("Ingredient {$newName} already exists in branch {$branch->name}.");
                 }
 
                 $updates['name'] = $newName;
@@ -323,7 +324,7 @@ class QrasaSupplyChainOperator
 
             if ($sku !== $ingredient->sku) {
                 if ($this->ingredientSkuExists((int) $branch->id, $sku, (int) $ingredient->id)) {
-                    return $this->error("SKU {$sku} sudah dipakai di cabang {$branch->name}.");
+                    return $this->error("SKU {$sku} is already used in branch {$branch->name}.");
                 }
 
                 $updates['sku'] = $sku;
@@ -339,7 +340,7 @@ class QrasaSupplyChainOperator
                 $value = $this->decimalValue($input[$field]);
 
                 if ($value === null || $value < 0) {
-                    return $this->error("Nilai {$field} tidak boleh minus.");
+                    return $this->error("The {$field} value cannot be negative.");
                 }
 
                 $updates[$field] = $value;
@@ -368,7 +369,7 @@ class QrasaSupplyChainOperator
             $targetStock = $this->decimalValue($input['stock_quantity']);
 
             if ($targetStock === null) {
-                return $this->needsClarification('Target stok bahan baku belum valid.', ['stock_quantity']);
+                return $this->needsClarification('Ingredient target stock is not valid yet.', ['stock_quantity']);
             }
 
             $stockAdjustment = round($targetStock - round((float) $ingredient->stock_quantity, 3), 3);
@@ -379,7 +380,7 @@ class QrasaSupplyChainOperator
         $meaningfulUpdates = array_diff_key($updates, array_flip(['branch_id', 'user_id']));
 
         if ($meaningfulUpdates === [] && (int) $ingredient->branch_id === (int) $branch->id && $stockAdjustment === null) {
-            return $this->needsClarification('Mau update bagian apa dari bahan baku ini?', ['name', 'supplier_id', 'unit', 'unit_cost', 'min_stock_level', 'reorder_quantity', 'stock_quantity', 'is_active']);
+            return $this->needsClarification('Which part of this ingredient should be updated?', ['name', 'supplier_id', 'unit', 'unit_cost', 'min_stock_level', 'reorder_quantity', 'stock_quantity', 'is_active']);
         }
 
         if ($meaningfulUpdates !== [] || (int) $ingredient->branch_id !== (int) $branch->id) {
@@ -392,7 +393,7 @@ class QrasaSupplyChainOperator
                 ingredient: $ingredient,
                 type: StockTransactionType::ManualAdjust,
                 quantityChange: (float) $stockAdjustment,
-                notes: $this->nullableString($input['notes'] ?? null) ?? 'Penyesuaian stok bahan baku dari AI assistant.',
+                notes: $this->nullableString($input['notes'] ?? null) ?? 'Ingredient stock adjustment from AI assistant.',
             );
 
             $ingredient->refresh();
@@ -403,8 +404,8 @@ class QrasaSupplyChainOperator
             resource: 'ingredient',
             id: (int) $ingredient->id,
             name: $ingredient->name,
-            message: "Bahan baku {$ingredient->name} berhasil diperbarui.",
-            url: route('supply-chain.ingredients.index', ['branch_id' => $ingredient->branch_id], false),
+            message: "Ingredient {$ingredient->name} was updated.",
+            url: route('supply-chain.ingredients.index', BranchUrlScope::query((int) $ingredient->branch_id), false),
             details: [
                 'branch_id' => (int) $ingredient->branch_id,
                 'supplier_id' => $ingredient->supplier_id !== null ? (int) $ingredient->supplier_id : null,
@@ -422,7 +423,7 @@ class QrasaSupplyChainOperator
     private function handleRecipe(string $action, array $input): array
     {
         if (! in_array($action, ['create', 'update'], true)) {
-            return $this->needsClarification('Resep hanya bisa dibuat atau diperbarui dari AI.', ['action']);
+            return $this->needsClarification('Recipes can only be created or updated from AI.', ['action']);
         }
 
         $menuItem = $this->resolveSupplyChainMenuItem($input);
@@ -432,7 +433,7 @@ class QrasaSupplyChainOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $menuItem->branch_id, 'manage-supply-chain')) {
-            return $this->forbidden('Kamu belum punya akses manage-supply-chain untuk resep menu ini.');
+            return $this->forbidden('You do not have manage-supply-chain access for this menu recipe.');
         }
 
         $existingRecipe = $menuItem->recipe()->first();
@@ -440,7 +441,7 @@ class QrasaSupplyChainOperator
             ?? ($existingRecipe !== null ? (float) $existingRecipe->yield_quantity : 1.0);
 
         if ($yieldQuantity <= 0) {
-            return $this->needsClarification('Yield resep harus lebih dari 0.', ['yield_quantity']);
+            return $this->needsClarification('Recipe yield must be greater than 0.', ['yield_quantity']);
         }
 
         $lines = $this->recipeLines($input, (int) $menuItem->branch_id);
@@ -470,8 +471,8 @@ class QrasaSupplyChainOperator
             resource: 'recipe',
             id: (int) ($recipe?->id ?? 0),
             name: $menuItem->name,
-            message: "Resep {$menuItem->name} berhasil disimpan.",
-            url: route('supply-chain.recipes.index', ['branch_id' => $menuItem->branch_id, 'menu_item_id' => $menuItem->id], false),
+            message: "Recipe for {$menuItem->name} was saved.",
+            url: route('supply-chain.recipes.index', BranchUrlScope::query((int) $menuItem->branch_id, ['menu_item_id' => $menuItem->id]), false),
             details: [
                 'branch_id' => (int) $menuItem->branch_id,
                 'menu_item_id' => (int) $menuItem->id,
@@ -494,13 +495,13 @@ class QrasaSupplyChainOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $ingredient->branch_id, 'manage-supply-chain')) {
-            return $this->forbidden('Kamu belum punya akses manage-supply-chain untuk stok bahan baku ini.');
+            return $this->forbidden('You do not have manage-supply-chain access for this ingredient stock.');
         }
 
         $movementType = $this->stockTransactionType($input['movement_type'] ?? null) ?? StockTransactionType::ManualAdjust;
 
         if ($movementType === StockTransactionType::OrderDeduction) {
-            return $this->error('Pengurangan order dibuat otomatis dari order selesai, bukan dari chat AI.');
+            return $this->error('Order deductions are created automatically from completed orders, not from AI chat.');
         }
 
         if ($this->hasValue($input, 'quantity_change')) {
@@ -511,18 +512,18 @@ class QrasaSupplyChainOperator
                 ? null
                 : round($targetStock - round((float) $ingredient->stock_quantity, 3), 3);
         } else {
-            return $this->needsClarification('Perubahan stoknya berapa? Isi quantity_change atau target stock_quantity.', ['quantity_change', 'stock_quantity']);
+            return $this->needsClarification('How much should the stock change? Provide quantity_change or target stock_quantity.', ['quantity_change', 'stock_quantity']);
         }
 
         if ($quantityChange === null || round((float) $quantityChange, 3) === 0.0) {
-            return $this->needsClarification('Perubahan stok harus lebih atau kurang dari 0.', ['quantity_change']);
+            return $this->needsClarification('Stock change must be greater or less than 0.', ['quantity_change']);
         }
 
         $transaction = $this->recordStockMovement(
             ingredient: $ingredient,
             type: $movementType,
             quantityChange: (float) $quantityChange,
-            notes: $this->nullableString($input['notes'] ?? null) ?? "Mutasi stok {$movementType->label()} dari AI assistant.",
+            notes: $this->nullableString($input['notes'] ?? null) ?? "{$movementType->label()} stock movement from AI assistant.",
         );
 
         $ingredient->refresh();
@@ -532,8 +533,8 @@ class QrasaSupplyChainOperator
             resource: 'stock_adjustment',
             id: (int) $transaction->id,
             name: $ingredient->name,
-            message: "Stok {$ingredient->name} berhasil disesuaikan.",
-            url: route('supply-chain.stock-transactions.index', ['branch_id' => $ingredient->branch_id, 'ingredient_id' => $ingredient->id], false),
+            message: "Stock for {$ingredient->name} was adjusted.",
+            url: route('supply-chain.stock-transactions.index', BranchUrlScope::query((int) $ingredient->branch_id, ['ingredient_id' => $ingredient->id]), false),
             details: [
                 'branch_id' => (int) $ingredient->branch_id,
                 'ingredient_id' => (int) $ingredient->id,
@@ -701,7 +702,7 @@ class QrasaSupplyChainOperator
             ],
             'scope' => [
                 'mode' => $branches->count() > 1 ? 'all_accessible_branches' : 'single_branch',
-                'label' => $branches->count() > 1 ? 'Semua cabang dengan akses supply chain' : (string) $branches->first()?->name,
+                'label' => $branches->count() > 1 ? 'All branches with supply chain access' : (string) $branches->first()?->name,
                 'branches' => $branches
                     ->map(fn (Branch $branch): array => [
                         'id' => (int) $branch->id,
@@ -735,7 +736,7 @@ class QrasaSupplyChainOperator
             'chart_block' => $chart === null
                 ? null
                 : "```qrasa-chart\n".json_encode($chart, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n```",
-            'assistant_instruction' => 'Jelaskan ringkas dalam Bahasa Indonesia. Jika chart_block tidak null dan owner minta grafik/chart/visual, sertakan chart_block persis satu kali di akhir jawaban.',
+            'assistant_instruction' => 'Explain concisely in English. If chart_block is not null and the owner asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
         ];
     }
 
@@ -768,7 +769,7 @@ class QrasaSupplyChainOperator
         $branches = $this->manageableSupplyChainBranches();
 
         if ($branches->isEmpty()) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk supply chain.');
+            return $this->forbidden('No branch is available where you can manage supply chain.');
         }
 
         $branchId = $this->positiveInteger($input['branch_id'] ?? null);
@@ -779,7 +780,7 @@ class QrasaSupplyChainOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->forbidden('Cabang supply chain yang dipilih tidak bisa diakses atau permission-nya kurang.');
+                : $this->forbidden('The selected supply chain branch is not accessible or lacks the required permission.');
         }
 
         if ($branchName !== null) {
@@ -787,7 +788,7 @@ class QrasaSupplyChainOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->needsClarification("Cabang {$branchName} tidak ditemukan di akses supply chain kamu.", ['branch_id']);
+                : $this->needsClarification("Branch {$branchName} was not found in your supply chain access.", ['branch_id']);
         }
 
         if ($branches->count() === 1) {
@@ -798,7 +799,7 @@ class QrasaSupplyChainOperator
         }
 
         return $this->needsClarification(
-            'Cabang mana yang mau dipakai untuk aksi supply chain ini?',
+            'Which branch should be used for this supply chain action?',
             ['branch_id'],
             ['available_branches' => $this->branchOptions($branches)],
         );
@@ -827,7 +828,7 @@ class QrasaSupplyChainOperator
 
         return $branch instanceof Branch
             ? $branch
-            : $this->forbidden('Cabang data supply chain ini tidak bisa diakses.');
+            : $this->forbidden('This supply chain data branch is not accessible.');
     }
 
     /**
@@ -838,7 +839,7 @@ class QrasaSupplyChainOperator
         $branchIds = $this->manageableSupplyChainBranches()->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk supplier.');
+            return $this->forbidden('No branch is available where you can manage suppliers.');
         }
 
         $supplierId = $this->positiveInteger($input['id'] ?? $input['supplier_id'] ?? null);
@@ -851,7 +852,7 @@ class QrasaSupplyChainOperator
 
             return $supplier instanceof Supplier
                 ? $supplier
-                : $this->forbidden('Supplier ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This supplier was not found in a branch you can manage.');
         }
 
         $lookup = $this->nullableString($input['lookup_name'] ?? $input['supplier_name'] ?? null);
@@ -861,7 +862,7 @@ class QrasaSupplyChainOperator
         }
 
         if ($lookup === null) {
-            return $this->needsClarification('Supplier mana yang mau diperbarui? Pakai id atau lookup_name/nama supplier lama.', ['id', 'lookup_name']);
+            return $this->needsClarification('Which supplier should be updated? Use id or lookup_name with the existing supplier name.', ['id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForSupplyChain($input);
@@ -877,7 +878,7 @@ class QrasaSupplyChainOperator
 
         return $supplier instanceof Supplier
             ? $supplier
-            : $this->needsClarification("Supplier {$lookup} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Supplier {$lookup} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -888,7 +889,7 @@ class QrasaSupplyChainOperator
         $branchIds = $this->manageableSupplyChainBranches()->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk bahan baku.');
+            return $this->forbidden('No branch is available where you can manage ingredients.');
         }
 
         $ingredientId = $this->positiveInteger($input['id'] ?? $input['ingredient_id'] ?? null);
@@ -901,7 +902,7 @@ class QrasaSupplyChainOperator
 
             return $ingredient instanceof Ingredient
                 ? $ingredient
-                : $this->forbidden('Bahan baku ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This ingredient was not found in a branch you can manage.');
         }
 
         $lookup = $this->nullableString($input['lookup_name'] ?? $input['ingredient_name'] ?? null);
@@ -923,7 +924,7 @@ class QrasaSupplyChainOperator
         }
 
         if ($lookup === null) {
-            return $this->needsClarification('Bahan baku mana yang mau dipakai? Pakai id, ingredient_id, lookup_name, atau ingredient_name.', ['id', 'ingredient_id', 'lookup_name']);
+            return $this->needsClarification('Which ingredient should be used? Use id, ingredient_id, lookup_name, or ingredient_name.', ['id', 'ingredient_id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForSupplyChain($input);
@@ -942,7 +943,7 @@ class QrasaSupplyChainOperator
 
         return $ingredient instanceof Ingredient
             ? $ingredient
-            : $this->needsClarification("Bahan baku {$lookup} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Ingredient {$lookup} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -953,7 +954,7 @@ class QrasaSupplyChainOperator
         $branchIds = $this->manageableSupplyChainBranches()->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk resep.');
+            return $this->forbidden('No branch is available where you can manage recipes.');
         }
 
         $menuItemId = $this->positiveInteger($input['menu_item_id'] ?? $input['id'] ?? null);
@@ -967,13 +968,13 @@ class QrasaSupplyChainOperator
 
             return $item instanceof MenuItem
                 ? $item
-                : $this->forbidden('Menu ini tidak ditemukan di cabang yang bisa kamu kelola supply chain-nya.');
+                : $this->forbidden('This menu item was not found in a branch where you can manage supply chain.');
         }
 
         $lookup = $this->nullableString($input['menu_item_name'] ?? $input['lookup_name'] ?? $input['name'] ?? null);
 
         if ($lookup === null) {
-            return $this->needsClarification('Resep untuk menu apa? Isi menu_item_id atau menu_item_name.', ['menu_item_id', 'menu_item_name']);
+            return $this->needsClarification('Which menu item is this recipe for? Provide menu_item_id or menu_item_name.', ['menu_item_id', 'menu_item_name']);
         }
 
         $branch = $this->resolveBranchForSupplyChain($input);
@@ -993,7 +994,7 @@ class QrasaSupplyChainOperator
 
         return $item instanceof MenuItem
             ? $item
-            : $this->needsClarification("Menu {$lookup} tidak ditemukan di cabang {$branch->name}.", ['menu_item_id']);
+            : $this->needsClarification("Menu item {$lookup} was not found in branch {$branch->name}.", ['menu_item_id']);
     }
 
     /**
@@ -1015,7 +1016,7 @@ class QrasaSupplyChainOperator
 
         return $supplier instanceof Supplier
             ? $supplier
-            : $this->needsClarification("Supplier bahan baku tidak ditemukan di cabang {$branch->name}.", ['supplier_id']);
+            : $this->needsClarification("Ingredient supplier was not found in branch {$branch->name}.", ['supplier_id']);
     }
 
     /**
@@ -1027,7 +1028,7 @@ class QrasaSupplyChainOperator
         $rawLines = $input['recipe_ingredients'] ?? null;
 
         if (! is_array($rawLines) || $rawLines === []) {
-            return $this->needsClarification('Resep perlu minimal satu bahan baku.', ['recipe_ingredients']);
+            return $this->needsClarification('Recipe needs at least one ingredient.', ['recipe_ingredients']);
         }
 
         $lines = [];
@@ -1035,7 +1036,7 @@ class QrasaSupplyChainOperator
 
         foreach (array_values($rawLines) as $index => $rawLine) {
             if (! is_array($rawLine)) {
-                return $this->needsClarification("Baris resep ke-{$index} belum valid.", ['recipe_ingredients']);
+                return $this->needsClarification("Recipe row {$index} is not valid yet.", ['recipe_ingredients']);
             }
 
             $ingredient = $this->resolveRecipeIngredient($rawLine, $branchId);
@@ -1045,24 +1046,24 @@ class QrasaSupplyChainOperator
             }
 
             if (in_array((int) $ingredient->id, $usedIngredientIds, true)) {
-                return $this->error("Bahan baku {$ingredient->name} muncul lebih dari sekali dalam resep.");
+                return $this->error("Ingredient {$ingredient->name} appears more than once in the recipe.");
             }
 
             $quantity = $this->decimalValue($rawLine['quantity'] ?? null);
 
             if ($quantity === null || $quantity <= 0) {
-                return $this->needsClarification("Quantity untuk {$ingredient->name} harus lebih dari 0.", ['recipe_ingredients']);
+                return $this->needsClarification("Quantity for {$ingredient->name} must be greater than 0.", ['recipe_ingredients']);
             }
 
             $conversionFactor = $this->decimalValue($rawLine['conversion_factor'] ?? null) ?? 1.0;
             $wasteFactor = $this->decimalValue($rawLine['waste_factor'] ?? null) ?? 0.0;
 
             if ($conversionFactor <= 0) {
-                return $this->needsClarification("Conversion factor untuk {$ingredient->name} harus lebih dari 0.", ['recipe_ingredients']);
+                return $this->needsClarification("Conversion factor for {$ingredient->name} must be greater than 0.", ['recipe_ingredients']);
             }
 
             if ($wasteFactor < 0 || $wasteFactor > 1) {
-                return $this->error("Waste factor untuk {$ingredient->name} harus antara 0 sampai 1.");
+                return $this->error("Waste factor for {$ingredient->name} must be between 0 and 1.");
             }
 
             $usedIngredientIds[] = (int) $ingredient->id;
@@ -1094,11 +1095,11 @@ class QrasaSupplyChainOperator
 
             return $ingredient instanceof Ingredient
                 ? $ingredient
-                : $this->needsClarification('Ada bahan resep yang bukan milik cabang menu ini.', ['recipe_ingredients']);
+                : $this->needsClarification('One recipe ingredient does not belong to this menu branch.', ['recipe_ingredients']);
         }
 
         if ($ingredientName === null) {
-            return $this->needsClarification('Setiap baris resep perlu ingredient_id atau ingredient_name.', ['recipe_ingredients']);
+            return $this->needsClarification('Each recipe row needs ingredient_id or ingredient_name.', ['recipe_ingredients']);
         }
 
         $ingredient = Ingredient::query()
@@ -1108,7 +1109,7 @@ class QrasaSupplyChainOperator
 
         return $ingredient instanceof Ingredient
             ? $ingredient
-            : $this->needsClarification("Bahan baku {$ingredientName} tidak ditemukan untuk resep ini.", ['recipe_ingredients']);
+            : $this->needsClarification("Ingredient {$ingredientName} was not found for this recipe.", ['recipe_ingredients']);
     }
 
     private function recordStockMovement(
@@ -1156,7 +1157,7 @@ class QrasaSupplyChainOperator
         $branches = $this->manageableSupplyChainBranches();
 
         if ($branches->isEmpty()) {
-            return $this->forbidden('Tidak ada cabang dengan akses manage-supply-chain untuk laporan supply chain.');
+            return $this->forbidden('No branch with manage-supply-chain access is available for supply chain reports.');
         }
 
         if ($this->booleanValue($input, 'include_all_branches', false)) {
@@ -1171,7 +1172,7 @@ class QrasaSupplyChainOperator
 
             return $branch instanceof Branch
                 ? collect([$branch])
-                : $this->forbidden('Cabang supply chain yang dipilih tidak bisa diakses.');
+                : $this->forbidden('The selected supply chain branch is not accessible.');
         }
 
         if ($branchName !== null) {
@@ -1179,7 +1180,7 @@ class QrasaSupplyChainOperator
 
             return $branch instanceof Branch
                 ? collect([$branch])
-                : $this->needsClarification("Cabang {$branchName} tidak ditemukan di akses supply chain kamu.", ['branch_id']);
+                : $this->needsClarification("Branch {$branchName} was not found in your supply chain access.", ['branch_id']);
         }
 
         if ($branches->count() === 1) {
@@ -1187,7 +1188,7 @@ class QrasaSupplyChainOperator
         }
 
         return $this->needsClarification(
-            'Mau laporan supply chain cabang tertentu atau semua cabang?',
+            'Should the supply chain report use one branch or all branches?',
             ['branch_id', 'include_all_branches'],
             ['available_branches' => $this->branchOptions($branches)],
         );
@@ -1211,9 +1212,9 @@ class QrasaSupplyChainOperator
             $start,
             CarbonImmutable::now()->endOfDay(),
             match ($periodKey) {
-                'today' => 'Hari ini',
-                '30d' => '30 hari terakhir',
-                default => '7 hari terakhir',
+                'today' => 'Today',
+                '30d' => 'Last 30 days',
+                default => 'Last 7 days',
             },
         ];
     }
@@ -1245,7 +1246,7 @@ class QrasaSupplyChainOperator
 
             $trend->push([
                 'date' => $key,
-                'label' => $cursor->translatedFormat('d M'),
+                'label' => $cursor->format('d M'),
                 'transactions_count' => (int) ($row->transactions_count ?? 0),
                 'inbound_value' => round((float) ($row->inbound_value ?? 0), 2),
                 'outbound_value' => round((float) ($row->outbound_value ?? 0), 2),
@@ -1280,8 +1281,8 @@ class QrasaSupplyChainOperator
         return match ($resolvedChart) {
             'low_stock' => [
                 'type' => 'bar',
-                'title' => 'Bahan stok rendah',
-                'description' => 'Jumlah stok saat ini untuk bahan yang sudah di bawah batas minimum.',
+                'title' => 'Low-stock ingredients',
+                'description' => 'Current stock quantity for ingredients already below the minimum threshold.',
                 'value_kind' => 'number',
                 'data' => $lowStockItems
                     ->take(8)
@@ -1295,8 +1296,8 @@ class QrasaSupplyChainOperator
             ],
             'movement_trend' => [
                 'type' => 'line',
-                'title' => 'Nilai stok keluar',
-                'description' => 'Nilai outbound/waste/pengurangan stok per hari.',
+                'title' => 'Outbound stock value',
+                'description' => 'Daily outbound, waste, and stock deduction value.',
                 'value_kind' => 'currency',
                 'data' => collect($trend)
                     ->map(fn (array $item): array => [
@@ -1308,8 +1309,8 @@ class QrasaSupplyChainOperator
             ],
             'supplier_stock_value' => [
                 'type' => 'bar',
-                'title' => 'Nilai stok per supplier',
-                'description' => 'Supplier dengan nilai stok bahan terbesar.',
+                'title' => 'Stock value by supplier',
+                'description' => 'Suppliers with the largest ingredient stock value.',
                 'value_kind' => 'currency',
                 'data' => $supplierOverview
                     ->take(8)
@@ -1322,8 +1323,8 @@ class QrasaSupplyChainOperator
             ],
             'usage_cost' => [
                 'type' => 'bar',
-                'title' => 'Biaya pemakaian bahan',
-                'description' => 'Bahan dengan biaya pemakaian terbesar dari order selesai.',
+                'title' => 'Ingredient usage cost',
+                'description' => 'Ingredients with the highest usage cost from completed orders.',
                 'value_kind' => 'currency',
                 'data' => collect($topUsageIngredients)
                     ->take(8)
@@ -1336,8 +1337,8 @@ class QrasaSupplyChainOperator
             ],
             'stock_value' => [
                 'type' => 'bar',
-                'title' => 'Nilai stok bahan',
-                'description' => 'Bahan dengan nilai stok terbesar saat ini.',
+                'title' => 'Ingredient stock value',
+                'description' => 'Ingredients with the largest current stock value.',
                 'value_kind' => 'currency',
                 'data' => $stockValueItems
                     ->take(8)
@@ -1566,7 +1567,7 @@ class QrasaSupplyChainOperator
             'ok' => false,
             'confirmation_required' => true,
             'resource' => $resource,
-            'message' => 'Delete supply chain tidak dijalankan dari chat AI karena berisiko menghapus data stok/resep. Minta owner konfirmasi dan lakukan hapus dari halaman terkait.',
+            'message' => 'Supply chain delete was not executed from AI chat because it could remove stock or recipe data. Ask the owner to confirm and delete from the relevant page.',
         ];
     }
 

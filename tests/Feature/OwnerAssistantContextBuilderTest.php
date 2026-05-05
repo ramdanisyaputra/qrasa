@@ -235,9 +235,12 @@ test('owner assistant context follows the selected branch and includes current q
     $supplyRecipeMenuIds = collect(data_get($context, 'supply_chain.recipe_catalog'))
         ->pluck('menu_item_id')
         ->all();
+    $contextJson = json_encode($context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?: '';
 
     expect(data_get($context, 'scope.selected_branch.id'))->toBe($branchB->id)
         ->and(data_get($context, 'scope.label'))->toBe('QRasa Beta')
+        ->and(data_get($context, 'period.label'))->toBe('Last 7 days')
+        ->and(data_get($context, 'dashboard.window.label'))->toBe('Today + last 7 days + last 12 hours')
         ->and(data_get($context, 'dashboard.summary.incoming_orders'))->toBe(1)
         ->and(data_get($context, 'dashboard.summary.active_tables'))->toBe(1)
         ->and(data_get($context, 'payments.summary.paid_amount'))->toBe(125000.0)
@@ -246,7 +249,14 @@ test('owner assistant context follows the selected branch and includes current q
         ->and(data_get($context, 'tax_service_charge.branches.0.branch_id'))->toBe($branchB->id)
         ->and(data_get($context, 'supply_chain.summary.low_stock_count'))->toBe(1)
         ->and(data_get($context, 'feature_catalog.tenancy_model'))
-        ->toContain('Tidak ada lagi current_team/team route');
+        ->toContain('legacy current_team/team route is no longer');
+
+    expect($contextJson)
+        ->not->toContain('Data belum tersedia')
+        ->not->toContain('Hari ini + 7 hari')
+        ->not->toContain('Semua cabang owner')
+        ->not->toContain('Kasir')
+        ->not->toContain('Tunai');
 
     expect($orderSources)->toContain('gojek');
     expect($tableCodes)
@@ -265,7 +275,7 @@ test('owner assistant context follows the selected branch and includes current q
     } else {
         expect(data_get($context, 'promos.available'))->toBeFalse()
             ->and(implode(' ', data_get($context, 'notes', [])))
-            ->toContain('Data promo belum bisa dimasukkan ke AI');
+            ->toContain('Promo data cannot be included in AI context yet');
     }
 });
 

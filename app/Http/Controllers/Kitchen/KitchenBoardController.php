@@ -37,7 +37,7 @@ class KitchenBoardController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -141,6 +141,7 @@ class KitchenBoardController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'filters' => [

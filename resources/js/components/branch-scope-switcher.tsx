@@ -97,27 +97,22 @@ const buildScopedUrl = (
             return null;
         }
 
-        url.searchParams.set('branch_id', ALL_BRANCHES);
-
-        return `${url.pathname}${url.search}${url.hash}`;
-    }
-
-    if (path === '/tax-service-charge') {
-        if (!branch?.slug) {
-            return null;
-        }
-
         url.searchParams.delete('branch_id');
-        url.searchParams.set('branch', branch.slug);
+        url.searchParams.set('branch', ALL_BRANCHES);
 
         return `${url.pathname}${url.search}${url.hash}`;
     }
 
-    if (!isBranchIdScopedPath(path)) {
+    if (path !== '/tax-service-charge' && !isBranchIdScopedPath(path)) {
         return null;
     }
 
-    url.searchParams.set('branch_id', value);
+    if (!branch?.slug) {
+        return null;
+    }
+
+    url.searchParams.delete('branch_id');
+    url.searchParams.set('branch', branch.slug);
 
     return `${url.pathname}${url.search}${url.hash}`;
 };
@@ -152,9 +147,8 @@ export function BranchScopeSwitcher({ className }: { className?: string }) {
         const selectedBranch =
             nextValue === ALL_BRANCHES
                 ? null
-                : (branches.find(
-                      (branch) => branch.id === Number(nextValue),
-                  ) ?? null);
+                : (branches.find((branch) => branch.id === Number(nextValue)) ??
+                  null);
         const scopedUrl = buildScopedUrl(page.url, nextValue, selectedBranch);
 
         if (nextValue === ALL_BRANCHES) {
@@ -213,7 +207,7 @@ export function BranchScopeSwitcher({ className }: { className?: string }) {
                 value={selectedValue}
                 onChange={(event) => handleChange(event.target.value)}
                 disabled={isSaving || !canSwitchBranches}
-                className="h-10 w-full rounded-lg border border-white/25 bg-white px-3 text-sm font-medium text-[#7d1120] outline-none transition focus-visible:border-white focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-wait disabled:opacity-70"
+                className="h-10 w-full rounded-lg border border-white/25 bg-white px-3 text-sm font-medium text-[#7d1120] transition outline-none focus-visible:border-white focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-wait disabled:opacity-70"
             >
                 {canSelectAllBranches ? (
                     <option value={ALL_BRANCHES}>All branches</option>

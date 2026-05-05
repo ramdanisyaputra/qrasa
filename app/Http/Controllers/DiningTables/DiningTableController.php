@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\DiningTables\SaveDiningTableRequest;
 use App\Models\Branch;
 use App\Models\DiningTable;
+use App\Support\BranchUrlScope;
+use App\Support\PreferredBranchResolver;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -16,7 +18,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class DiningTableController extends Controller
 {
@@ -28,13 +29,13 @@ class DiningTableController extends Controller
         $user = auth()->user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -63,6 +64,7 @@ class DiningTableController extends Controller
             'branches' => $branches->map(fn (Branch $branch) => [
                 'id' => $branch->id,
                 'name' => $branch->name,
+                'slug' => $branch->slug,
             ]),
             'selectedBranchId' => $selectedBranchId,
             'tables' => $tablesQuery
@@ -125,9 +127,7 @@ class DiningTableController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Dining table created.')]);
 
-        return to_route('dining-tables.index', [
-            'branch_id' => $payload['branch_id'],
-        ]);
+        return to_route('dining-tables.index', BranchUrlScope::query((int) $payload['branch_id']));
     }
 
     /**
@@ -149,9 +149,7 @@ class DiningTableController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Dining table updated.')]);
 
-        return to_route('dining-tables.index', [
-            'branch_id' => $payload['branch_id'],
-        ]);
+        return to_route('dining-tables.index', BranchUrlScope::query((int) $payload['branch_id']));
     }
 
     /**
@@ -167,9 +165,7 @@ class DiningTableController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Dining table deleted.')]);
 
-        return to_route('dining-tables.index', [
-            'branch_id' => $branchId,
-        ]);
+        return to_route('dining-tables.index', BranchUrlScope::query((int) $branchId));
     }
 
     /**

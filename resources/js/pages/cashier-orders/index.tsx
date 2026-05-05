@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { ImageIcon, Minus, Plus, ShoppingCart, TicketPercent } from 'lucide-react';
+import { ChevronDown, ImageIcon, Minus, Plus, ShoppingCart, TicketPercent } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import Heading from '@/components/heading';
@@ -184,6 +184,7 @@ function CashierOrdersContent({
     const [activeItemQuantity, setActiveItemQuantity] = useState(1);
     const [activeItemNotes, setActiveItemNotes] = useState('');
     const [activeItemSelectedOptions, setActiveItemSelectedOptions] = useState<Record<string, string>>({});
+    const [showOptionalDetails, setShowOptionalDetails] = useState(false);
     const [cart, setCart] = useState<Record<string, CartLine>>({});
 
     const form = useForm({
@@ -222,6 +223,22 @@ function CashierOrdersContent({
         [cart],
     );
     const isDineInOrder = form.data.order_source === 'manual';
+    const optionalDetailCount = useMemo(
+        () => [
+            form.data.customer_name,
+            form.data.customer_phone,
+            form.data.notes,
+            form.data.promo_code,
+        ].filter((value) => value.trim() !== '').length,
+        [form.data.customer_name, form.data.customer_phone, form.data.notes, form.data.promo_code],
+    );
+    const hasOptionalDetailErrors = Boolean(
+        form.errors.customer_name ||
+        form.errors.customer_phone ||
+        form.errors.notes ||
+        form.errors.promo_code,
+    );
+    const shouldShowOptionalDetails = showOptionalDetails || hasOptionalDetailErrors;
 
     const itemQuantities = useMemo(() => {
         return cartItems.reduce<Record<number, number>>((totals, item) => {
@@ -496,7 +513,7 @@ function CashierOrdersContent({
                 </section>
 
                 <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-3">
-                    <section className="space-y-4 rounded-2xl border border-[#efd3d8] bg-white p-5 lg:col-span-2 md:p-6">
+                    <section className="space-y-3 rounded-2xl border border-[#efd3d8] bg-white p-4 lg:col-span-2 md:p-5">
                         <div className="flex items-center justify-between gap-3">
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">Choose Menu</h2>
                             <Badge className="bg-[#fdeef1] text-[#b11226]">
@@ -514,7 +531,7 @@ function CashierOrdersContent({
                             />
                         </div>
 
-                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                             {visibleMenuItems.map((menuItem) => {
                                 const quantity = itemQuantities[menuItem.id] ?? 0;
                                 const inventoryLimit = menuItem.track_inventory
@@ -526,9 +543,9 @@ function CashierOrdersContent({
                                 return (
                                     <article
                                         key={menuItem.id}
-                                        className="overflow-hidden rounded-xl border border-[#f0dde1] bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-[#e6bfc7] hover:shadow-md"
+                                        className="overflow-hidden rounded-lg border border-[#f0dde1] bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-[#e6bfc7] hover:shadow-md"
                                     >
-                                        <div className="relative aspect-[4/3] bg-[#f8eef1]">
+                                        <div className="relative aspect-[5/3] bg-[#f8eef1]">
                                             {menuItem.image_url ? (
                                                 <img
                                                     src={menuItem.image_url}
@@ -537,34 +554,34 @@ function CashierOrdersContent({
                                                     loading="lazy"
                                                 />
                                             ) : (
-                                                <div className="flex h-full flex-col items-center justify-center gap-2 text-neutral-400">
-                                                    <ImageIcon className="size-8" />
-                                                    <span className="text-xs font-medium">No image</span>
+                                                <div className="flex h-full flex-col items-center justify-center gap-1.5 text-neutral-400">
+                                                    <ImageIcon className="size-6" />
+                                                    <span className="text-[11px] font-medium">No image</span>
                                                 </div>
                                             )}
 
                                             <Button
                                                 type="button"
                                                 size="icon"
-                                                className="absolute top-3 right-3 h-10 w-10 rounded-full bg-[#b11226] text-white shadow-lg hover:bg-[#920f1f]"
+                                                className="absolute top-2 right-2 h-8 w-8 rounded-full bg-[#b11226] text-white shadow-lg hover:bg-[#920f1f]"
                                                 onClick={() => addMenuItemDirectly(menuItem)}
                                                 disabled={isOutOfStock}
                                                 aria-label={`Add ${menuItem.name}`}
                                             >
-                                                <Plus className="size-5" />
+                                                <Plus className="size-4" />
                                             </Button>
 
                                             {quantity > 0 ? (
-                                                <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#8f1020] shadow-sm">
+                                                <span className="absolute bottom-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#8f1020] shadow-sm">
                                                     {quantity} in cart
                                                 </span>
                                             ) : null}
                                         </div>
 
-                                        <div className="space-y-2 p-3">
+                                        <div className="space-y-1.5 p-2.5">
                                             <div className="min-w-0">
-                                                <p className="line-clamp-2 min-h-10 font-medium text-[#1d1d1d]">{menuItem.name}</p>
-                                                <p className="truncate text-xs text-neutral-500">{menuItem.category_name ?? 'Uncategorized'}</p>
+                                                <p className="line-clamp-2 min-h-9 text-sm font-semibold leading-tight text-[#1d1d1d]">{menuItem.name}</p>
+                                                <p className="truncate text-[11px] text-neutral-500">{menuItem.category_name ?? 'Uncategorized'}</p>
                                             </div>
 
                                             <div className="flex items-end justify-between gap-2">
@@ -573,7 +590,7 @@ function CashierOrdersContent({
                                                         {currencyFormatter.format(menuItem.price)}
                                                     </p>
                                                     {menuItem.track_inventory ? (
-                                                        <p className="text-xs text-neutral-500">
+                                                        <p className="text-[11px] text-neutral-500">
                                                             Stock: {inventoryLimit}
                                                         </p>
                                                     ) : null}
@@ -591,7 +608,7 @@ function CashierOrdersContent({
                             })}
 
                             {visibleMenuItems.length === 0 ? (
-                                <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600 sm:col-span-2 xl:col-span-3">
+                                <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600 sm:col-span-2 lg:col-span-3 xl:col-span-5">
                                     No menu items match your search.
                                 </p>
                             ) : null}
@@ -668,53 +685,80 @@ function CashierOrdersContent({
                             <InputError message={form.errors.dining_table_id} />
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="cashier_customer_name">Customer name (optional)</Label>
-                            <Input
-                                id="cashier_customer_name"
-                                value={form.data.customer_name}
-                                onChange={(event) => form.setData('customer_name', event.target.value)}
-                                placeholder="Example: Andi"
-                            />
-                            <InputError message={form.errors.customer_name} />
-                        </div>
+                        <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb]">
+                            <button
+                                type="button"
+                                className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
+                                onClick={() => setShowOptionalDetails((previous) => !previous)}
+                                aria-expanded={shouldShowOptionalDetails}
+                                aria-controls="cashier_optional_details"
+                            >
+                                <span>
+                                    <span className="block text-sm font-semibold text-[#1d1d1d]">Optional details</span>
+                                    <span className="text-xs text-neutral-500">
+                                        {optionalDetailCount > 0
+                                            ? `${optionalDetailCount} filled`
+                                            : 'Customer info, notes, and promo code'}
+                                    </span>
+                                </span>
+                                <ChevronDown
+                                    className={`size-4 text-neutral-500 transition-transform ${shouldShowOptionalDetails ? 'rotate-180' : ''}`}
+                                    aria-hidden="true"
+                                />
+                            </button>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="cashier_customer_phone">Phone number (optional)</Label>
-                            <Input
-                                id="cashier_customer_phone"
-                                value={form.data.customer_phone}
-                                onChange={(event) => form.setData('customer_phone', event.target.value)}
-                                placeholder="08xxxxxxxxxx"
-                            />
-                            <InputError message={form.errors.customer_phone} />
-                        </div>
+                            {shouldShowOptionalDetails ? (
+                                <div id="cashier_optional_details" className="grid gap-3 border-t border-[#f0dde1] px-3 py-3">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cashier_customer_name">Customer name</Label>
+                                        <Input
+                                            id="cashier_customer_name"
+                                            value={form.data.customer_name}
+                                            onChange={(event) => form.setData('customer_name', event.target.value)}
+                                            placeholder="Example: Andi"
+                                        />
+                                        <InputError message={form.errors.customer_name} />
+                                    </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="cashier_notes">Order notes (optional)</Label>
-                            <textarea
-                                id="cashier_notes"
-                                value={form.data.notes}
-                                onChange={(event) => form.setData('notes', event.target.value)}
-                                rows={3}
-                                className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                placeholder="General notes for the kitchen"
-                            />
-                            <InputError message={form.errors.notes} />
-                        </div>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cashier_customer_phone">Phone number</Label>
+                                        <Input
+                                            id="cashier_customer_phone"
+                                            value={form.data.customer_phone}
+                                            onChange={(event) => form.setData('customer_phone', event.target.value)}
+                                            placeholder="08xxxxxxxxxx"
+                                        />
+                                        <InputError message={form.errors.customer_phone} />
+                                    </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="cashier_promo_code">Promo code (optional)</Label>
-                            <Input
-                                id="cashier_promo_code"
-                                value={form.data.promo_code}
-                                onChange={(event) => form.setData('promo_code', event.target.value.toUpperCase())}
-                                placeholder="Example: PROMO10"
-                            />
-                            <p className="text-xs text-neutral-500">
-                                Leave this empty to let the system choose the best automatic promo when a bundle or bonus matches.
-                            </p>
-                            <InputError message={form.errors.promo_code} />
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cashier_notes">Order notes</Label>
+                                        <textarea
+                                            id="cashier_notes"
+                                            value={form.data.notes}
+                                            onChange={(event) => form.setData('notes', event.target.value)}
+                                            rows={3}
+                                            className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                            placeholder="General notes for the kitchen"
+                                        />
+                                        <InputError message={form.errors.notes} />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cashier_promo_code">Promo code</Label>
+                                        <Input
+                                            id="cashier_promo_code"
+                                            value={form.data.promo_code}
+                                            onChange={(event) => form.setData('promo_code', event.target.value.toUpperCase())}
+                                            placeholder="Example: PROMO10"
+                                        />
+                                        <p className="text-xs text-neutral-500">
+                                            Leave this empty to let the system choose the best automatic promo when a bundle or bonus matches.
+                                        </p>
+                                        <InputError message={form.errors.promo_code} />
+                                    </div>
+                                </div>
+                            ) : null}
                         </div>
 
                         {activePromos.length > 0 ? (
@@ -858,23 +902,44 @@ function CashierOrdersContent({
             </div>
 
             <Dialog open={activeItem !== null} onOpenChange={(open) => !open && closeItemDetail()}>
-                <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-lg">
+                <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-xl">
                     {activeItem ? (
                         <>
-                            <DialogHeader>
-                                <DialogTitle>{activeItem.name}</DialogTitle>
-                                <DialogDescription>{activeItem.category_name ?? 'Menu item'}</DialogDescription>
-                            </DialogHeader>
+                            <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
+                                <div className="overflow-hidden rounded-lg border border-[#f0dde1] bg-[#f8eef1]">
+                                    <div className="aspect-[5/3] sm:aspect-square">
+                                        {activeItem.image_url ? (
+                                            <img
+                                                src={activeItem.image_url}
+                                                alt={activeItem.name}
+                                                className="h-full w-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-neutral-400">
+                                                <ImageIcon className="size-7" />
+                                                <span className="text-xs font-medium">No image</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
 
-                            <p className="text-sm font-semibold text-[#b11226]">
-                                {currencyFormatter.format(activeItem.price)}
-                            </p>
+                                <div className="space-y-2 pr-6">
+                                    <DialogHeader>
+                                        <DialogTitle>{activeItem.name}</DialogTitle>
+                                        <DialogDescription>{activeItem.category_name ?? 'Menu item'}</DialogDescription>
+                                    </DialogHeader>
 
-                            {activeItem.track_inventory ? (
-                                <p className="text-xs text-neutral-500">
-                                    Available stock: {activeItem.stock_quantity ?? 0}
-                                </p>
-                            ) : null}
+                                    <p className="text-sm font-semibold text-[#b11226]">
+                                        {currencyFormatter.format(activeItem.price)}
+                                    </p>
+
+                                    {activeItem.track_inventory ? (
+                                        <p className="text-xs text-neutral-500">
+                                            Available stock: {activeItem.stock_quantity ?? 0}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </div>
 
                             <div className="flex items-center gap-2">
                                 <button

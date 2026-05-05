@@ -274,6 +274,11 @@ test('owner assistant creates dining table ranges through the fast path without 
         ->assertJsonPath('tool_result.resource', 'dining_table')
         ->assertJsonPath('tool_result.details.created_count', 20);
 
+    expect($response->json('message'))
+        ->toContain('Created 20 dining tables')
+        ->not->toContain('meja')
+        ->not->toContain('berhasil');
+
     foreach (range(1, 10) as $number) {
         $this->assertDatabaseHas('dining_tables', [
             'branch_id' => $branch->id,
@@ -291,6 +296,29 @@ test('owner assistant creates dining table ranges through the fast path without 
             'status' => 'available',
         ]);
     }
+});
+
+test('owner assistant asks for a branch before creating tables when chat scope is all branches', function () {
+    $owner = User::factory()->create();
+    $owner->branches()->delete();
+    Branch::factory()->create(['user_id' => $owner->id, 'name' => 'QRasa North']);
+    Branch::factory()->create(['user_id' => $owner->id, 'name' => 'QRasa South']);
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'tambah meja A1 sampe A10 untuk 4 orang',
+            'include_all_branches' => true,
+            'request_id' => (string) Str::uuid(),
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', false)
+        ->assertJsonPath('tool_result.needs_clarification', true)
+        ->assertJsonPath('tool_result.missing_fields.0', 'branch_id');
+
+    expect(DiningTable::query()->count())->toBe(0);
 });
 
 test('owner assistant refuses destructive deletes and does not remove data', function () {

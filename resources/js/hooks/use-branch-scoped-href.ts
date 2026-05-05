@@ -125,7 +125,10 @@ const normalizeBranches = (value: unknown): BranchOption[] => {
         .filter((branch): branch is BranchOption => branch !== null);
 };
 
-const withQueryValue = (href: Href, key: string, value: string): Href => {
+const withQueryValues = (
+    href: Href,
+    values: Record<string, string | null>,
+): Href => {
     const rawUrl = toUrl(href);
     const baseUrl =
         typeof window !== 'undefined'
@@ -133,7 +136,15 @@ const withQueryValue = (href: Href, key: string, value: string): Href => {
             : 'http://localhost';
     const url = new URL(rawUrl, baseUrl);
 
-    url.searchParams.set(key, value);
+    Object.entries(values).forEach(([key, value]) => {
+        if (value === null) {
+            url.searchParams.delete(key);
+
+            return;
+        }
+
+        url.searchParams.set(key, value);
+    });
 
     const scopedUrl = `${url.pathname}${url.search}${url.hash}`;
 
@@ -146,6 +157,18 @@ const withQueryValue = (href: Href, key: string, value: string): Href => {
         url: scopedUrl,
     };
 };
+
+const withBranchSlugScope = (href: Href, slug: string): Href =>
+    withQueryValues(href, {
+        branch: slug,
+        branch_id: null,
+    });
+
+const withAllBranchesScope = (href: Href): Href =>
+    withQueryValues(href, {
+        branch: 'all',
+        branch_id: null,
+    });
 
 const resolveBranchScope = (
     props: BranchScopedPageProps,
@@ -164,7 +187,9 @@ const resolveBranchScope = (
     if (
         filters?.show_all_branches === true ||
         (typeof queryBranchId === 'string' &&
-            queryBranchId.toLowerCase() === 'all')
+            queryBranchId.toLowerCase() === 'all') ||
+        (typeof queryBranchSlug === 'string' &&
+            queryBranchSlug.toLowerCase() === 'all')
     ) {
         return {
             branchId: null,
@@ -223,7 +248,7 @@ export function useBranchScopedHref(): {
 
             if (path === '/tax-service-charge') {
                 return branchScope.branchSlug !== null
-                    ? withQueryValue(href, 'branch', branchScope.branchSlug)
+                    ? withBranchSlugScope(href, branchScope.branchSlug)
                     : href;
             }
 
@@ -233,23 +258,15 @@ export function useBranchScopedHref(): {
 
             if (branchScope.includeAllBranches) {
                 return allBranchScopedPaths.has(path)
-                    ? withQueryValue(href, 'branch_id', 'all')
+                    ? withAllBranchesScope(href)
                     : href;
             }
 
-            return branchScope.branchId !== null
-                ? withQueryValue(
-                      href,
-                      'branch_id',
-                      String(branchScope.branchId),
-                  )
+            return branchScope.branchSlug !== null
+                ? withBranchSlugScope(href, branchScope.branchSlug)
                 : href;
         },
-        [
-            branchScope.branchId,
-            branchScope.branchSlug,
-            branchScope.includeAllBranches,
-        ],
+        [branchScope.branchSlug, branchScope.includeAllBranches],
     );
 
     return {

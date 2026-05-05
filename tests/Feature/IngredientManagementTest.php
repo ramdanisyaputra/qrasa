@@ -46,7 +46,7 @@ it('records initial stock and manual adjustments for ingredients through the led
         'expiry_tracking' => false,
         'is_active' => true,
         'initial_stock_quantity' => 12.5,
-    ])->assertRedirect(route('supply-chain.ingredients.index', ['branch_id' => $branch->id]));
+    ])->assertRedirect(route('supply-chain.ingredients.index', ['branch' => $branch->slug]));
 
     /** @var Ingredient $ingredient */
     $ingredient = Ingredient::query()->firstOrFail();
@@ -62,7 +62,7 @@ it('records initial stock and manual adjustments for ingredients through the led
     $this->post(route('supply-chain.ingredients.adjust-stock', $ingredient), [
         'quantity_change' => -1.25,
         'notes' => 'Koreksi stok sore',
-    ])->assertRedirect(route('supply-chain.ingredients.index', ['branch_id' => $branch->id]));
+    ])->assertRedirect(route('supply-chain.ingredients.index', ['branch' => $branch->slug]));
 
     expect((float) $ingredient->fresh()->stock_quantity)->toBe(11.25);
 

@@ -51,7 +51,7 @@ class QrasaReportTool implements Tool
             'include_all_branches' => $optional($schema->boolean())
                 ->description('True when the owner asks for all accessible/reportable branches.'),
             'chart' => $optional($schema->string()->enum($nullableEnum(['none', 'auto', 'revenue_trend', 'branch_revenue', 'top_items', 'order_source', 'payment_methods'])))
-                ->description('Chart to generate. Use auto when the owner asks for grafik/chart without specifying a chart type.'),
+                ->description('Chart to generate. Use auto when the owner asks for a chart without specifying a chart type.'),
         ];
     }
 
@@ -81,7 +81,7 @@ class QrasaReportTool implements Tool
             return [
                 'ok' => false,
                 'forbidden' => true,
-                'message' => 'Tidak ada cabang dengan akses view-reports untuk dibuatkan laporan.',
+                'message' => 'No branch with view-reports access is available for this report.',
             ];
         }
 
@@ -130,7 +130,7 @@ class QrasaReportTool implements Tool
             ],
             'scope' => [
                 'mode' => $branches->count() > 1 ? 'all_accessible_branches' : 'single_branch',
-                'label' => $branches->count() > 1 ? 'Semua cabang dengan akses laporan' : (string) $branches->first()?->name,
+                'label' => $branches->count() > 1 ? 'All branches with report access' : (string) $branches->first()?->name,
                 'branches' => $branches
                     ->map(fn (Branch $branch): array => [
                         'id' => (int) $branch->id,
@@ -155,7 +155,7 @@ class QrasaReportTool implements Tool
             'chart_block' => $chart === null
                 ? null
                 : "```qrasa-chart\n".json_encode($chart, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n```",
-            'assistant_instruction' => 'Jelaskan ringkas dalam Bahasa Indonesia. Kalau chart_block tidak null dan user meminta grafik/chart/visual, sertakan chart_block itu persis satu kali di akhir jawaban.',
+            'assistant_instruction' => 'Explain concisely in English. If chart_block is not null and the user asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
         ];
     }
 
@@ -176,9 +176,9 @@ class QrasaReportTool implements Tool
             $start,
             CarbonImmutable::now()->endOfDay(),
             match ($period) {
-                'today' => 'Hari ini',
-                '30d' => '30 hari terakhir',
-                default => '7 hari terakhir',
+                'today' => 'Today',
+                '30d' => 'Last 30 days',
+                default => 'Last 7 days',
             },
         ];
     }
@@ -195,7 +195,7 @@ class QrasaReportTool implements Tool
             return [
                 'ok' => false,
                 'forbidden' => true,
-                'message' => 'Tidak ada cabang dengan akses view-reports.',
+                'message' => 'No branch with view-reports access is available.',
             ];
         }
 
@@ -216,7 +216,7 @@ class QrasaReportTool implements Tool
                 : [
                     'ok' => false,
                     'forbidden' => true,
-                    'message' => 'Cabang laporan yang dipilih tidak bisa diakses.',
+                    'message' => 'The selected report branch is not accessible.',
                 ];
         }
 
@@ -230,7 +230,7 @@ class QrasaReportTool implements Tool
                 : [
                     'ok' => false,
                     'needs_clarification' => true,
-                    'message' => "Cabang {$branchName} tidak ditemukan di akses laporan kamu.",
+                    'message' => "Branch {$branchName} was not found in your report access.",
                     'missing_fields' => ['branch_id'],
                 ];
         }
@@ -242,7 +242,7 @@ class QrasaReportTool implements Tool
         return [
             'ok' => false,
             'needs_clarification' => true,
-            'message' => 'Mau laporan cabang tertentu atau semua cabang?',
+            'message' => 'Do you want a specific branch report or all branches?',
             'missing_fields' => ['branch_id', 'include_all_branches'],
             'available_branches' => $branches
                 ->map(fn (Branch $branch): array => [
@@ -292,7 +292,7 @@ class QrasaReportTool implements Tool
 
             $trend[] = [
                 'date' => $key,
-                'label' => $cursor->translatedFormat('d M'),
+                'label' => $cursor->format('d M'),
                 'value' => round((float) ($row->paid_revenue ?? 0), 2),
                 'orders_count' => (int) ($row->orders_count ?? 0),
             ];
@@ -438,8 +438,8 @@ class QrasaReportTool implements Tool
         return match ($chartKey) {
             'branch_revenue' => [
                 'type' => 'bar',
-                'title' => 'Pendapatan Terbayar per Cabang',
-                'description' => 'Perbandingan revenue yang sudah dibayar pada periode laporan.',
+                'title' => 'Paid Revenue by Branch',
+                'description' => 'Paid revenue comparison for the report period.',
                 'value_kind' => 'currency',
                 'data' => collect($branchComparison)
                     ->map(fn (array $row): array => [
@@ -452,8 +452,8 @@ class QrasaReportTool implements Tool
             ],
             'top_items' => [
                 'type' => 'bar',
-                'title' => 'Menu Terlaris',
-                'description' => 'Diurutkan dari jumlah item terjual.',
+                'title' => 'Top Menu Items',
+                'description' => 'Sorted by sold quantity.',
                 'value_kind' => 'number',
                 'data' => collect($topItems)
                     ->map(fn (array $row): array => [
@@ -466,8 +466,8 @@ class QrasaReportTool implements Tool
             ],
             'order_source' => [
                 'type' => 'bar',
-                'title' => 'Order Berdasarkan Sumber',
-                'description' => 'Jumlah order per sumber pesanan.',
+                'title' => 'Orders by Source',
+                'description' => 'Order count by source.',
                 'value_kind' => 'number',
                 'data' => collect($orderSources)
                     ->map(fn (array $row): array => [
@@ -480,8 +480,8 @@ class QrasaReportTool implements Tool
             ],
             'payment_methods' => [
                 'type' => 'bar',
-                'title' => 'Metode Pembayaran',
-                'description' => 'Nominal pembayaran sukses per metode.',
+                'title' => 'Payment Methods',
+                'description' => 'Successful payment amount by method.',
                 'value_kind' => 'currency',
                 'data' => collect($paymentMethods)
                     ->map(fn (array $row): array => [
@@ -494,8 +494,8 @@ class QrasaReportTool implements Tool
             ],
             default => [
                 'type' => 'line',
-                'title' => 'Tren Pendapatan Harian',
-                'description' => 'Revenue dari order yang sudah dibayar.',
+                'title' => 'Daily Revenue Trend',
+                'description' => 'Revenue from paid orders.',
                 'value_kind' => 'currency',
                 'data' => collect($dailyTrend)
                     ->map(fn (array $row): array => [

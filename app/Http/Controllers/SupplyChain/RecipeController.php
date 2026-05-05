@@ -9,6 +9,8 @@ use App\Models\Ingredient;
 use App\Models\MenuItem;
 use App\Models\Recipe;
 use App\Services\RecipeService;
+use App\Support\BranchUrlScope;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class RecipeController extends Controller
 {
@@ -28,13 +29,13 @@ class RecipeController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name'])
+            ->get(['id', 'name', 'slug'])
             ->filter(fn (Branch $branch): bool => $user->hasBranchPermission($branch, 'manage-supply-chain'))
             ->values();
     }
@@ -46,8 +47,7 @@ class RecipeController extends Controller
         Request $request,
         RecipeService $recipeService,
         PreferredBranchResolver $preferredBranchResolver,
-    ): Response
-    {
+    ): Response {
         $branches = $this->getManageableBranches();
 
         abort_if($branches->isEmpty(), 403);
@@ -111,6 +111,7 @@ class RecipeController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,
@@ -167,10 +168,9 @@ class RecipeController extends Controller
             'message' => 'Recipe saved.',
         ]);
 
-        return to_route('supply-chain.recipes.index', [
-            'branch_id' => $menu_item->branch_id,
+        return to_route('supply-chain.recipes.index', BranchUrlScope::query((int) $menu_item->branch_id, [
             'menu_item_id' => $menu_item->id,
-        ]);
+        ]));
     }
 
     /**
@@ -187,9 +187,8 @@ class RecipeController extends Controller
             'message' => 'Recipe deleted.',
         ]);
 
-        return to_route('supply-chain.recipes.index', [
-            'branch_id' => $menu_item->branch_id,
+        return to_route('supply-chain.recipes.index', BranchUrlScope::query((int) $menu_item->branch_id, [
             'menu_item_id' => $menu_item->id,
-        ]);
+        ]));
     }
 }

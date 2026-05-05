@@ -65,7 +65,7 @@ test('owner can create bundle promo using localized rupiah input', function () {
             'valid_until' => now()->addMonth()->toDateString(),
             'is_active' => '1',
         ])
-        ->assertRedirect(route('promos.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('promos.index', ['branch' => $branch->slug]));
 
     /** @var PromoVoucher $promo */
     $promo = PromoVoucher::query()->latest('id')->firstOrFail();
@@ -141,7 +141,7 @@ test('cashier bundle promo applies automatic package discount', function () {
                 ['menu_item_id' => $chicken->id, 'quantity' => 1],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     /** @var Order $order */
     $order = Order::query()->latest('id')->firstOrFail();
@@ -217,7 +217,7 @@ test('cashier buy x get y promo adds bonus order item automatically', function (
                 ['menu_item_id' => $coffee->id, 'quantity' => 2],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     /** @var Order $order */
     $order = Order::query()->latest('id')->firstOrFail();

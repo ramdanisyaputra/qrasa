@@ -13,12 +13,28 @@ return [
     |
     */
 
-    'default' => 'openai',
-    'default_for_images' => 'gemini',
-    'default_for_audio' => 'openai',
-    'default_for_transcription' => 'openai',
-    'default_for_embeddings' => 'openai',
-    'default_for_reranking' => 'cohere',
+    'default' => env('AI_PROVIDER') ?: 'openai',
+    'default_for_images' => env('AI_IMAGE_PROVIDER') ?: 'gemini',
+    'default_for_audio' => env('AI_AUDIO_PROVIDER') ?: 'openai',
+    'default_for_transcription' => env('AI_TRANSCRIPTION_PROVIDER') ?: 'openai',
+    'default_for_embeddings' => env('AI_EMBEDDING_PROVIDER') ?: 'openai',
+    'default_for_reranking' => env('AI_RERANKING_PROVIDER') ?: 'cohere',
+
+    /*
+    |--------------------------------------------------------------------------
+    | QRasa Owner Assistant
+    |--------------------------------------------------------------------------
+    |
+    | These values let production choose the AI provider/model from the
+    | environment without changing the agent class. OWNER_ASSISTANT_MODEL
+    | takes priority over the global AI_MODEL / OPENAI_MODEL fallback.
+    |
+    */
+
+    'owner_assistant' => [
+        'provider' => env('OWNER_ASSISTANT_PROVIDER') ?: (env('AI_PROVIDER') ?: 'openai'),
+        'model' => env('OWNER_ASSISTANT_MODEL') ?: ((env('AI_MODEL') ?: env('OPENAI_MODEL')) ?: 'gpt-5.4'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -112,6 +128,26 @@ return [
             'driver' => 'openai',
             'key' => env('OPENAI_API_KEY'),
             'url' => env('OPENAI_URL', 'https://api.openai.com/v1'),
+            'models' => [
+                'text' => [
+                    'default' => (env('OPENAI_MODEL') ?: env('AI_MODEL')) ?: 'gpt-5.4',
+                    'cheapest' => env('OPENAI_CHEAPEST_MODEL') ?: 'gpt-5.4-nano',
+                    'smartest' => env('OPENAI_SMARTEST_MODEL') ?: 'gpt-5.4-pro',
+                ],
+                'image' => [
+                    'default' => env('OPENAI_IMAGE_MODEL') ?: 'gpt-image-1.5',
+                ],
+                'audio' => [
+                    'default' => env('OPENAI_AUDIO_MODEL') ?: 'gpt-4o-mini-tts',
+                ],
+                'transcription' => [
+                    'default' => env('OPENAI_TRANSCRIPTION_MODEL') ?: 'gpt-4o-transcribe-diarize',
+                ],
+                'embeddings' => [
+                    'default' => env('OPENAI_EMBEDDING_MODEL') ?: 'text-embedding-3-small',
+                    'dimensions' => (int) (env('OPENAI_EMBEDDING_DIMENSIONS') ?: 1536),
+                ],
+            ],
         ],
 
         'openrouter' => [

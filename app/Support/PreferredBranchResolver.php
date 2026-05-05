@@ -30,7 +30,7 @@ class PreferredBranchResolver
         }
 
         $branchIds = $this->extractBranchIds($branches);
-        $requestedBranchId = $this->normalizeBranchId($request->query($parameter));
+        $requestedBranchId = $this->requestedBranchId($request, $branches, $branchIds, $parameter);
 
         if ($requestedBranchId !== null && in_array($requestedBranchId, $branchIds, true)) {
             $this->remember($request, $requestedBranchId);
@@ -67,13 +67,15 @@ class PreferredBranchResolver
             return null;
         }
 
-        $requestedSlug = trim((string) $request->query($parameter, ''));
+        if ($this->wantsAllBranches($request, $parameter)) {
+            return null;
+        }
+
+        $requestedSlug = $this->queryString($request, $parameter);
 
         if ($requestedSlug !== '') {
             /** @var Branch|null $requestedBranch */
-            $requestedBranch = $branches->first(
-                fn (Branch $branch): bool => $branch->slug === $requestedSlug,
-            );
+            $requestedBranch = $this->branchForSlug($branches, $requestedSlug);
 
             if ($requestedBranch !== null) {
                 $this->remember($request, (int) $requestedBranch->id);
@@ -107,9 +109,15 @@ class PreferredBranchResolver
 
     public function wantsAllBranches(Request $request, string $parameter = 'branch_id'): bool
     {
-        $value = $request->query($parameter);
+        foreach (array_unique([$parameter, 'branch', 'branch_id']) as $key) {
+            $value = $request->query($key);
 
-        return is_string($value) && strcasecmp(trim($value), self::ALL_BRANCHES_SENTINEL) === 0;
+            if (is_string($value) && strcasecmp(trim($value), self::ALL_BRANCHES_SENTINEL) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function remember(Request $request, int $branchId): void
@@ -138,6 +146,84 @@ class PreferredBranchResolver
             ->all();
     }
 
+    /**
+     * Resolve an accessible branch from either the preferred slug query parameter or the legacy id parameter.
+     *
+     * @param  Collection<int, Branch>  $branches
+     * @param  array<int, int>  $branchIds
+     */
+    private function requestedBranchId(
+        Request $request,
+        Collection $branches,
+        array $branchIds,
+        string $legacyParameter,
+    ): ?int {
+        $requestedSlug = $this->queryString($request, 'branch');
+
+        if ($requestedSlug !== '' && strcasecmp($requestedSlug, self::ALL_BRANCHES_SENTINEL) !== 0) {
+            $branch = $this->branchForSlug($branches, $requestedSlug);
+
+            if ($branch !== null) {
+                return (int) $branch->id;
+            }
+        }
+
+        foreach (array_unique([$legacyParameter, 'branch_id']) as $parameter) {
+            $requestedBranchId = $this->normalizeBranchId($request->query($parameter));
+
+            if ($requestedBranchId !== null && in_array($requestedBranchId, $branchIds, true)) {
+                return $requestedBranchId;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve a slug only when it points to exactly one accessible branch.
+     *
+     * Branch slugs are unique per owner, so branch-member users can theoretically have
+     * two accessible branches with the same slug from different owners. In that case we
+     * avoid guessing and let the normal remembered/default branch fallback apply.
+     *
+     * @param  Collection<int, Branch>  $branches
+     */
+    private function branchForSlug(Collection $branches, string $slug): ?Branch
+    {
+        $matches = $branches
+            ->filter(fn (Branch $branch): bool => (string) $branch->slug === $slug)
+            ->values();
+
+        if ($matches->count() === 1) {
+            /** @var Branch $branch */
+            $branch = $matches->first();
+
+            return $branch;
+        }
+
+        $branchIds = $this->extractBranchIds($branches);
+
+        if ($branchIds === []) {
+            return null;
+        }
+
+        $matchingIds = Branch::query()
+            ->whereIn('id', $branchIds)
+            ->where('slug', $slug)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values();
+
+        if ($matchingIds->count() !== 1) {
+            return null;
+        }
+
+        /** @var Branch|null $branch */
+        $branch = $branches->firstWhere('id', $matchingIds->first());
+
+        return $branch;
+    }
+
     private function sessionKey(Request $request): string
     {
         $userId = (int) ($request->user()?->getAuthIdentifier() ?? 0);
@@ -145,6 +231,13 @@ class PreferredBranchResolver
         return $userId > 0
             ? sprintf('preferred_branch_id.%d', $userId)
             : 'preferred_branch_id';
+    }
+
+    private function queryString(Request $request, string $key): string
+    {
+        $value = $request->query($key);
+
+        return is_scalar($value) ? trim((string) $value) : '';
     }
 
     private function normalizeBranchId(mixed $value): ?int

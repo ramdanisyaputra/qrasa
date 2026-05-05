@@ -9,6 +9,8 @@ use App\Http\Requests\Menu\SaveMenuItemRequest;
 use App\Models\Branch;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Support\BranchUrlScope;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +20,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class MenuController extends Controller
 {
@@ -30,13 +31,13 @@ class MenuController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -71,6 +72,7 @@ class MenuController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,
@@ -150,10 +152,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category created.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $payload['branch_id'],
+        return to_route('menu.index', BranchUrlScope::query((int) $payload['branch_id'], [
             'tab' => 'categories',
-        ]);
+        ]));
     }
 
     /**
@@ -180,10 +181,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category updated.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $payload['branch_id'],
+        return to_route('menu.index', BranchUrlScope::query((int) $payload['branch_id'], [
             'tab' => 'categories',
-        ]);
+        ]));
     }
 
     /**
@@ -199,10 +199,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu category deleted.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $branchId,
+        return to_route('menu.index', BranchUrlScope::query((int) $branchId, [
             'tab' => 'categories',
-        ]);
+        ]));
     }
 
     /**
@@ -241,10 +240,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item created.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $payload['branch_id'],
+        return to_route('menu.index', BranchUrlScope::query((int) $payload['branch_id'], [
             'tab' => 'items',
-        ]);
+        ]));
     }
 
     /**
@@ -297,10 +295,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item updated.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $payload['branch_id'],
+        return to_route('menu.index', BranchUrlScope::query((int) $payload['branch_id'], [
             'tab' => 'items',
-        ]);
+        ]));
     }
 
     /**
@@ -317,10 +314,9 @@ class MenuController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Menu item deleted.')]);
 
-        return to_route('menu.index', [
-            'branch_id' => $branchId,
+        return to_route('menu.index', BranchUrlScope::query((int) $branchId, [
             'tab' => 'items',
-        ]);
+        ]));
     }
 
     /**

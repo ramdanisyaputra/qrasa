@@ -87,8 +87,8 @@ class OwnerAssistantContextBuilder
             'scope' => [
                 'mode' => $includeAllBranches ? 'all_accessible_branches' : 'single_branch',
                 'label' => $includeAllBranches
-                    ? 'Semua cabang yang bisa diakses'
-                    : ($selectedBranch?->name ?? 'Cabang aktif'),
+                    ? 'All accessible branches'
+                    : ($selectedBranch?->name ?? 'Active branch'),
                 'selected_branch' => $selectedBranch === null ? null : [
                     'id' => (int) $selectedBranch->id,
                     'name' => $selectedBranch->name,
@@ -139,7 +139,7 @@ class OwnerAssistantContextBuilder
         ];
 
         if ($scopedBranchIds === []) {
-            $notes->push('Tidak ada cabang yang bisa dipakai sebagai konteks AI untuk user ini.');
+            $notes->push('No branch is available as AI context for this user.');
             $context['notes'] = $notes->unique()->values()->all();
 
             return $context;
@@ -164,7 +164,7 @@ class OwnerAssistantContextBuilder
         );
 
         if ($supplyChainBranchIds === []) {
-            $notes->push('Data supply chain tidak masuk ke konteks ini karena user belum punya akses manage-supply-chain pada scope cabang yang aktif.');
+            $notes->push('Supply chain data is excluded from this context because the user does not have manage-supply-chain access in the active branch scope.');
         }
 
         if (($context['promos']['available'] ?? false) === false && filled($context['promos']['reason'] ?? null)) {
@@ -172,10 +172,10 @@ class OwnerAssistantContextBuilder
         }
 
         if (($context['promos']['scope'] ?? null) === 'owner_level_filtered_to_scope') {
-            $notes->push('Data promo di konteks AI mencakup promo global owner dan promo yang terkait cabang aktif saja.');
+            $notes->push('Promo data in the AI context includes owner-level promos and promos related to the active branch scope only.');
         }
 
-        $notes->push('Owner AI Assistant bisa memberi insight, membuat grafik laporan, serta menjalankan create/update terbatas untuk cabang, meja, menu, dan promo melalui tool yang tetap mengecek permission dan scope tenant.');
+        $notes->push('Owner AI Assistant can provide insights, generate report charts, and run limited create/update actions for branches, dining tables, menus, and promos through tools that enforce tenant scope and permissions.');
 
         $context['notes'] = $notes
             ->filter(fn (mixed $note): bool => filled($note))
@@ -206,9 +206,9 @@ class OwnerAssistantContextBuilder
             [
                 'key' => $period,
                 'label' => match ($period) {
-                    'today' => 'Hari ini',
-                    '30d' => '30 hari terakhir',
-                    default => '7 hari terakhir',
+                    'today' => 'Today',
+                    '30d' => 'Last 30 days',
+                    default => 'Last 7 days',
                 },
                 'start_date' => $startDate->toDateString(),
                 'end_date' => $today->toDateString(),
@@ -264,7 +264,7 @@ class OwnerAssistantContextBuilder
             $selectedBranch = $accessibleBranches->first();
 
             if ($branchId !== null) {
-                $notes[] = 'Cabang yang diminta tidak bisa diakses. Konteks AI dialihkan ke cabang default yang masih bisa diakses user.';
+                $notes[] = 'The requested branch is not accessible. AI context was moved to the default accessible branch.';
             }
         }
 
@@ -285,21 +285,21 @@ class OwnerAssistantContextBuilder
     private function buildFeatureCatalog(): array
     {
         return [
-            'tenancy_model' => 'QRasa sekarang memakai scope user + branch yang bisa diakses. Tidak ada lagi current_team/team route sebagai konteks utama.',
+            'tenancy_model' => 'QRasa now uses user scope plus accessible branches. The legacy current_team/team route is no longer the main tenant context.',
             'assistant_mode' => 'tool_enabled_with_guardrails',
             'implemented_modules' => [
-                'Cabang dan member cabang',
-                'Global role dan branch role permission',
-                'Meja dan QR token per meja',
-                'Menu, stok menu, stock reset, dan opsi kustomisasi',
-                'QR ordering pelanggan',
-                'Cashier order dengan sumber makan di tempat, take away, Gojek, dan Grab',
-                'Kitchen board dan alur status order real-time',
-                'Pembayaran, status transaksi, dan receipt',
-                'Laporan penjualan dan performa cabang',
-                'Promo dan voucher',
-                'Pajak dan service charge per cabang',
-                'Supply chain: supplier, ingredient, recipe, stock transaction, dan report',
+                'Branches and branch members',
+                'Global roles and branch role permissions',
+                'Dining tables and per-table QR tokens',
+                'Menus, menu stock, stock resets, and customization options',
+                'Customer QR ordering',
+                'Cashier orders with dine-in, take away, Gojek, and Grab sources',
+                'Kitchen board and real-time order status flow',
+                'Payments, transaction status, and receipts',
+                'Sales reports and branch performance',
+                'Promos and vouchers',
+                'Tax and service charge per branch',
+                'Supply chain: suppliers, ingredients, recipes, stock transactions, and reports',
             ],
             'order_status_flow' => collect(OrderStatus::cases())
                 ->map(fn (OrderStatus $status): array => [
@@ -310,7 +310,7 @@ class OwnerAssistantContextBuilder
                 ->all(),
             'order_channels' => [
                 ['key' => 'qr', 'label' => 'QR Menu'],
-                ['key' => 'cashier', 'label' => 'Kasir'],
+                ['key' => 'cashier', 'label' => 'Cashier'],
             ],
             'order_sources' => collect(OrderSource::cases())
                 ->map(fn (OrderSource $source): array => [
@@ -560,7 +560,7 @@ class OwnerAssistantContextBuilder
         return [
             'available' => true,
             'window' => [
-                'label' => 'Hari ini + 7 hari + 12 jam terakhir',
+                'label' => 'Today + last 7 days + last 12 hours',
                 'today_date' => $todayStart->toDateString(),
                 'trend_start_date' => $trendStart->toDateString(),
                 'trend_end_date' => $trendEnd->toDateString(),
@@ -666,7 +666,7 @@ class OwnerAssistantContextBuilder
 
             $trend->push([
                 'date' => $key,
-                'label' => $cursor->translatedFormat('d M'),
+                'label' => $cursor->format('d M'),
                 'orders_count' => (int) ($row->orders_count ?? 0),
                 'gross_revenue' => round((float) ($row->gross_revenue ?? 0), 2),
             ]);
@@ -1103,7 +1103,7 @@ class OwnerAssistantContextBuilder
         if (! Schema::hasColumn('promo_vouchers', 'user_id')) {
             return [
                 'available' => false,
-                'reason' => 'Data promo belum bisa dimasukkan ke AI karena tabel promo masih memakai schema legacy tanpa owner/user scope yang aman.',
+                'reason' => 'Promo data cannot be included in AI context yet because the promo table still uses a legacy schema without safe owner/user scope.',
             ];
         }
 
@@ -1175,7 +1175,7 @@ class OwnerAssistantContextBuilder
                     'id' => (int) $promo->id,
                     'branch_id' => $hasBranchScope && $promo->branch_id !== null ? (int) $promo->branch_id : null,
                     'branch_name' => $hasBranchScope ? $promo->branch?->name : null,
-                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'Semua cabang owner',
+                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'All owner branches',
                     'code' => $promo->code,
                     'name' => $promo->name,
                     'description' => $this->trimContextText($promo->description, 140),
@@ -1204,7 +1204,7 @@ class OwnerAssistantContextBuilder
                 ->take(5)
                 ->map(fn (PromoVoucher $promo): array => [
                     'branch_name' => $hasBranchScope ? $promo->branch?->name : null,
-                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'Semua cabang owner',
+                    'scope_label' => $hasBranchScope && $promo->branch_id !== null ? $promo->branch?->name : 'All owner branches',
                     'code' => $promo->code,
                     'name' => $promo->name,
                     'type' => $promo->type,
@@ -1601,7 +1601,7 @@ class OwnerAssistantContextBuilder
     {
         return match ($channel) {
             'qr' => 'QR Menu',
-            'cashier' => 'Kasir',
+            'cashier' => 'Cashier',
             default => str((string) $channel)->headline()->toString(),
         };
     }
@@ -1626,10 +1626,10 @@ class OwnerAssistantContextBuilder
     private function paymentMethodLabel(?string $method): string
     {
         return match ($method) {
-            'cash' => 'Tunai',
-            'manual_transfer' => 'Transfer Manual',
+            'cash' => 'Cash',
+            'manual_transfer' => 'Manual Transfer',
             'qris' => 'QRIS',
-            'card' => 'Kartu',
+            'card' => 'Card',
             'ewallet' => 'E-Wallet',
             default => str((string) $method)->headline()->toString(),
         };
@@ -1665,29 +1665,29 @@ class OwnerAssistantContextBuilder
     private function taxLabel(?TaxServiceChargeConfiguration $configuration): string
     {
         if ($configuration === null) {
-            return 'Belum dikonfigurasi';
+            return 'Not configured';
         }
 
         if (! $configuration->is_tax_active) {
-            return 'Pajak nonaktif';
+            return 'Tax inactive';
         }
 
         return $configuration->tax_type === 'percent'
             ? sprintf(
-                'Pajak %s%%',
+                'Tax %s%%',
                 rtrim(rtrim(number_format((float) $configuration->tax_rate, 2, '.', ''), '0'), '.'),
             )
-            : 'Pajak nominal Rp'.number_format((float) $configuration->tax_rate, 0, ',', '.');
+            : 'Nominal tax Rp'.number_format((float) $configuration->tax_rate, 0, ',', '.');
     }
 
     private function serviceLabel(?TaxServiceChargeConfiguration $configuration): string
     {
         if ($configuration === null) {
-            return 'Belum dikonfigurasi';
+            return 'Not configured';
         }
 
         if (! $configuration->is_service_charge_active) {
-            return 'Service charge nonaktif';
+            return 'Service charge inactive';
         }
 
         return $configuration->service_charge_type === 'percent'
@@ -1695,7 +1695,7 @@ class OwnerAssistantContextBuilder
                 'Service %s%%',
                 rtrim(rtrim(number_format((float) $configuration->service_charge_rate, 2, '.', ''), '0'), '.'),
             )
-            : 'Service nominal Rp'.number_format((float) $configuration->service_charge_rate, 0, ',', '.');
+            : 'Nominal service charge Rp'.number_format((float) $configuration->service_charge_rate, 0, ',', '.');
     }
 
     private function trimContextText(?string $value, int $limit): ?string

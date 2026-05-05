@@ -109,6 +109,10 @@ const buildCustomizationRows = (
     }));
 };
 
+const emptyCustomizationRows = (): CustomizationRow[] => [
+    { id: 1, label: '', values: '' },
+];
+
 const serializeCustomizationRows = (rows: CustomizationRow[]): string => {
     return rows
         .map((row) => ({
@@ -185,15 +189,30 @@ export default function MenuIndex({
     const [activeDataTab, setActiveDataTab] = useState<'categories' | 'items'>(() => getMenuTabFromUrl(page.url));
     const [showAllCategoriesMobileRows, setShowAllCategoriesMobileRows] = useState(false);
     const [showAllItemsMobileRows, setShowAllItemsMobileRows] = useState(false);
+    const [createItemDialogOpen, setCreateItemDialogOpen] = useState(false);
     const [createCustomizationModalOpen, setCreateCustomizationModalOpen] = useState(false);
     const [createPriceDisplay, setCreatePriceDisplay] = useState('');
     const [editPriceDisplay, setEditPriceDisplay] = useState('');
-    const [createCustomizationRows, setCreateCustomizationRows] = useState<CustomizationRow[]>([
-        { id: 1, label: '', values: '' },
-    ]);
-    const [editCustomizationRows, setEditCustomizationRows] = useState<CustomizationRow[]>([
-        { id: 1, label: '', values: '' },
-    ]);
+    const [createCustomizationRows, setCreateCustomizationRows] = useState<CustomizationRow[]>(emptyCustomizationRows);
+    const [editCustomizationRows, setEditCustomizationRows] = useState<CustomizationRow[]>(emptyCustomizationRows);
+
+    const resetCreateItemDraft = () => {
+        setCreatePriceDisplay('');
+        setCreateCustomizationRows(emptyCustomizationRows());
+        setCreateCustomizationModalOpen(false);
+    };
+
+    const handleCreateItemDialogOpenChange = (open: boolean) => {
+        setCreateItemDialogOpen(open);
+
+        if (open) {
+            resetCreateItemDraft();
+
+            return;
+        }
+
+        setCreateCustomizationModalOpen(false);
+    };
 
     const openItemEditor = (item: MenuItemData) => {
         setEditingItem(item);
@@ -204,7 +223,7 @@ export default function MenuIndex({
     const closeItemEditor = () => {
         setEditingItem(null);
         setEditPriceDisplay('');
-        setEditCustomizationRows([{ id: 1, label: '', values: '' }]);
+        setEditCustomizationRows(emptyCustomizationRows());
     };
 
     const activeBranchId = selectedBranchId ?? branches[0]?.id ?? null;
@@ -367,7 +386,10 @@ export default function MenuIndex({
                         </div>
 
                         {canManageMenus ? (
-                            <Dialog>
+                            <Dialog
+                                open={createItemDialogOpen}
+                                onOpenChange={handleCreateItemDialogOpenChange}
+                            >
                                 <DialogTrigger asChild>
                                     <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                         <Plus className="size-4" />
@@ -737,7 +759,7 @@ export default function MenuIndex({
                                             'stock_reset_frequency',
                                             'stock_reset_quantity',
                                         ]}
-                                        onSuccess={() => setCreatePriceDisplay('')}
+                                        onSuccess={resetCreateItemDraft}
                                         encType="multipart/form-data"
                                         className="grid gap-4"
                                     >

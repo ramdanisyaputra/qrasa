@@ -22,7 +22,7 @@ it('allows an owner to create update and delete suppliers for a branch', functio
         'payment_terms' => 'cod',
         'is_active' => true,
         'notes' => 'Pengiriman pagi',
-    ])->assertRedirect(route('supply-chain.suppliers.index', ['branch_id' => $branch->id]));
+    ])->assertRedirect(route('supply-chain.suppliers.index', ['branch' => $branch->slug]));
 
     /** @var Supplier $supplier */
     $supplier = Supplier::query()->firstOrFail();
@@ -41,7 +41,7 @@ it('allows an owner to create update and delete suppliers for a branch', functio
         'payment_terms' => 'net_14',
         'is_active' => false,
         'notes' => 'Prioritas daging segar',
-    ])->assertRedirect(route('supply-chain.suppliers.index', ['branch_id' => $branch->id]));
+    ])->assertRedirect(route('supply-chain.suppliers.index', ['branch' => $branch->slug]));
 
     $supplier->refresh();
 
@@ -51,7 +51,7 @@ it('allows an owner to create update and delete suppliers for a branch', functio
         ->and($supplier->is_active)->toBeFalse();
 
     $this->delete(route('supply-chain.suppliers.destroy', $supplier))
-        ->assertRedirect(route('supply-chain.suppliers.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('supply-chain.suppliers.index', ['branch' => $branch->slug]));
 
     $this->assertDatabaseMissing('suppliers', [
         'id' => $supplier->id,

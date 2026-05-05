@@ -21,7 +21,7 @@ class QrasaCrudTool implements Tool
 
     public function description(): Stringable|string
     {
-        return 'Create or update QRasa cabang, meja, kategori menu, menu item, and promo with tenant-safe permission checks. Delete requests are blocked and returned as confirmation_required.';
+        return 'Create or update QRasa branches, dining tables, menu categories, menu items, and promos with tenant-safe permission checks. Delete requests are blocked and returned as confirmation_required.';
     }
 
     public function handle(Request $request): Stringable|string
@@ -76,7 +76,7 @@ class QrasaCrudTool implements Tool
             'table_groups' => $optional($schema->array()
                 ->items($schema->object([
                     'code_range' => $optional($schema->string())
-                        ->description('A dining table code range such as A1-A10, A1 to A10, or A1 sampai A10.'),
+                        ->description('A dining table code range such as A1-A10 or A1 to A10.'),
                     'table_codes' => $optional($schema->array()
                         ->items($schema->string()))
                         ->description('Explicit dining table codes for this group.'),

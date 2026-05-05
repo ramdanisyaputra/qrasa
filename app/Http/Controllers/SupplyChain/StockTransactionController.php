@@ -8,13 +8,13 @@ use App\Models\Branch;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Models\StockTransaction;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class StockTransactionController extends Controller
 {
@@ -26,13 +26,13 @@ class StockTransactionController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name'])
+            ->get(['id', 'name', 'slug'])
             ->filter(fn (Branch $branch): bool => $user->hasBranchPermission($branch, 'manage-supply-chain'))
             ->values();
     }
@@ -108,6 +108,7 @@ class StockTransactionController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,

@@ -70,7 +70,7 @@ test('owner can create cashier order without qr scan', function () {
                 ],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     $order = Order::query()->where('branch_id', $branch->id)->first();
 
@@ -125,7 +125,7 @@ test('cashier marketplace order stores source and clears dining table automatica
                 ],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     /** @var Order $order */
     $order = Order::query()->latest('id')->firstOrFail();
@@ -172,7 +172,7 @@ test('take away order stores source without using dining table', function () {
                 ],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     /** @var Order $order */
     $order = Order::query()->latest('id')->firstOrFail();
@@ -253,7 +253,7 @@ test('cashier order increments navbar order notification count', function () {
                 ],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     $this->actingAs($owner)
         ->get(route('orders.index'))

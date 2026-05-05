@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
     Bot,
+    Building2,
     LoaderCircle,
     Maximize2,
     MessageCircle,
@@ -10,14 +11,8 @@ import {
     Sparkles,
     X,
 } from 'lucide-react';
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
-import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, KeyboardEvent, ReactNode } from 'react';
 import {
     Bar,
     BarChart,
@@ -37,6 +32,7 @@ import type { Auth } from '@/types';
 type BranchOption = {
     id: number;
     name: string;
+    slug: string | null;
 };
 
 type ChatMessage = {
@@ -105,6 +101,10 @@ const emptyHistory: AssistantHistory = {
     conversation_id: null,
     messages: [],
 };
+
+const ALL_BRANCH_SCOPE_KEY = 'all';
+
+const branchScopeKey = (branchId: number): string => `branch-${branchId}`;
 
 const generateRequestId = (): string => {
     if (
@@ -501,7 +501,7 @@ function AssistantMessageContent({ content }: { content: string }) {
                     return (
                         <h3
                             key={`${line}-${index}`}
-                            className="pt-2 text-[0.95rem] font-semibold leading-snug text-[#8f1e31] first:pt-0"
+                            className="pt-2 text-[0.95rem] leading-snug font-semibold text-[#8f1e31] first:pt-0"
                         >
                             {cleanAssistantHeading(line)}
                         </h3>
@@ -533,17 +533,13 @@ function AssistantMessageContent({ content }: { content: string }) {
                             <span className="shrink-0 font-semibold text-[#8f1e31]">
                                 {numberedMatch[1]}.
                             </span>
-                            <span>
-                                {renderParagraphText(numberedMatch[2])}
-                            </span>
+                            <span>{renderParagraphText(numberedMatch[2])}</span>
                         </div>
                     );
                 }
 
                 return (
-                    <p key={`${line}-${index}`}>
-                        {renderParagraphText(line)}
-                    </p>
+                    <p key={`${line}-${index}`}>{renderParagraphText(line)}</p>
                 );
             })}
             {charts.map((chart, index) => (
@@ -563,7 +559,7 @@ function ThinkingDots() {
                 <Sparkles className="size-3" />
             </span>
             <span className="inline-flex items-center gap-1">
-                Mikir
+                Thinking
                 {[0, 1, 2].map((index) => (
                     <span
                         key={index}
@@ -582,7 +578,7 @@ const normalizeBranches = (value: unknown): BranchOption[] => {
     }
 
     return value
-        .map((branch) => {
+        .map((branch): BranchOption | null => {
             if (
                 branch === null ||
                 typeof branch !== 'object' ||
@@ -592,8 +588,14 @@ const normalizeBranches = (value: unknown): BranchOption[] => {
                 return null;
             }
 
-            const id = Number(branch.id);
-            const name = String(branch.name);
+            const branchRecord = branch as Record<string, unknown>;
+            const id = Number(branchRecord.id);
+            const name = String(branchRecord.name);
+            const slug =
+                typeof branchRecord.slug === 'string' &&
+                branchRecord.slug.trim() !== ''
+                    ? branchRecord.slug.trim()
+                    : null;
 
             if (!Number.isFinite(id) || id <= 0 || name.trim() === '') {
                 return null;
@@ -602,6 +604,7 @@ const normalizeBranches = (value: unknown): BranchOption[] => {
             return {
                 id,
                 name,
+                slug,
             };
         })
         .filter((branch): branch is BranchOption => branch !== null);
@@ -632,22 +635,25 @@ const resolveAssistantScope = (
 ): AssistantScope => {
     const pageBranches = normalizeBranches(props.branches);
     const userBranches = normalizeBranches(props.userBranches);
-    const branches = pageBranches.length > 0 ? pageBranches : userBranches;
+    const branches = userBranches.length > 0 ? userBranches : pageBranches;
     const filters = objectFromUnknown(props.filters);
     const selectedBranch = objectFromUnknown(props.selectedBranch);
     const query = new URLSearchParams(url?.split('?')[1] ?? '');
-    const queryBranch = query.get('branch_id');
+    const queryBranchId = query.get('branch_id');
+    const queryBranchSlug = query.get('branch');
 
     if (
         filters?.show_all_branches === true ||
-        (typeof queryBranch === 'string' &&
-            queryBranch.toLowerCase() === 'all')
+        (typeof queryBranchId === 'string' &&
+            queryBranchId.toLowerCase() === 'all') ||
+        (typeof queryBranchSlug === 'string' &&
+            queryBranchSlug.toLowerCase() === 'all')
     ) {
         return {
-            key: 'all',
+            key: ALL_BRANCH_SCOPE_KEY,
             branchId: null,
             includeAllBranches: true,
-            label: 'All branch',
+            label: 'All branches',
         };
     }
 
@@ -655,22 +661,26 @@ const resolveAssistantScope = (
         numberFromUnknown(filters?.branch_id) ??
         numberFromUnknown(props.selectedBranchId) ??
         numberFromUnknown(selectedBranch?.id) ??
-        numberFromUnknown(queryBranch);
+        numberFromUnknown(queryBranchId) ??
+        (queryBranchSlug !== null
+            ? (branches.find((branch) => branch.slug === queryBranchSlug)?.id ??
+              null)
+            : null);
 
     if (branchId !== null) {
         return {
-            key: `branch-${branchId}`,
+            key: branchScopeKey(branchId),
             branchId,
             includeAllBranches: false,
             label:
                 branches.find((branch) => branch.id === branchId)?.name ??
-                String(selectedBranch?.name ?? 'Branch active'),
+                String(selectedBranch?.name ?? 'Active branch'),
         };
     }
 
     if (branches.length === 1) {
         return {
-            key: `branch-${branches[0].id}`,
+            key: branchScopeKey(branches[0].id),
             branchId: branches[0].id,
             includeAllBranches: false,
             label: branches[0].name,
@@ -678,11 +688,59 @@ const resolveAssistantScope = (
     }
 
     return {
-        key: 'all',
+        key: ALL_BRANCH_SCOPE_KEY,
         branchId: null,
         includeAllBranches: true,
-        label: 'All branch',
+        label: 'All branches',
     };
+};
+
+const assistantScopeOptions = (branches: BranchOption[]): AssistantScope[] => [
+    ...(branches.length > 1
+        ? [
+              {
+                  key: ALL_BRANCH_SCOPE_KEY,
+                  branchId: null,
+                  includeAllBranches: true,
+                  label: 'All branches',
+              },
+          ]
+        : []),
+    ...branches.map((branch) => ({
+        key: branchScopeKey(branch.id),
+        branchId: branch.id,
+        includeAllBranches: false,
+        label: branch.name,
+    })),
+];
+
+const resolveSelectedAssistantScope = (
+    selectedScopeKey: string | null,
+    pageScope: AssistantScope,
+    options: AssistantScope[],
+): AssistantScope => {
+    const requestedScope =
+        selectedScopeKey !== null
+            ? options.find((option) => option.key === selectedScopeKey)
+            : null;
+
+    if (requestedScope !== undefined && requestedScope !== null) {
+        return requestedScope;
+    }
+
+    return (
+        options.find((option) => option.key === pageScope.key) ??
+        options.find(
+            (option) =>
+                pageScope.branchId !== null &&
+                option.branchId === pageScope.branchId,
+        ) ??
+        (pageScope.includeAllBranches
+            ? options.find((option) => option.includeAllBranches)
+            : undefined) ??
+        options[0] ??
+        pageScope
+    );
 };
 
 const parseSseBlock = (block: string): SseEvent | null => {
@@ -718,9 +776,31 @@ export function OwnerAssistantWidget() {
     const page = usePage();
     const props = page.props as AssistantPageProps;
     const userId = props.auth?.user?.id;
-    const scope = useMemo(
+    const availableBranches = useMemo(() => {
+        const userBranches = normalizeBranches(props.userBranches);
+        const pageBranches = normalizeBranches(props.branches);
+
+        return userBranches.length > 0 ? userBranches : pageBranches;
+    }, [props.branches, props.userBranches]);
+    const pageScope = useMemo(
         () => resolveAssistantScope(props, page.url),
         [page.url, props],
+    );
+    const scopeOptions = useMemo(
+        () => assistantScopeOptions(availableBranches),
+        [availableBranches],
+    );
+    const [selectedScopeKey, setSelectedScopeKey] = useState<string | null>(
+        null,
+    );
+    const scope = useMemo(
+        () =>
+            resolveSelectedAssistantScope(
+                selectedScopeKey,
+                pageScope,
+                scopeOptions,
+            ),
+        [pageScope, scopeOptions, selectedScopeKey],
     );
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const [chatOpen, setChatOpen] = useState(false);
@@ -732,6 +812,15 @@ export function OwnerAssistantWidget() {
     const [isAskingAssistant, setIsAskingAssistant] = useState(false);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
     const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (
+            selectedScopeKey !== null &&
+            !scopeOptions.some((option) => option.key === selectedScopeKey)
+        ) {
+            setSelectedScopeKey(null);
+        }
+    }, [scopeOptions, selectedScopeKey]);
 
     const loadHistory = useCallback(async () => {
         if (!userId || isLoadingHistory) {
@@ -893,7 +982,7 @@ export function OwnerAssistantWidget() {
                                   ...message,
                                   content:
                                       message.content.trim() === ''
-                                          ? event.data.message ?? ''
+                                          ? (event.data.message ?? '')
                                           : message.content,
                                   pending: false,
                                   streaming: false,
@@ -997,19 +1086,14 @@ export function OwnerAssistantWidget() {
 
             const contentType = response.headers.get('content-type') ?? '';
 
-            if (
-                !response.body ||
-                !contentType.includes('text/event-stream')
-            ) {
+            if (!response.body || !contentType.includes('text/event-stream')) {
                 const payload = (await response.json()) as {
                     message?: string;
                     conversation_id?: string | null;
                 };
 
                 if (!payload.message) {
-                    throw new Error(
-                        'AI assistant is not available right now.',
-                    );
+                    throw new Error('AI assistant is not available right now.');
                 }
 
                 setConversationId(
@@ -1094,6 +1178,16 @@ export function OwnerAssistantWidget() {
         }
     };
 
+    const handleScopeChange = (event: ChangeEvent<HTMLSelectElement>): void => {
+        const nextScopeKey = event.target.value;
+
+        if (nextScopeKey === scope.key) {
+            return;
+        }
+
+        setSelectedScopeKey(nextScopeKey);
+    };
+
     if (typeof userId !== 'number') {
         return null;
     }
@@ -1165,7 +1259,8 @@ export function OwnerAssistantWidget() {
                                             Owner AI Assistant
                                         </p>
                                         <h2 className="truncate text-sm font-semibold text-[#1d1d1d]">
-                                            Insight operations {scope.label}
+                                            Operational insights for{' '}
+                                            {scope.label}
                                         </h2>
                                     </div>
                                 </div>
@@ -1179,13 +1274,13 @@ export function OwnerAssistantWidget() {
                                         className="rounded-lg p-2 text-neutral-500 transition hover:bg-[#f8eef1] hover:text-[#8f1e31]"
                                         aria-label={
                                             isExpanded
-                                                ? 'Kecilkan chat'
-                                                : 'Perbesar chat'
+                                                ? 'Collapse chat'
+                                                : 'Expand chat'
                                         }
                                         title={
                                             isExpanded
-                                                ? 'Kecilkan chat'
-                                                : 'Perbesar chat'
+                                                ? 'Collapse chat'
+                                                : 'Expand chat'
                                         }
                                     >
                                         {isExpanded ? (
@@ -1210,9 +1305,7 @@ export function OwnerAssistantWidget() {
                                 ref={scrollRef}
                                 className={cn(
                                     'flex-1 overflow-y-auto bg-[#fff9fa]',
-                                    isExpanded
-                                        ? 'px-4 py-5 sm:px-6'
-                                        : 'p-4',
+                                    isExpanded ? 'px-4 py-5 sm:px-6' : 'p-4',
                                 )}
                             >
                                 <div
@@ -1226,7 +1319,7 @@ export function OwnerAssistantWidget() {
                                     {isLoadingHistory ? (
                                         <div className="flex items-center gap-2 rounded-xl border border-[#efd3d8] bg-white px-3 py-3 text-sm text-neutral-500">
                                             <LoaderCircle className="size-4 animate-spin text-[#b11226]" />
-                                            Memuat chat terakhir...
+                                            Loading recent chat...
                                         </div>
                                     ) : null}
 
@@ -1289,9 +1382,7 @@ export function OwnerAssistantWidget() {
                                 onSubmit={submitAssistantPrompt}
                                 className={cn(
                                     'border-t border-[#f1d9dd] bg-white',
-                                    isExpanded
-                                        ? 'px-4 py-4 sm:px-6'
-                                        : 'p-4',
+                                    isExpanded ? 'px-4 py-4 sm:px-6' : 'p-4',
                                 )}
                             >
                                 <div
@@ -1310,7 +1401,7 @@ export function OwnerAssistantWidget() {
                                             )
                                         }
                                         onKeyDown={submitOnEnter}
-                                        placeholder="Tanya operations hari ini, 7 hari, or 30 hari terakhir..."
+                                        placeholder="Ask about today's operations, the last 7 days, or the last 30 days..."
                                         rows={isExpanded ? 4 : 3}
                                         className="w-full resize-none rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
                                     />
@@ -1322,9 +1413,42 @@ export function OwnerAssistantWidget() {
                                     ) : null}
 
                                     <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div className="flex items-center gap-2 text-xs text-neutral-500">
-                                            <span className="size-2 rounded-full bg-emerald-500" />
-                                            {scope.label}
+                                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-neutral-500">
+                                            <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                                            <label
+                                                htmlFor="assistant_scope"
+                                                className="flex items-center gap-1 font-medium text-neutral-600"
+                                            >
+                                                <Building2 className="size-3.5 text-[#8f1e31]" />
+                                                Scope
+                                            </label>
+                                            {scopeOptions.length > 0 ? (
+                                                <select
+                                                    id="assistant_scope"
+                                                    value={scope.key}
+                                                    onChange={handleScopeChange}
+                                                    disabled={
+                                                        isAskingAssistant ||
+                                                        scopeOptions.length <= 1
+                                                    }
+                                                    className="h-9 max-w-[14rem] rounded-lg border border-[#ebd5d9] bg-white px-2.5 text-xs font-semibold text-[#7d1120] transition outline-none focus:border-[#b11226] focus:ring-2 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:opacity-70"
+                                                >
+                                                    {scopeOptions.map(
+                                                        (option) => (
+                                                            <option
+                                                                key={option.key}
+                                                                value={
+                                                                    option.key
+                                                                }
+                                                            >
+                                                                {option.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            ) : (
+                                                <span>{scope.label}</span>
+                                            )}
                                         </div>
                                         <button
                                             type="submit"

@@ -9,6 +9,7 @@ use App\Http\Requests\Promos\SavePromoRequest;
 use App\Models\Branch;
 use App\Models\MenuItem;
 use App\Models\PromoVoucher;
+use App\Support\BranchUrlScope;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ class PromoController extends Controller
                 ->map(fn (Branch $branch): array => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => (int) $selectedBranchId,
@@ -94,9 +96,8 @@ class PromoController extends Controller
             $this->promoAttributes($request, $branch),
         );
 
-        return to_route('promos.index', [
-            'branch_id' => $branch->id,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo created.']);
+        return to_route('promos.index', BranchUrlScope::query($branch))
+            ->with('toast', ['type' => 'success', 'message' => 'Promo created.']);
     }
 
     /**
@@ -112,9 +113,8 @@ class PromoController extends Controller
             $this->promoAttributes($request, $branch, $promo),
         );
 
-        return to_route('promos.index', [
-            'branch_id' => $branch->id,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo updated.']);
+        return to_route('promos.index', BranchUrlScope::query($branch))
+            ->with('toast', ['type' => 'success', 'message' => 'Promo updated.']);
     }
 
     /**
@@ -128,9 +128,8 @@ class PromoController extends Controller
 
         $promo->delete();
 
-        return to_route('promos.index', [
-            'branch_id' => $branchId,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo deleted.']);
+        return to_route('promos.index', BranchUrlScope::query($branchId))
+            ->with('toast', ['type' => 'success', 'message' => 'Promo deleted.']);
     }
 
     /**

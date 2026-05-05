@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Orders;
 
 use App\Enums\OrderStatus;
-use App\Events\OrderStatusUpdated;
 use App\Events\OperationsUpdated;
+use App\Events\OrderStatusUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Orders\UpdateOrderStatusRequest;
 use App\Models\Branch;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class OrderController extends Controller
 {
@@ -31,13 +31,13 @@ class OrderController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -125,6 +125,7 @@ class OrderController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'orders' => $orders,

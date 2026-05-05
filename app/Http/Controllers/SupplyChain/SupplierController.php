@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SupplyChain\SaveSupplierRequest;
 use App\Models\Branch;
 use App\Models\Supplier;
+use App\Support\BranchUrlScope;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class SupplierController extends Controller
 {
@@ -24,13 +25,13 @@ class SupplierController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'user_id'])
+            ->get(['id', 'name', 'slug', 'user_id'])
             ->filter(fn (Branch $branch): bool => $user->hasBranchPermission($branch, 'manage-supply-chain'))
             ->values();
     }
@@ -70,6 +71,7 @@ class SupplierController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,
@@ -102,9 +104,7 @@ class SupplierController extends Controller
             'message' => 'Supplier created.',
         ]);
 
-        return to_route('supply-chain.suppliers.index', [
-            'branch_id' => $branch->id,
-        ]);
+        return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branch));
     }
 
     /**
@@ -129,9 +129,7 @@ class SupplierController extends Controller
             'message' => 'Supplier updated.',
         ]);
 
-        return to_route('supply-chain.suppliers.index', [
-            'branch_id' => $branch->id,
-        ]);
+        return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branch));
     }
 
     /**
@@ -149,8 +147,6 @@ class SupplierController extends Controller
             'message' => 'Supplier deleted.',
         ]);
 
-        return to_route('supply-chain.suppliers.index', [
-            'branch_id' => $branchId,
-        ]);
+        return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branchId));
     }
 }

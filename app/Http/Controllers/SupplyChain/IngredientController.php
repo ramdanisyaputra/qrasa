@@ -9,13 +9,14 @@ use App\Models\Branch;
 use App\Models\Ingredient;
 use App\Models\Supplier;
 use App\Services\InventoryLedgerService;
+use App\Support\BranchUrlScope;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Support\PreferredBranchResolver;
 
 class IngredientController extends Controller
 {
@@ -27,13 +28,13 @@ class IngredientController extends Controller
         $user = Auth::user();
 
         if ($user === null) {
-            return new Collection();
+            return new Collection;
         }
 
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'user_id'])
+            ->get(['id', 'name', 'slug', 'user_id'])
             ->filter(fn (Branch $branch): bool => $user->hasBranchPermission($branch, 'manage-supply-chain'))
             ->values();
     }
@@ -95,6 +96,7 @@ class IngredientController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,
@@ -152,9 +154,7 @@ class IngredientController extends Controller
             'message' => 'Ingredient created.',
         ]);
 
-        return to_route('supply-chain.ingredients.index', [
-            'branch_id' => $branch->id,
-        ]);
+        return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
     }
 
     /**
@@ -188,9 +188,7 @@ class IngredientController extends Controller
             'message' => 'Ingredient updated.',
         ]);
 
-        return to_route('supply-chain.ingredients.index', [
-            'branch_id' => $branch->id,
-        ]);
+        return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
     }
 
     /**
@@ -213,9 +211,7 @@ class IngredientController extends Controller
             'message' => 'Ingredient stock adjusted.',
         ]);
 
-        return to_route('supply-chain.ingredients.index', [
-            'branch_id' => $ingredient->branch_id,
-        ]);
+        return to_route('supply-chain.ingredients.index', BranchUrlScope::query((int) $ingredient->branch_id));
     }
 
     /**
@@ -231,9 +227,7 @@ class IngredientController extends Controller
                 'message' => 'This ingredient is already used in recipes or stock history. Deactivate it if it is no longer used.',
             ]);
 
-            return to_route('supply-chain.ingredients.index', [
-                'branch_id' => $ingredient->branch_id,
-            ]);
+            return to_route('supply-chain.ingredients.index', BranchUrlScope::query((int) $ingredient->branch_id));
         }
 
         $branchId = (int) $ingredient->branch_id;
@@ -244,8 +238,6 @@ class IngredientController extends Controller
             'message' => 'Ingredient deleted.',
         ]);
 
-        return to_route('supply-chain.ingredients.index', [
-            'branch_id' => $branchId,
-        ]);
+        return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branchId));
     }
 }

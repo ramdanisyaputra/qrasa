@@ -69,7 +69,7 @@ it('allows an owner to create and replace recipe rows for a menu item', function
             ],
         ],
     ])->assertRedirect(route('supply-chain.recipes.index', [
-        'branch_id' => $branch->id,
+        'branch' => $branch->slug,
         'menu_item_id' => $menuItem->id,
     ]));
 
@@ -92,7 +92,7 @@ it('allows an owner to create and replace recipe rows for a menu item', function
             ],
         ],
     ])->assertRedirect(route('supply-chain.recipes.index', [
-        'branch_id' => $branch->id,
+        'branch' => $branch->slug,
         'menu_item_id' => $menuItem->id,
     ]));
 

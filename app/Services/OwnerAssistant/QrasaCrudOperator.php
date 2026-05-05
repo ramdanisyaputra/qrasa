@@ -11,6 +11,7 @@ use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PromoVoucher;
 use App\Models\User;
+use App\Support\BranchUrlScope;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ class QrasaCrudOperator
                 'menu_category' => $this->handleMenuCategory($action, $input),
                 'menu_item' => $this->handleMenuItem($action, $input),
                 'promo' => $this->handlePromo($action, $input),
-                default => $this->needsClarification('Resource belum didukung.', ['resource']),
+                default => $this->needsClarification('This resource is not supported yet.', ['resource']),
             };
         });
     }
@@ -74,11 +75,11 @@ class QrasaCrudOperator
             $name = $this->nullableString($input['name'] ?? null);
 
             if ($name === null) {
-                return $this->needsClarification('Nama cabang wajib diisi dulu.', ['name']);
+                return $this->needsClarification('Branch name is required first.', ['name']);
             }
 
             if ($this->ownedBranchNameExists($name)) {
-                return $this->error('Cabang dengan nama itu sudah ada di akun owner ini.');
+                return $this->error('A branch with that name already exists in this owner account.');
             }
 
             $branch = Branch::query()->create([
@@ -95,7 +96,7 @@ class QrasaCrudOperator
                 resource: 'branch',
                 id: (int) $branch->id,
                 name: $branch->name,
-                message: "Cabang {$branch->name} berhasil dibuat.",
+                message: "Branch {$branch->name} was created.",
                 url: route('branches.index', absolute: false),
                 details: [
                     'branch_id' => (int) $branch->id,
@@ -115,7 +116,7 @@ class QrasaCrudOperator
 
         if ($newName !== null && $newName !== $branch->name) {
             if ($this->ownedBranchNameExists($newName, (int) $branch->id)) {
-                return $this->error('Cabang dengan nama itu sudah ada di akun owner ini.');
+                return $this->error('A branch with that name already exists in this owner account.');
             }
 
             $updates['name'] = $newName;
@@ -133,7 +134,7 @@ class QrasaCrudOperator
         }
 
         if ($updates === []) {
-            return $this->needsClarification('Mau update bagian apa dari cabang ini?', ['name', 'phone', 'address', 'is_active']);
+            return $this->needsClarification('Which part of this branch should be updated?', ['name', 'phone', 'address', 'is_active']);
         }
 
         $branch->update($updates);
@@ -143,7 +144,7 @@ class QrasaCrudOperator
             resource: 'branch',
             id: (int) $branch->id,
             name: $branch->refresh()->name,
-            message: "Cabang {$branch->name} berhasil diperbarui.",
+            message: "Branch {$branch->name} was updated.",
             url: route('branches.index', absolute: false),
             details: [
                 'branch_id' => (int) $branch->id,
@@ -181,7 +182,7 @@ class QrasaCrudOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $table->branch_id, 'manage-tables')) {
-            return $this->forbidden('Kamu belum punya akses manage-tables untuk meja ini.');
+            return $this->forbidden('You do not have manage-tables access for this dining table.');
         }
 
         $updates = [];
@@ -231,7 +232,7 @@ class QrasaCrudOperator
             id: (int) $table->id,
             name: $table->code,
             message: "Dining table {$table->code} was updated.",
-            url: route('dining-tables.index', ['branch_id' => $table->branch_id], false),
+            url: route('dining-tables.index', BranchUrlScope::query((int) $table->branch_id), false),
             details: [
                 'branch_id' => (int) $table->branch_id,
                 'seats' => (int) $table->seats,
@@ -298,7 +299,6 @@ class QrasaCrudOperator
     }
 
     /**
-     * @param  Branch  $branch
      * @param  array<int, array{code: string, seats: int, status: string}>  $specs
      * @return array<string, mixed>
      */
@@ -361,7 +361,7 @@ class QrasaCrudOperator
             id: (int) $firstTable->id,
             name: $createdCount === 1 ? $firstTable->code : "{$createdCount} dining tables",
             message: $message,
-            url: route('dining-tables.index', ['branch_id' => $branch->id], false),
+            url: route('dining-tables.index', BranchUrlScope::query($branch), false),
             details: [
                 'branch_id' => (int) $branch->id,
                 'created_count' => $createdCount,
@@ -587,11 +587,11 @@ class QrasaCrudOperator
             $name = $this->nullableString($input['name'] ?? null);
 
             if ($name === null) {
-                return $this->needsClarification('Nama kategori menu wajib diisi dulu.', ['name']);
+                return $this->needsClarification('Menu category name is required first.', ['name']);
             }
 
             if ($this->categoryNameExists((int) $branch->id, $name)) {
-                return $this->error("Kategori {$name} sudah ada di cabang {$branch->name}.");
+                return $this->error("Category {$name} already exists in branch {$branch->name}.");
             }
 
             $category = MenuCategory::query()->create([
@@ -607,8 +607,8 @@ class QrasaCrudOperator
                 resource: 'menu_category',
                 id: (int) $category->id,
                 name: $category->name,
-                message: "Kategori menu {$category->name} berhasil dibuat.",
-                url: route('menu.index', ['branch_id' => $branch->id, 'tab' => 'categories'], false),
+                message: "Menu category {$category->name} was created.",
+                url: route('menu.index', BranchUrlScope::query($branch, ['tab' => 'categories']), false),
                 details: [
                     'branch_id' => (int) $branch->id,
                     'is_active' => (bool) $category->is_active,
@@ -623,7 +623,7 @@ class QrasaCrudOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $category->branch_id, 'manage-menu')) {
-            return $this->forbidden('Kamu belum punya akses manage-menu untuk kategori ini.');
+            return $this->forbidden('You do not have manage-menu access for this category.');
         }
 
         $updates = [];
@@ -633,7 +633,7 @@ class QrasaCrudOperator
 
             if ($name !== $category->name) {
                 if ($this->categoryNameExists((int) $category->branch_id, $name, (int) $category->id)) {
-                    return $this->error("Kategori {$name} sudah ada di cabang ini.");
+                    return $this->error("Category {$name} already exists in this branch.");
                 }
 
                 $updates['name'] = $name;
@@ -650,7 +650,7 @@ class QrasaCrudOperator
         }
 
         if ($updates === []) {
-            return $this->needsClarification('Mau update bagian apa dari kategori ini?', ['name', 'sort_order', 'is_active']);
+            return $this->needsClarification('Which part of this category should be updated?', ['name', 'sort_order', 'is_active']);
         }
 
         $category->update($updates);
@@ -661,8 +661,8 @@ class QrasaCrudOperator
             resource: 'menu_category',
             id: (int) $category->id,
             name: $category->name,
-            message: "Kategori menu {$category->name} berhasil diperbarui.",
-            url: route('menu.index', ['branch_id' => $category->branch_id, 'tab' => 'categories'], false),
+            message: "Menu category {$category->name} was updated.",
+            url: route('menu.index', BranchUrlScope::query((int) $category->branch_id, ['tab' => 'categories']), false),
             details: [
                 'branch_id' => (int) $category->branch_id,
                 'is_active' => (bool) $category->is_active,
@@ -686,11 +686,11 @@ class QrasaCrudOperator
             $name = $this->nullableString($input['name'] ?? null);
 
             if ($name === null) {
-                return $this->needsClarification('Nama menu wajib diisi dulu.', ['name']);
+                return $this->needsClarification('Menu item name is required first.', ['name']);
             }
 
             if (! $this->hasValue($input, 'price')) {
-                return $this->needsClarification('Harga menu wajib diisi dulu.', ['price']);
+                return $this->needsClarification('Menu item price is required first.', ['price']);
             }
 
             $category = $this->resolveCategoryForMenuItem($branch, $input, createWhenNamed: true);
@@ -700,7 +700,7 @@ class QrasaCrudOperator
             }
 
             if ($this->menuItemNameExists((int) $branch->id, $name)) {
-                return $this->error("Menu {$name} sudah ada di cabang {$branch->name}.");
+                return $this->error("Menu item {$name} already exists in branch {$branch->name}.");
             }
 
             $trackInventory = $this->booleanValue($input, 'track_inventory', false);
@@ -729,8 +729,8 @@ class QrasaCrudOperator
                 resource: 'menu_item',
                 id: (int) $item->id,
                 name: $item->name,
-                message: "Menu {$item->name} berhasil dibuat di kategori {$category->name}.",
-                url: route('menu.index', ['branch_id' => $branch->id, 'tab' => 'items'], false),
+                message: "Menu item {$item->name} was created in category {$category->name}.",
+                url: route('menu.index', BranchUrlScope::query($branch, ['tab' => 'items']), false),
                 details: [
                     'branch_id' => (int) $branch->id,
                     'menu_category_id' => (int) $category->id,
@@ -747,7 +747,7 @@ class QrasaCrudOperator
         }
 
         if (! $this->user->hasBranchPermission((int) $item->branch_id, 'manage-menu')) {
-            return $this->forbidden('Kamu belum punya akses manage-menu untuk menu ini.');
+            return $this->forbidden('You do not have manage-menu access for this menu item.');
         }
 
         $updates = [];
@@ -757,7 +757,7 @@ class QrasaCrudOperator
 
             if ($name !== $item->name) {
                 if ($this->menuItemNameExists((int) $item->branch_id, $name, (int) $item->id)) {
-                    return $this->error("Menu {$name} sudah ada di cabang ini.");
+                    return $this->error("Menu item {$name} already exists in this branch.");
                 }
 
                 $updates['name'] = $name;
@@ -773,7 +773,7 @@ class QrasaCrudOperator
             $price = $this->decimalValue($input['price'] ?? null);
 
             if ($price < 0) {
-                return $this->error('Harga menu tidak boleh minus.');
+                return $this->error('Menu item price cannot be negative.');
             }
 
             $updates['price'] = $price;
@@ -783,7 +783,7 @@ class QrasaCrudOperator
             $branch = Branch::query()->find((int) $item->branch_id);
             $category = $branch instanceof Branch
                 ? $this->resolveCategoryForMenuItem($branch, $input, createWhenNamed: true)
-                : $this->error('Cabang menu tidak ditemukan.');
+                : $this->error('Menu branch was not found.');
 
             if (! $category instanceof MenuCategory) {
                 return $category;
@@ -825,7 +825,7 @@ class QrasaCrudOperator
         }
 
         if ($updates === []) {
-            return $this->needsClarification('Mau update bagian apa dari menu ini?', ['name', 'price', 'description', 'category_name', 'is_available', 'stock_quantity']);
+            return $this->needsClarification('Which part of this menu item should be updated?', ['name', 'price', 'description', 'category_name', 'is_available', 'stock_quantity']);
         }
 
         $item->update($updates);
@@ -836,8 +836,8 @@ class QrasaCrudOperator
             resource: 'menu_item',
             id: (int) $item->id,
             name: $item->name,
-            message: "Menu {$item->name} berhasil diperbarui.",
-            url: route('menu.index', ['branch_id' => $item->branch_id, 'tab' => 'items'], false),
+            message: "Menu item {$item->name} was updated.",
+            url: route('menu.index', BranchUrlScope::query((int) $item->branch_id, ['tab' => 'items']), false),
             details: [
                 'branch_id' => (int) $item->branch_id,
                 'menu_category_id' => (int) $item->menu_category_id,
@@ -873,8 +873,8 @@ class QrasaCrudOperator
                 resource: 'promo',
                 id: (int) $promo->id,
                 name: $promo->name,
-                message: "Promo {$promo->name} berhasil dibuat untuk cabang {$branch->name}.",
-                url: route('promos.index', ['branch_id' => $branch->id], false),
+                message: "Promo {$promo->name} was created for branch {$branch->name}.",
+                url: route('promos.index', BranchUrlScope::query($branch), false),
                 details: [
                     'branch_id' => (int) $branch->id,
                     'code' => $promo->code,
@@ -895,15 +895,15 @@ class QrasaCrudOperator
         $branch = Branch::query()->find((int) $promo->branch_id);
 
         if (! $branch instanceof Branch) {
-            return $this->error('Cabang promo tidak ditemukan.');
+            return $this->error('Promo branch was not found.');
         }
 
         if (! $this->user->hasBranchPermission((int) $branch->id, 'manage-orders')) {
-            return $this->forbidden('Kamu belum punya akses manage-orders untuk promo ini.');
+            return $this->forbidden('You do not have manage-orders access for this promo.');
         }
 
         if ((int) $promo->user_id !== (int) $branch->user_id) {
-            return $this->forbidden('Promo ini tidak cocok dengan owner cabang yang dipilih.');
+            return $this->forbidden('This promo does not match the selected branch owner.');
         }
 
         $attributes = $this->promoAttributes($branch, $input, $promo);
@@ -920,8 +920,8 @@ class QrasaCrudOperator
             resource: 'promo',
             id: (int) $promo->id,
             name: $promo->name,
-            message: "Promo {$promo->name} berhasil diperbarui.",
-            url: route('promos.index', ['branch_id' => $branch->id], false),
+            message: "Promo {$promo->name} was updated.",
+            url: route('promos.index', BranchUrlScope::query($branch), false),
             details: [
                 'branch_id' => (int) $branch->id,
                 'code' => $promo->code,
@@ -1058,7 +1058,7 @@ class QrasaCrudOperator
             ->get();
 
         if ($branches->isEmpty()) {
-            return $this->forbidden('Kamu belum punya cabang yang bisa diubah.');
+            return $this->forbidden('You do not have any branch that can be updated.');
         }
 
         $branchId = $this->positiveInteger($input['id'] ?? $input['branch_id'] ?? null);
@@ -1069,7 +1069,7 @@ class QrasaCrudOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->forbidden('Cabang ini bukan milik owner yang sedang login.');
+                : $this->forbidden('This branch does not belong to the currently signed-in owner.');
         }
 
         if ($lookupName !== null) {
@@ -1077,7 +1077,7 @@ class QrasaCrudOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->needsClarification("Cabang {$lookupName} tidak ditemukan di akun owner ini.", ['id']);
+                : $this->needsClarification("Branch {$lookupName} was not found in this owner account.", ['id']);
         }
 
         if ($branches->count() === 1) {
@@ -1088,7 +1088,7 @@ class QrasaCrudOperator
         }
 
         return $this->needsClarification(
-            'Cabang mana yang mau diperbarui?',
+            'Which branch should be updated?',
             ['id'],
             ['available_branches' => $this->branchOptions($branches)],
         );
@@ -1130,7 +1130,7 @@ class QrasaCrudOperator
         $branchIds = $this->manageableBranches('manage-tables')->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk meja.');
+            return $this->forbidden('No branch is available where you can manage dining tables.');
         }
 
         $tableId = $this->positiveInteger($input['id'] ?? null);
@@ -1143,7 +1143,7 @@ class QrasaCrudOperator
 
             return $table instanceof DiningTable
                 ? $table
-                : $this->forbidden('Meja ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This dining table was not found in a branch you can manage.');
         }
 
         $lookupCode = $this->nullableString($input['lookup_name'] ?? null);
@@ -1153,7 +1153,7 @@ class QrasaCrudOperator
         }
 
         if ($lookupCode === null) {
-            return $this->needsClarification('Meja mana yang mau diperbarui? Pakai id atau lookup_name berisi kode meja lama.', ['id', 'lookup_name']);
+            return $this->needsClarification('Which dining table should be updated? Use id or lookup_name with the existing table code.', ['id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForPermission($input, 'manage-tables');
@@ -1169,7 +1169,7 @@ class QrasaCrudOperator
 
         return $table instanceof DiningTable
             ? $table
-            : $this->needsClarification("Meja {$lookupCode} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Dining table {$lookupCode} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -1181,7 +1181,7 @@ class QrasaCrudOperator
         $branchIds = $this->manageableBranches('manage-menu')->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk menu.');
+            return $this->forbidden('No branch is available where you can manage menus.');
         }
 
         if ($categoryId !== null) {
@@ -1192,7 +1192,7 @@ class QrasaCrudOperator
 
             return $category instanceof MenuCategory
                 ? $category
-                : $this->forbidden('Kategori menu ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This menu category was not found in a branch you can manage.');
         }
 
         $lookupName = $this->nullableString($input['lookup_name'] ?? $input['category_name'] ?? null);
@@ -1202,7 +1202,7 @@ class QrasaCrudOperator
         }
 
         if ($lookupName === null) {
-            return $this->needsClarification('Kategori mana yang mau diperbarui? Pakai id atau lookup_name berisi nama kategori lama.', ['id', 'lookup_name']);
+            return $this->needsClarification('Which category should be updated? Use id or lookup_name with the existing category name.', ['id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForPermission($input, 'manage-menu');
@@ -1221,7 +1221,7 @@ class QrasaCrudOperator
 
         return $category instanceof MenuCategory
             ? $category
-            : $this->needsClarification("Kategori {$lookupName} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Category {$lookupName} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -1233,7 +1233,7 @@ class QrasaCrudOperator
         $branchIds = $this->manageableBranches('manage-menu')->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk menu.');
+            return $this->forbidden('No branch is available where you can manage menus.');
         }
 
         if ($itemId !== null) {
@@ -1244,7 +1244,7 @@ class QrasaCrudOperator
 
             return $item instanceof MenuItem
                 ? $item
-                : $this->forbidden('Menu ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This menu item was not found in a branch you can manage.');
         }
 
         $lookupName = $this->nullableString($input['lookup_name'] ?? null);
@@ -1265,7 +1265,7 @@ class QrasaCrudOperator
         }
 
         if ($lookupName === null) {
-            return $this->needsClarification('Menu mana yang mau diperbarui? Pakai id atau lookup_name berisi nama menu lama.', ['id', 'lookup_name']);
+            return $this->needsClarification('Which menu item should be updated? Use id or lookup_name with the existing menu item name.', ['id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForPermission($input, 'manage-menu');
@@ -1284,7 +1284,7 @@ class QrasaCrudOperator
 
         return $item instanceof MenuItem
             ? $item
-            : $this->needsClarification("Menu {$lookupName} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Menu item {$lookupName} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -1295,7 +1295,7 @@ class QrasaCrudOperator
         $branchIds = $this->manageableBranches('manage-orders')->pluck('id')->map(fn ($id): int => (int) $id)->all();
 
         if ($branchIds === []) {
-            return $this->forbidden('Tidak ada cabang yang bisa kamu kelola untuk promo.');
+            return $this->forbidden('No branch is available where you can manage promos.');
         }
 
         $promoId = $this->positiveInteger($input['id'] ?? null);
@@ -1308,7 +1308,7 @@ class QrasaCrudOperator
 
             return $promo instanceof PromoVoucher
                 ? $promo
-                : $this->forbidden('Promo ini tidak ditemukan di cabang yang bisa kamu kelola.');
+                : $this->forbidden('This promo was not found in a branch you can manage.');
         }
 
         $lookup = $this->nullableString($input['lookup_name'] ?? null);
@@ -1332,7 +1332,7 @@ class QrasaCrudOperator
         }
 
         if ($lookup === null) {
-            return $this->needsClarification('Promo mana yang mau diperbarui? Pakai id atau lookup_name berisi kode/nama promo lama.', ['id', 'lookup_name']);
+            return $this->needsClarification('Which promo should be updated? Use id or lookup_name with the existing promo code/name.', ['id', 'lookup_name']);
         }
 
         $branch = $this->resolveBranchForPermission($input, 'manage-orders');
@@ -1352,7 +1352,7 @@ class QrasaCrudOperator
 
         return $promo instanceof PromoVoucher
             ? $promo
-            : $this->needsClarification("Promo {$lookup} tidak ditemukan di cabang {$branch->name}.", ['id']);
+            : $this->needsClarification("Promo {$lookup} was not found in branch {$branch->name}.", ['id']);
     }
 
     /**
@@ -1370,13 +1370,13 @@ class QrasaCrudOperator
 
             return $category instanceof MenuCategory
                 ? $category
-                : $this->needsClarification('Kategori menu yang dipilih tidak ada di cabang ini.', ['menu_category_id']);
+                : $this->needsClarification('The selected menu category does not exist in this branch.', ['menu_category_id']);
         }
 
         $categoryName = $this->nullableString($input['category_name'] ?? null);
 
         if ($categoryName === null) {
-            return $this->needsClarification('Kategori menu untuk item ini wajib diisi.', ['menu_category_id', 'category_name']);
+            return $this->needsClarification('A menu category is required for this item.', ['menu_category_id', 'category_name']);
         }
 
         $category = MenuCategory::query()
@@ -1389,7 +1389,7 @@ class QrasaCrudOperator
         }
 
         if (! $createWhenNamed) {
-            return $this->needsClarification("Kategori {$categoryName} belum ada di cabang {$branch->name}.", ['menu_category_id']);
+            return $this->needsClarification("Category {$categoryName} does not exist yet in branch {$branch->name}.", ['menu_category_id']);
         }
 
         return MenuCategory::query()->create([
@@ -1417,22 +1417,22 @@ class QrasaCrudOperator
         $name = $this->nullableString($input['name'] ?? null) ?? $promo?->name;
 
         if ($name === null) {
-            return $this->needsClarification('Nama promo wajib diisi dulu.', ['name']);
+            return $this->needsClarification('Promo name is required first.', ['name']);
         }
 
         $validFrom = $this->dateValue($input['valid_from'] ?? null, $promo?->valid_from?->toDateString() ?? CarbonImmutable::now()->toDateString());
         $validUntil = $this->dateValue($input['valid_until'] ?? null, $promo?->valid_until?->toDateString());
 
         if (! $validFrom instanceof CarbonImmutable) {
-            return $this->needsClarification('Tanggal mulai promo belum valid.', ['valid_from']);
+            return $this->needsClarification('Promo start date is not valid yet.', ['valid_from']);
         }
 
         if (! $validUntil instanceof CarbonImmutable) {
-            return $this->needsClarification('Tanggal selesai promo wajib diisi dulu.', ['valid_until']);
+            return $this->needsClarification('Promo end date is required first.', ['valid_until']);
         }
 
         if ($validUntil->lessThanOrEqualTo($validFrom)) {
-            return $this->error('Tanggal selesai promo harus setelah tanggal mulai.');
+            return $this->error('Promo end date must be after the start date.');
         }
 
         $code = $this->nullableString($input['code'] ?? null);
@@ -1442,13 +1442,13 @@ class QrasaCrudOperator
         }
 
         if ($promo === null && $campaignType === PromoCampaignType::Voucher && $code === null) {
-            return $this->needsClarification('Kode voucher wajib diisi untuk promo voucher manual.', ['code']);
+            return $this->needsClarification('Voucher code is required for a manual voucher promo.', ['code']);
         }
 
         $code ??= $promo?->code ?? $this->automaticPromoCode($branch, $campaignType);
 
         if ($this->promoCodeExists((int) $branch->user_id, $code, $promo?->id)) {
-            return $this->error("Kode promo {$code} sudah dipakai di tenant owner ini.");
+            return $this->error("Promo code {$code} is already used in this owner tenant.");
         }
 
         $type = $this->nullableString($input['type'] ?? null) ?? $promo?->type;
@@ -1458,11 +1458,11 @@ class QrasaCrudOperator
 
         if (in_array($campaignType, [PromoCampaignType::Voucher, PromoCampaignType::RepeatVisit], true)) {
             if (! in_array($type, ['nominal', 'percent'], true)) {
-                return $this->needsClarification('Tipe diskon promo harus nominal atau percent.', ['type']);
+                return $this->needsClarification('Promo discount type must be nominal or percent.', ['type']);
             }
 
             if ($discountValue === null || $discountValue <= 0) {
-                return $this->needsClarification('Nilai diskon promo wajib lebih dari 0.', ['discount_value']);
+                return $this->needsClarification('Promo discount value must be greater than 0.', ['discount_value']);
             }
         }
 
@@ -1480,7 +1480,7 @@ class QrasaCrudOperator
                 ->count();
 
             if ($existingRequiredItemCount !== count($requiredItemIds)) {
-                return $this->needsClarification('Ada required_items yang bukan menu di cabang promo ini.', ['required_items']);
+                return $this->needsClarification('Some required_items are not menu items in this promo branch.', ['required_items']);
             }
         }
 
@@ -1496,7 +1496,7 @@ class QrasaCrudOperator
         };
 
         if ($campaignType === PromoCampaignType::RepeatVisit && empty($triggerConfig['required_completed_orders'])) {
-            return $this->needsClarification('Promo repeat order perlu jumlah order selesai minimal.', ['required_completed_orders']);
+            return $this->needsClarification('Repeat visit promo needs a minimum completed order count.', ['required_completed_orders']);
         }
 
         $rewardConfig = match ($campaignType) {
@@ -1512,18 +1512,18 @@ class QrasaCrudOperator
         };
 
         if ($campaignType === PromoCampaignType::BundlePrice && (float) ($rewardConfig['bundle_price'] ?? 0) <= 0) {
-            return $this->needsClarification('Promo paket perlu harga paket yang lebih dari 0.', ['bundle_price']);
+            return $this->needsClarification('Bundle promo needs a bundle price greater than 0.', ['bundle_price']);
         }
 
         if ($campaignType === PromoCampaignType::BuyXGetY && empty($rewardConfig['reward_menu_item_id'])) {
-            return $this->needsClarification('Promo buy x get y perlu menu reward.', ['reward_menu_item_id']);
+            return $this->needsClarification('Buy X Get Y promo needs a reward menu item.', ['reward_menu_item_id']);
         }
 
         if ($campaignType === PromoCampaignType::BuyXGetY && ! MenuItem::query()
             ->where('branch_id', (int) $branch->id)
             ->whereKey((int) $rewardConfig['reward_menu_item_id'])
             ->exists()) {
-            return $this->needsClarification('Menu reward bukan bagian dari cabang promo ini.', ['reward_menu_item_id']);
+            return $this->needsClarification('The reward menu item is not part of this promo branch.', ['reward_menu_item_id']);
         }
 
         return [
@@ -2005,7 +2005,7 @@ class QrasaCrudOperator
             'ok' => false,
             'confirmation_required' => true,
             'resource' => $resource,
-            'message' => 'Delete tidak dijalankan dari chat AI karena berisiko menghapus data operasional. Minta owner konfirmasi dan lakukan hapus dari halaman terkait.',
+            'message' => 'Delete was not executed from AI chat because it could remove operational data. Ask the owner to confirm and delete from the relevant page.',
         ];
     }
 

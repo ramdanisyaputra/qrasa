@@ -30,7 +30,7 @@ class DashboardController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'slug']);
     }
 
     /**
@@ -339,11 +339,13 @@ class DashboardController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranch' => $selectedBranch === null ? null : [
                 'id' => (int) $selectedBranch->id,
                 'name' => $selectedBranch->name,
+                'slug' => $selectedBranch->slug,
             ],
             'filters' => [
                 'branch_id' => $selectedBranchId,
@@ -386,6 +388,7 @@ class DashboardController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranch' => null,

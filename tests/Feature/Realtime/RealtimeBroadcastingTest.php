@@ -123,7 +123,7 @@ test('creating cashier order broadcasts operations update event', function () {
                 ],
             ],
         ])
-        ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]));
+        ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]));
 
     Event::assertDispatched(OperationsUpdated::class, function (OperationsUpdated $event) use ($branch): bool {
         return $event->branchId === (int) $branch->id

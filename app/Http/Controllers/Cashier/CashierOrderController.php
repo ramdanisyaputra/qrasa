@@ -16,6 +16,7 @@ use App\Models\OrderStatusLog;
 use App\Models\PromoVoucher;
 use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
+use App\Support\BranchUrlScope;
 use App\Support\CustomerPhoneNormalizer;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
@@ -44,7 +45,7 @@ class CashierOrderController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'user_id']);
+            ->get(['id', 'name', 'slug', 'user_id']);
     }
 
     /**
@@ -134,6 +135,7 @@ class CashierOrderController extends Controller
                 ->map(fn (Branch $branch) => [
                     'id' => $branch->id,
                     'name' => $branch->name,
+                    'slug' => $branch->slug,
                 ])
                 ->values(),
             'selectedBranchId' => $selectedBranchId,
@@ -387,9 +389,7 @@ class CashierOrderController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Cashier order created.')]);
 
-        return to_route('cashier-orders.index', [
-            'branch_id' => $order->branch_id,
-        ]);
+        return to_route('cashier-orders.index', BranchUrlScope::query((int) $order->branch_id));
     }
 
     /**
