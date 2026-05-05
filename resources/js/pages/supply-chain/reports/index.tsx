@@ -196,7 +196,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
 const chartColors = ['#b11226', '#2754c5', '#0d8f4a', '#c97a13', '#ec5a6a', '#6f5bd3', '#0f766e'];
 
 export default function SupplyChainReportsIndex({
-    branches,
     selectedBranch,
     filters,
     period_label,
@@ -234,7 +233,7 @@ export default function SupplyChainReportsIndex({
 
     return (
         <>
-            <Head title="Laporan Supply Chain" />
+            <Head title="Supply Chain Reports" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -242,8 +241,8 @@ export default function SupplyChainReportsIndex({
                         <div>
                             <Heading
                                 variant="small"
-                                title="Laporan Supply Chain"
-                                description="Pantau stok, konsumsi bahan, supplier, dan titik rawan restock cabang dalam satu tampilan yang enak dibaca owner."
+                                title="Supply Chain Reports"
+                                description="Monitor stock, ingredient usage, suppliers, and restock risks for this branch in one owner-ready view."
                             />
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <Badge className="border border-[#f1c8cf] bg-white text-[#8f1020]">
@@ -263,28 +262,12 @@ export default function SupplyChainReportsIndex({
                         </Button>
                     </div>
 
-                    <Form action={supplyChainReportsIndex.url()} method="get" className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_1fr_1fr_auto]">
-                        <div className="grid gap-2">
-                            <label htmlFor="branch_id" className="text-sm font-medium text-[#1d1d1d]">
-                                Cabang
-                            </label>
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={filters.branch_id ?? ''}
-                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                    <Form action={supplyChainReportsIndex.url()} method="get" className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr_auto]">
+                        <input type="hidden" name="branch_id" value={filters.branch_id ?? ''} />
 
                         <div className="grid gap-2">
                             <label htmlFor="date_from" className="text-sm font-medium text-[#1d1d1d]">
-                                Dari tanggal
+                                From date
                             </label>
                             <input
                                 id="date_from"
@@ -297,7 +280,7 @@ export default function SupplyChainReportsIndex({
 
                         <div className="grid gap-2">
                             <label htmlFor="date_to" className="text-sm font-medium text-[#1d1d1d]">
-                                Sampai tanggal
+                                To date
                             </label>
                             <input
                                 id="date_to"
@@ -310,7 +293,7 @@ export default function SupplyChainReportsIndex({
 
                         <div className="flex items-end">
                             <Button type="submit" className="w-full bg-[#b11226] text-white hover:bg-[#920f1f] lg:w-auto">
-                                Terapkan Filter
+                                Apply Filter
                             </Button>
                         </div>
                     </Form>
@@ -320,26 +303,26 @@ export default function SupplyChainReportsIndex({
                     <MetricCard
                         icon={<Wallet className="size-4" />}
                         accentClassName="bg-[#fdeef1] text-[#b11226]"
-                        badgeLabel="Stok"
+                        badgeLabel="Stock"
                         badgeClassName="border-rose-200 bg-rose-50 text-rose-700"
-                        label="Nilai stok saat ini"
+                        label="Current stock value"
                         value={currencyFormatter.format(summary.stock_value)}
                     />
                     <MetricCard
                         icon={<Package className="size-4" />}
                         accentClassName="bg-[#eef5ff] text-[#2754c5]"
-                        badgeLabel="Bahan"
+                        badgeLabel="Ingredients"
                         badgeClassName="border-sky-200 bg-sky-50 text-sky-700"
-                        label="Bahan baku aktif"
+                        label="Active ingredients"
                         value={integerFormatter.format(summary.active_ingredients)}
-                        helper={`${integerFormatter.format(summary.total_ingredients)} total bahan`}
+                        helper={`${integerFormatter.format(summary.total_ingredients)} total ingredient`}
                     />
                     <MetricCard
                         icon={<TrendingDown className="size-4" />}
                         accentClassName="bg-[#fff6e8] text-[#c97a13]"
                         badgeLabel="Restock"
                         badgeClassName="border-amber-200 bg-amber-50 text-amber-700"
-                        label="Low stock saat ini"
+                        label="Current low stock"
                         value={integerFormatter.format(summary.low_stock_count)}
                         helper={currencyFormatter.format(summary.estimated_restock_value)}
                     />
@@ -348,69 +331,69 @@ export default function SupplyChainReportsIndex({
                         accentClassName="bg-[#ecfaf2] text-[#0d8f4a]"
                         badgeLabel="Supplier"
                         badgeClassName="border-emerald-200 bg-emerald-50 text-emerald-700"
-                        label="Supplier aktif"
+                        label="Active suppliers"
                         value={integerFormatter.format(summary.active_suppliers)}
                     />
                     <MetricCard
                         icon={<ChefHat className="size-4" />}
                         accentClassName="bg-[#eef0ff] text-[#6f5bd3]"
-                        badgeLabel="Resep"
+                        badgeLabel="Recipes"
                         badgeClassName="border-indigo-200 bg-indigo-50 text-indigo-700"
-                        label="Resep terpasang"
+                        label="Configured recipes"
                         value={integerFormatter.format(summary.configured_recipes)}
-                        helper={`${summary.menu_recipe_coverage.toFixed(1)}% dari ${integerFormatter.format(summary.total_menu_items)} menu`}
+                        helper={`${summary.menu_recipe_coverage.toFixed(1)}% of ${integerFormatter.format(summary.total_menu_items)} menu items`}
                     />
                     <MetricCard
                         icon={<ArrowLeftRight className="size-4" />}
                         accentClassName="bg-[#fff3f5] text-[#8f1e31]"
-                        badgeLabel="Periode"
+                        badgeLabel="Period"
                         badgeClassName="border-rose-200 bg-rose-50 text-rose-700"
-                        label="Biaya pemakaian bahan"
+                        label="Ingredient usage cost"
                         value={currencyFormatter.format(summary.period_usage_cost)}
-                        helper={`${integerFormatter.format(summary.period_transactions)} mutasi stok`}
+                        helper={`${integerFormatter.format(summary.period_transactions)} stock movements`}
                     />
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <InsightCard
-                        title="Bahan Nilai Tertinggi"
-                        value={insights.top_stock_value_ingredient?.ingredient_name ?? 'Belum ada data'}
+                        title="Highest Value Ingredient"
+                        value={insights.top_stock_value_ingredient?.ingredient_name ?? 'No data'}
                         description={
                             insights.top_stock_value_ingredient
                                 ? currencyFormatter.format(insights.top_stock_value_ingredient.stock_value ?? 0)
-                                : 'Belum ada stok yang tercatat.'
+                                : 'No stock recorded.'
                         }
                     />
                     <InsightCard
-                        title="Bahan Paling Banyak Dipakai"
-                        value={insights.top_usage_ingredient?.ingredient_name ?? 'Belum ada data'}
+                        title="Most Used Ingredient"
+                        value={insights.top_usage_ingredient?.ingredient_name ?? 'No data'}
                         description={
                             insights.top_usage_ingredient
                                 ? `${numberFormatter.format(insights.top_usage_ingredient.total_quantity ?? 0)} • ${currencyFormatter.format(insights.top_usage_ingredient.total_cost ?? 0)}`
-                                : 'Belum ada pemakaian bahan dari order.'
+                                : 'No ingredient usage from orders.'
                         }
                     />
                     <InsightCard
-                        title="Aktivitas Dominan"
-                        value={insights.dominant_movement_type?.label ?? 'Belum ada data'}
+                        title="Dominant Activity"
+                        value={insights.dominant_movement_type?.label ?? 'No data'}
                         description={
                             insights.dominant_movement_type
-                                ? `${insights.dominant_movement_type.share_percent?.toFixed(1) ?? '0'}% aktivitas • ${currencyFormatter.format(insights.dominant_movement_type.total_value ?? 0)}`
-                                : 'Belum ada aktivitas stok pada periode ini.'
+                                ? `${insights.dominant_movement_type.share_percent?.toFixed(1) ?? '0'}% activity • ${currencyFormatter.format(insights.dominant_movement_type.total_value ?? 0)}`
+                                : 'No stock activity in this period.'
                         }
                     />
                     <InsightCard
-                        title="Coverage Resep"
+                        title="Recipe Coverage"
                         value={`${insights.recipe_coverage.coverage_percent.toFixed(1)}%`}
-                        description={`${integerFormatter.format(insights.recipe_coverage.configured_recipes)} resep dari ${integerFormatter.format(insights.recipe_coverage.total_menu_items)} menu`}
+                        description={`${integerFormatter.format(insights.recipe_coverage.configured_recipes)} recipes from ${integerFormatter.format(insights.recipe_coverage.total_menu_items)} menu items`}
                     />
                 </section>
 
                 <section className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
                     <ChartCard
                         icon={<BarChart3 className="size-4 text-[#b11226]" />}
-                        title="Tren nilai mutasi stok"
-                        description="Nilai bahan masuk dan keluar per hari pada periode aktif."
+                        title="Stock Movement Value Trend"
+                        description="Daily incoming and outgoing ingredient value for the selected period."
                     >
                         {trend.some((point) => point.inbound_value > 0 || point.outbound_value > 0) ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -427,24 +410,24 @@ export default function SupplyChainReportsIndex({
                                         cursor={{ fill: '#fff3f5' }}
                                         formatter={(value, name) => [
                                             currencyFormatter.format(Number(value)),
-                                            name === 'inbound_value' ? 'Masuk' : 'Keluar',
+                                            name === 'inbound_value' ? 'In' : 'Out',
                                         ]}
                                         labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ''}
                                     />
                                     <Legend />
-                                    <Bar dataKey="inbound_value" name="Stok Masuk" radius={[8, 8, 0, 0]} fill="#0d8f4a" />
-                                    <Bar dataKey="outbound_value" name="Stok Keluar" radius={[8, 8, 0, 0]} fill="#b11226" />
+                                    <Bar dataKey="inbound_value" name="Stock In" radius={[8, 8, 0, 0]} fill="#0d8f4a" />
+                                    <Bar dataKey="outbound_value" name="Stock Out" radius={[8, 8, 0, 0]} fill="#b11226" />
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada mutasi bernilai pada rentang tanggal ini." />
+                            <ChartEmptyState message="No valued movements in this date range." />
                         )}
                     </ChartCard>
 
                     <ChartCard
                         icon={<PieChartIcon className="size-4 text-[#2754c5]" />}
-                        title="Komposisi tipe mutasi"
-                        description="Melihat aktivitas stok paling sering terjadi pada cabang ini."
+                        title="Movement Type Mix"
+                        description="See which stock activities happen most often in this branch."
                     >
                         {movementTypeBreakdown.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -463,12 +446,12 @@ export default function SupplyChainReportsIndex({
                                             <Cell key={entry.type} fill={chartColors[index % chartColors.length]} />
                                         ))}
                                     </Pie>
-                                    <Tooltip formatter={(value) => [`${integerFormatter.format(Number(value))} mutasi`, 'Jumlah']} />
+                                    <Tooltip formatter={(value) => [`${integerFormatter.format(Number(value))} movements`, 'Count']} />
                                     <Legend verticalAlign="bottom" height={36} />
                                 </PieChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada tipe mutasi yang tercatat pada periode ini." />
+                            <ChartEmptyState message="No movement types recorded in this period." />
                         )}
                     </ChartCard>
                 </section>
@@ -476,8 +459,8 @@ export default function SupplyChainReportsIndex({
                 <section className="grid gap-6 xl:grid-cols-2">
                     <ChartCard
                         icon={<Package className="size-4 text-[#c97a13]" />}
-                        title="Nilai stok per bahan"
-                        description="Bahan dengan nilai stok tertinggi saat ini agar owner tahu modal yang tertahan."
+                        title="Stock Value by Ingredient"
+                        description="Ingredients with the highest current stock value so owners can see where cash is tied up."
                     >
                         {topStockValuePreview.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -498,19 +481,19 @@ export default function SupplyChainReportsIndex({
                                         axisLine={false}
                                         tickLine={false}
                                     />
-                                    <Tooltip formatter={(value) => [currencyFormatter.format(Number(value)), 'Nilai stok']} />
+                                    <Tooltip formatter={(value) => [currencyFormatter.format(Number(value)), 'Stock value']} />
                                     <Bar dataKey="stock_value" radius={[0, 10, 10, 0]} fill="#c97a13" />
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada nilai stok bahan yang bisa ditampilkan." />
+                            <ChartEmptyState message="No ingredient stock value to display." />
                         )}
                     </ChartCard>
 
                     <ChartCard
                         icon={<TrendingUp className="size-4 text-[#0d8f4a]" />}
-                        title="Bahan paling sering dipakai"
-                        description="Bahan yang paling banyak terpakai dari order selesai pada periode aktif."
+                        title="Most Used Ingredients"
+                        description="Ingredients used the most by completed orders in the selected period."
                     >
                         {topUsagePreview.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -531,12 +514,12 @@ export default function SupplyChainReportsIndex({
                                         axisLine={false}
                                         tickLine={false}
                                     />
-                                    <Tooltip formatter={(value) => [currencyFormatter.format(Number(value)), 'Biaya pemakaian']} />
+                                    <Tooltip formatter={(value) => [currencyFormatter.format(Number(value)), 'Usage cost']} />
                                     <Bar dataKey="total_cost" radius={[0, 10, 10, 0]} fill="#0d8f4a" />
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada pemakaian bahan dari order pada periode ini." />
+                            <ChartEmptyState message="No ingredient usage from orders in this period." />
                         )}
                     </ChartCard>
                 </section>
@@ -545,10 +528,10 @@ export default function SupplyChainReportsIndex({
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center gap-2">
                             <TrendingDown className="size-4 text-[#b11226]" />
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Prioritas restock</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Restock Priorities</h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Fokus bahan yang sudah menyentuh batas minimum supaya cabang tidak kehabisan saat jam ramai.
+                            Focus on ingredients that have reached their minimum level before the branch runs out during peak hours.
                         </p>
 
                         {lowStockItems.length > 0 ? (
@@ -558,7 +541,7 @@ export default function SupplyChainReportsIndex({
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0">
                                                 <p className="truncate font-medium text-[#1d1d1d]">{item.ingredient_name}</p>
-                                                <p className="text-sm text-neutral-500">{item.supplier_name ?? 'Tanpa supplier utama'}</p>
+                                                <p className="text-sm text-neutral-500">{item.supplier_name ?? 'No primary supplier'}</p>
                                             </div>
                                             <Badge className="border border-[#f5c2cb] bg-[#fff1f3] text-[#b11226]">
                                                 Restock
@@ -566,29 +549,29 @@ export default function SupplyChainReportsIndex({
                                         </div>
 
                                         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                                            <InfoTile label="Stok sekarang" value={`${numberFormatter.format(item.stock_quantity)} ${item.unit}`} />
-                                            <InfoTile label="Batas minimum" value={`${numberFormatter.format(item.min_stock_level)} ${item.unit}`} />
-                                            <InfoTile label="Saran order" value={`${numberFormatter.format(item.recommended_reorder_quantity)} ${item.unit}`} />
+                                            <InfoTile label="Current stock" value={`${numberFormatter.format(item.stock_quantity)} ${item.unit}`} />
+                                            <InfoTile label="Minimum level" value={`${numberFormatter.format(item.min_stock_level)} ${item.unit}`} />
+                                            <InfoTile label="Suggested order" value={`${numberFormatter.format(item.recommended_reorder_quantity)} ${item.unit}`} />
                                         </div>
 
                                         <p className="mt-3 text-sm font-semibold text-[#1d1d1d]">
-                                            Estimasi restock {currencyFormatter.format(item.estimated_restock_value)}
+                                            Estimated restock {currencyFormatter.format(item.estimated_restock_value)}
                                         </p>
                                     </div>
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-4 text-sm text-neutral-500">Belum ada bahan yang masuk prioritas restock.</p>
+                            <p className="mt-4 text-sm text-neutral-500">No ingredients need priority restocking.</p>
                         )}
                     </article>
 
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center gap-2">
                             <Truck className="size-4 text-[#2754c5]" />
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Ringkasan supplier</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Supplier Overview</h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Supplier dengan cakupan bahan dan nilai stok terbesar untuk memudahkan kontrol pembelian.
+                            Suppliers with the widest ingredient coverage and highest stock value for easier purchasing control.
                         </p>
 
                         {supplierOverview.length > 0 ? (
@@ -598,12 +581,12 @@ export default function SupplyChainReportsIndex({
                                         <div>
                                             <p className="font-medium text-[#1d1d1d]">{supplier.supplier_name}</p>
                                             <p className="text-sm text-neutral-500">
-                                                {integerFormatter.format(supplier.ingredients_count)} bahan • {integerFormatter.format(supplier.active_ingredients_count)} aktif
+                                                {integerFormatter.format(supplier.ingredients_count)} ingredients • {integerFormatter.format(supplier.active_ingredients_count)} active
                                             </p>
                                         </div>
                                         <div className="text-right">
                                             <Badge className={supplier.is_active ? 'bg-emerald-600 text-white' : 'bg-neutral-500 text-white'}>
-                                                {supplier.is_active ? 'Aktif' : 'Nonaktif'}
+                                                {supplier.is_active ? 'Active' : 'Inactive'}
                                             </Badge>
                                             <p className="mt-1 text-sm font-semibold text-[#1d1d1d]">
                                                 {currencyFormatter.format(supplier.stock_value)}
@@ -613,7 +596,7 @@ export default function SupplyChainReportsIndex({
                                 ))}
                             </div>
                         ) : (
-                            <p className="mt-4 text-sm text-neutral-500">Belum ada supplier pada cabang ini.</p>
+                            <p className="mt-4 text-sm text-neutral-500">No suppliers for this branch.</p>
                         )}
                     </article>
                 </section>
@@ -621,30 +604,30 @@ export default function SupplyChainReportsIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="flex items-center gap-2">
                         <ArrowLeftRight className="size-4 text-[#8f1e31]" />
-                        <h2 className="text-lg font-semibold text-[#1d1d1d]">Aktivitas stok terbaru</h2>
+                        <h2 className="text-lg font-semibold text-[#1d1d1d]">Latest Stock Activity</h2>
                     </div>
                     <p className="mt-1 text-sm text-neutral-500">
-                        Snapshot mutasi terakhir agar owner mudah audit perubahan stok tanpa membuka ledger penuh.
+                        A quick snapshot of recent movements so owners can audit stock changes without opening the full ledger.
                     </p>
 
                     <div className="mt-5 overflow-x-auto">
                         <table className="min-w-full divide-y divide-[#f2dfe2] text-sm">
                             <thead>
                                 <tr className="text-left text-neutral-500">
-                                    <th className="px-3 py-3 font-medium">Bahan</th>
-                                    <th className="px-3 py-3 font-medium">Tipe</th>
-                                    <th className="px-3 py-3 font-medium">Perubahan</th>
-                                    <th className="px-3 py-3 font-medium">Sesudah</th>
-                                    <th className="px-3 py-3 font-medium">Referensi</th>
-                                    <th className="px-3 py-3 font-medium">Catatan</th>
-                                    <th className="px-3 py-3 font-medium">Waktu</th>
+                                    <th className="px-3 py-3 font-medium">Ingredient</th>
+                                    <th className="px-3 py-3 font-medium">Type</th>
+                                    <th className="px-3 py-3 font-medium">Change</th>
+                                    <th className="px-3 py-3 font-medium">After</th>
+                                    <th className="px-3 py-3 font-medium">Reference</th>
+                                    <th className="px-3 py-3 font-medium">Notes</th>
+                                    <th className="px-3 py-3 font-medium">Time</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#f7ebed]">
                                 {latestTransactions.length === 0 ? (
                                     <tr>
                                         <td colSpan={7} className="px-3 py-8 text-center text-neutral-500">
-                                            Belum ada aktivitas stok pada periode ini.
+                                            No stock activity in this period.
                                         </td>
                                     </tr>
                                 ) : latestTransactions.map((transaction, index) => (
@@ -671,7 +654,7 @@ export default function SupplyChainReportsIndex({
                                         <td className="px-3 py-3 text-neutral-700">
                                             {transaction.notes ?? '-'}
                                             {transaction.created_by ? (
-                                                <div className="text-xs text-neutral-500">Oleh {transaction.created_by}</div>
+                                                <div className="text-xs text-neutral-500">By {transaction.created_by}</div>
                                             ) : null}
                                         </td>
                                         <td className="px-3 py-3 text-neutral-700">
@@ -781,7 +764,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
 SupplyChainReportsIndex.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Laporan Supply Chain',
+            title: 'Supply Chain Reports',
             href: supplyChainReportsIndex(),
         },
     ],

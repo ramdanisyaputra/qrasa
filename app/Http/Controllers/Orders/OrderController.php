@@ -176,7 +176,7 @@ class OrderController extends Controller
 
         if ($currentStatus === null) {
             throw ValidationException::withMessages([
-                'status' => 'Status order saat ini tidak valid.',
+                'status' => 'The current order status is not valid.',
             ]);
         }
 
@@ -186,13 +186,13 @@ class OrderController extends Controller
 
         if ($currentStatus === OrderStatus::Preparing && $nextStatus === OrderStatus::Ready) {
             throw ValidationException::withMessages([
-                'status' => 'Status siap diantar hanya bisa diatur dari Papan Dapur.',
+                'status' => 'Ready-to-serve status can only be set from the Kitchen Board.',
             ]);
         }
 
         if (! $currentStatus->canTransitionTo($nextStatus)) {
             throw ValidationException::withMessages([
-                'status' => 'Transisi status tidak valid untuk alur order saat ini.',
+                'status' => 'This status transition is not valid for the current order flow.',
             ]);
         }
 

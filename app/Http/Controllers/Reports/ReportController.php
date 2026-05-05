@@ -49,7 +49,7 @@ class ReportController extends Controller
         );
 
         $filename = sprintf(
-            'laporan-owner-%s-%s-sampai-%s.xlsx',
+            'owner-report-%s-%s-to-%s.xlsx',
             Str::slug((string) data_get($payload, 'selectedBranch.name', 'branch')),
             data_get($payload, 'filters.date_from', now()->toDateString()),
             data_get($payload, 'filters.date_to', now()->toDateString()),

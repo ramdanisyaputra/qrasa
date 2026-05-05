@@ -85,31 +85,29 @@ type StatusOption = {
     label: string;
 };
 
-const ALL_BRANCHES = 'all';
-
 const kitchenStatusOptions: Record<string, StatusOption[]> = {
     new: [
         {
             value: 'confirmed',
-            label: 'Konfirmasi Pesanan',
+            label: 'Confirm Order',
         },
     ],
     confirmed: [
         {
             value: 'preparing',
-            label: 'Sedang Disiapkan',
+            label: 'Start Preparing',
         },
     ],
     preparing: [
         {
             value: 'ready',
-            label: 'Siap Diantar',
+            label: 'Ready to Serve',
         },
     ],
     ready: [
         {
             value: 'served',
-            label: 'Diantar',
+            label: 'Served',
         },
     ],
 };
@@ -127,7 +125,6 @@ function formatMinutesElapsed(timestamp: string | undefined): Minute {
 }
 
 export default function KitchenBoard({
-    branches,
     filters,
     sections,
     metrics,
@@ -139,13 +136,6 @@ export default function KitchenBoard({
         },
     } = usePage<SharedProps>().props;
 
-    const [selectedBranchId, setSelectedBranchId] = useState<string>(
-        filters.show_all_branches
-            ? ALL_BRANCHES
-            : filters.branch_id
-              ? String(filters.branch_id)
-              : ALL_BRANCHES,
-    );
     const [editingOrder, setEditingOrder] = useState<Order | null>(null);
 
     useEffect(() => {
@@ -191,7 +181,7 @@ export default function KitchenBoard({
         kitchenStatusOptions[currentStatus] ?? [];
 
     const getPrimaryActionLabel = (order: Order): string =>
-        getAvailableStatusOptions(order.status)[0]?.label ?? 'Ubah Status';
+        getAvailableStatusOptions(order.status)[0]?.label ?? 'Update Status';
 
     const handleStatusChange = (order: Order) => {
         const nextOptions = getAvailableStatusOptions(order.status);
@@ -212,20 +202,6 @@ export default function KitchenBoard({
                 setEditingOrder(null);
             },
         });
-    };
-
-    const handleBranchChange = (branchId: string) => {
-        setSelectedBranchId(branchId);
-
-        const url = new URL(window.location.href);
-
-        if (branchId === ALL_BRANCHES) {
-            url.searchParams.set('branch_id', ALL_BRANCHES);
-        } else {
-            url.searchParams.set('branch_id', branchId);
-        }
-
-        window.location.href = url.toString();
     };
 
     const availableStatusOptions = editingOrder
@@ -249,14 +225,14 @@ export default function KitchenBoard({
                 <div className="mb-3 flex items-start justify-between">
                     <div>
                         <p className="text-sm font-bold text-[#1d1d1d]">
-                            Pesanan #{order.order_number}
+                            Order #{order.order_number}
                         </p>
                         <p className="mt-1 inline-flex rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#8f1e31] ring-1 ring-[#f0d3d8]">
                             {order.status_label}
                         </p>
                         {order.table_code && (
                             <p className="mt-1 text-xs text-neutral-600">
-                                Meja:{' '}
+                                Table:{' '}
                                 <span className="font-semibold">
                                     {order.table_code}
                                 </span>
@@ -274,15 +250,14 @@ export default function KitchenBoard({
 
                 {order.notes && (
                     <div className="mb-3 rounded-lg bg-yellow-50 p-2 text-xs text-yellow-800">
-                        <p className="font-semibold">Catatan:</p>
+                        <p className="font-semibold">Notes:</p>
                         <p>{order.notes}</p>
                     </div>
                 )}
 
                 {order.status === 'new' ? (
                     <div className="mb-3 rounded-lg border border-orange-200 bg-orange-50 p-2 text-xs text-orange-800">
-                        Order QR baru. Konfirmasi dulu supaya dapur mulai
-                        memproses pesanan ini.
+                        New QR order. Confirm it so the kitchen can start preparing.
                     </div>
                 ) : null}
 
@@ -337,15 +312,11 @@ export default function KitchenBoard({
                                 Kitchen Board
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm text-neutral-600">
-                                Pantau order QR baru, konfirmasi pesanan yang
-                                siap masuk dapur, lalu kelola progres sampai
-                                siap diantar.
+                                Monitor new QR orders, confirm orders entering the kitchen, and manage progress until they are ready to serve.
                             </p>
                             {metrics.needs_confirmation_count > 0 ? (
                                 <p className="mt-3 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-medium text-orange-800">
-                                    {metrics.needs_confirmation_count} order
-                                    baru perlu dikonfirmasi sebelum masuk proses
-                                    masak.
+                                    {metrics.needs_confirmation_count} new orders need confirmation before cooking starts.
                                 </p>
                             ) : null}
                         </div>
@@ -356,18 +327,18 @@ export default function KitchenBoard({
                 <section className="grid gap-3 sm:grid-cols-3">
                     <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-center">
                         <p className="text-xs tracking-[0.12em] text-orange-700 uppercase">
-                            Perlu Konfirmasi
+                            Needs Confirmation
                         </p>
                         <p className="mt-2 text-3xl font-bold text-orange-600">
                             {metrics.incoming_count}
                         </p>
                         <p className="mt-1 text-xs text-orange-800">
-                            {metrics.needs_confirmation_count} order baru
+                            {metrics.needs_confirmation_count} new orders
                         </p>
                     </div>
                     <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-center">
                         <p className="text-xs tracking-[0.12em] text-blue-700 uppercase">
-                            Sedang Disiapkan
+                            Preparing
                         </p>
                         <p className="mt-2 text-3xl font-bold text-blue-600">
                             {metrics.preparing_count}
@@ -375,45 +346,13 @@ export default function KitchenBoard({
                     </div>
                     <div className="rounded-2xl border border-green-200 bg-green-50 p-4 text-center">
                         <p className="text-xs tracking-[0.12em] text-green-700 uppercase">
-                            Siap Diantar
+                            Ready to Serve
                         </p>
                         <p className="mt-2 text-3xl font-bold text-green-600">
                             {metrics.ready_count}
                         </p>
                     </div>
                 </section>
-
-                {/* Filter */}
-                {branches.length > 1 ? (
-                    <div className="flex flex-col gap-3 md:flex-row md:items-end">
-                        <div className="flex-1">
-                            <label className="block text-sm font-medium text-[#1d1d1d]">
-                                Filter Cabang
-                            </label>
-                            <Select
-                                value={String(selectedBranchId ?? ALL_BRANCHES)}
-                                onValueChange={handleBranchChange}
-                            >
-                                <SelectTrigger className="mt-2 border-[#ebd5d9]">
-                                    <SelectValue placeholder="Semua cabang" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value={ALL_BRANCHES}>
-                                        Semua cabang
-                                    </SelectItem>
-                                    {branches.map((branch) => (
-                                        <SelectItem
-                                            key={branch.id}
-                                            value={String(branch.id)}
-                                        >
-                                            {branch.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                ) : null}
 
                 {/* Desktop: Kanban Layout */}
                 <div className="hidden gap-4 md:grid md:grid-cols-3">
@@ -440,7 +379,7 @@ export default function KitchenBoard({
                                 ))}
                                 {section.orders.length === 0 && (
                                     <div className="rounded-lg border-2 border-dashed border-neutral-300 py-8 text-center text-sm text-neutral-500">
-                                        Tidak ada pesanan
+                                        No orders
                                     </div>
                                 )}
                             </div>
@@ -470,7 +409,7 @@ export default function KitchenBoard({
                                 ))}
                                 {section.orders.length === 0 && (
                                     <div className="rounded-lg border-2 border-dashed border-neutral-300 py-8 text-center text-sm text-neutral-500">
-                                        Tidak ada pesanan
+                                        No orders
                                     </div>
                                 )}
                             </div>
@@ -485,11 +424,11 @@ export default function KitchenBoard({
                 onOpenChange={(open) => !open && setEditingOrder(null)}
             >
                 <DialogContent>
-                    <DialogTitle>Ubah Status Pesanan</DialogTitle>
+                    <DialogTitle>Update Order Status</DialogTitle>
                     <DialogDescription>
                         {editingOrder
-                            ? `Ubah status untuk pesanan #${editingOrder.order_number}.`
-                            : 'Ubah status pesanan.'}
+                            ? `Update status for order #${editingOrder.order_number}.`
+                            : 'Update order status.'}
                     </DialogDescription>
 
                     {editingOrder && canUpdateOrders ? (
@@ -508,7 +447,7 @@ export default function KitchenBoard({
                                     }
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Pilih status" />
+                                        <SelectValue placeholder="Choose status" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {availableStatusOptions.map(
@@ -530,9 +469,7 @@ export default function KitchenBoard({
                                 )}
                                 {availableStatusOptions.length === 1 && (
                                     <p className="text-xs text-neutral-500">
-                                        Status berikutnya mengikuti alur
-                                        operasional dapur. Order baru akan masuk
-                                        ke dapur setelah dikonfirmasi.
+                                        The next status follows the kitchen workflow. New orders enter the kitchen after confirmation.
                                     </p>
                                 )}
                             </div>
@@ -543,21 +480,20 @@ export default function KitchenBoard({
                                     variant="outline"
                                     onClick={() => setEditingOrder(null)}
                                 >
-                                    Batal
+                                    Cancel
                                 </Button>
                                 <Button
                                     type="submit"
                                     className="flex-1 bg-[#b11226] text-white hover:bg-[#920f1f]"
                                     disabled={processing || !data.status}
                                 >
-                                    {processing ? 'Memproses...' : 'Simpan'}
+                                    {processing ? 'Processing...' : 'Save'}
                                 </Button>
                             </div>
                         </form>
                     ) : (
                         <p className="text-sm text-neutral-600">
-                            Anda tidak memiliki izin untuk mengubah status
-                            pesanan.
+                            You do not have permission to update order status.
                         </p>
                     )}
                 </DialogContent>

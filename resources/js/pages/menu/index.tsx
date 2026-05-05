@@ -287,7 +287,7 @@ export default function MenuIndex({
                     <Heading
                         variant="small"
                         title="Menu Management"
-                        description="Kelola kategori dan item menu untuk setiap cabang secara terpusat."
+                        description="Manage menu categories and items for each branch from one place."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -326,33 +326,6 @@ export default function MenuIndex({
                     </div>
                 </section>
 
-                {branches.length > 1 ? (
-                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
-
-                            <Form
-                                {...menuIndex.form()}
-                                className="w-full sm:w-auto"
-                            >
-                                <select
-                                    id="branch_id"
-                                    name="branch_id"
-                                    defaultValue={activeBranchId ?? ''}
-                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                >
-                                    {branches.map((branch) => (
-                                        <option key={branch.id} value={branch.id}>
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </Form>
-                        </div>
-                    </section>
-                ) : null}
-
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-3 md:p-4">
                     <div className="grid grid-cols-2 gap-2">
                         <Button
@@ -365,7 +338,7 @@ export default function MenuIndex({
                                     : 'border-[#ecd6db] bg-white text-[#5f4a50] hover:bg-[#fff3f6] hover:text-[#8f1e31]'
                             }
                         >
-                            Kategori
+                            Categories
                         </Button>
                         <Button
                             type="button"
@@ -389,7 +362,7 @@ export default function MenuIndex({
                                 <Layers3 className="size-4" />
                             </div>
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Daftar Kategori
+                                Category List
                             </h2>
                         </div>
 
@@ -398,14 +371,14 @@ export default function MenuIndex({
                                 <DialogTrigger asChild>
                                     <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                         <Plus className="size-4" />
-                                        Tambah Kategori
+                                        Add Category
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                                     <DialogHeader>
-                                        <DialogTitle>Tambah Kategori</DialogTitle>
+                                        <DialogTitle>Add Category</DialogTitle>
                                         <DialogDescription>
-                                            Kategori akan dibuat pada cabang aktif yang sedang dipilih.
+                                            The category will be created in the active branch.
                                         </DialogDescription>
                                     </DialogHeader>
 
@@ -424,12 +397,12 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_category_name">
-                                                        Nama kategori
+                                                        Category name
                                                     </Label>
                                                     <Input
                                                         id="create_category_name"
                                                         name="name"
-                                                        placeholder="Contoh: Minuman"
+                                                        placeholder="Example: Minuman"
                                                         required
                                                     />
                                                     <InputError message={errors.name} />
@@ -437,7 +410,7 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_category_sort_order">
-                                                        Urutan tampil
+                                                        Display order
                                                     </Label>
                                                     <Input
                                                         id="create_category_sort_order"
@@ -464,7 +437,7 @@ export default function MenuIndex({
                                                         htmlFor="create_category_is_active"
                                                         className="text-sm"
                                                     >
-                                                        Aktif saat dibuat
+                                                        Active when created
                                                     </Label>
                                                 </div>
 
@@ -477,7 +450,7 @@ export default function MenuIndex({
                                                         activeBranchId === null
                                                     }
                                                 >
-                                                    {processing ? 'Menyimpan...' : 'Simpan kategori'}
+                                                    {processing ? 'Saving...' : 'Save Category'}
                                                 </Button>
                                             </>
                                         )}
@@ -489,7 +462,7 @@ export default function MenuIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="category_search">Cari</Label>
+                            <Label htmlFor="category_search">Search</Label>
                             <Input
                                 id="category_search"
                                 value={categorySearch}
@@ -497,13 +470,13 @@ export default function MenuIndex({
                                     setCategorySearch(event.target.value);
                                     setCategoryPage(1);
                                 }}
-                                placeholder="Cari nama/slug kategori..."
+                                placeholder="Search category name or slug..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
-                            <Label htmlFor="category_rows">Tampil</Label>
+                            <Label htmlFor="category_rows">Show</Label>
                             <select
                                 id="category_rows"
                                 value={categoryRowsPerPage}
@@ -521,12 +494,12 @@ export default function MenuIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedCategories.length} dari {visibleCategories.length} data.
+                        Showing {paginatedCategories.length} of {visibleCategories.length} records.
                     </p>
 
                     {visibleCategories.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada kategori menu pada cabang ini.
+                            No menu categories in this branch.
                         </p>
                     ) : (
                         <>
@@ -548,11 +521,11 @@ export default function MenuIndex({
 
                                         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Urutan</p>
+                                                <p className="text-neutral-500">Sort order</p>
                                                 <p className="font-medium text-[#1d1d1d]">{category.sort_order}</p>
                                             </div>
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Jumlah item</p>
+                                                <p className="text-neutral-500">Item count</p>
                                                 <p className="font-medium text-[#1d1d1d]">{category.items_count}</p>
                                             </div>
                                         </div>
@@ -574,7 +547,7 @@ export default function MenuIndex({
                                                         <Form
                                                             {...destroyCategory.form([category.id])}
                                                             onSubmit={(event) => {
-                                                                if (!confirm(`Hapus kategori ${category.name}?`)) {
+                                                                if (!confirm(`Delete category ${category.name}?`)) {
                                                                     event.preventDefault();
                                                                 }
                                                             }}
@@ -587,7 +560,7 @@ export default function MenuIndex({
                                                                         className="w-full text-left text-rose-700"
                                                                     >
                                                                         <Trash2 className="size-4" />
-                                                                        Hapus
+                                                                        Delete
                                                                     </button>
                                                                 </DropdownMenuItem>
                                                             )}
@@ -604,12 +577,12 @@ export default function MenuIndex({
                                 <table className="w-full min-w-[760px] text-sm">
                                 <thead className="bg-[#fff6f8]">
                                     <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
-                                        <th className="px-3 py-2">Nama</th>
+                                        <th className="px-3 py-2">Name</th>
                                         <th className="px-3 py-2">Slug</th>
-                                        <th className="px-3 py-2">Urutan</th>
-                                        <th className="px-3 py-2">Jumlah Item</th>
+                                        <th className="px-3 py-2">Sort order</th>
+                                        <th className="px-3 py-2">Item Count</th>
                                         <th className="px-3 py-2">Status</th>
-                                        <th className="px-3 py-2">Aksi</th>
+                                        <th className="px-3 py-2">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -646,7 +619,7 @@ export default function MenuIndex({
                                                             <Form
                                                                 {...destroyCategory.form([category.id])}
                                                                 onSubmit={(event) => {
-                                                                    if (!confirm(`Hapus kategori ${category.name}?`)) {
+                                                                    if (!confirm(`Delete category ${category.name}?`)) {
                                                                         event.preventDefault();
                                                                     }
                                                                 }}
@@ -659,7 +632,7 @@ export default function MenuIndex({
                                                                             className="w-full text-left text-rose-700"
                                                                         >
                                                                             <Trash2 className="size-4" />
-                                                                            Hapus
+                                                                            Delete
                                                                         </button>
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -685,8 +658,8 @@ export default function MenuIndex({
                                 onClick={() => setShowAllCategoriesMobileRows((previous) => !previous)}
                             >
                                 {showAllCategoriesMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedCategories.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedCategories.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -694,7 +667,7 @@ export default function MenuIndex({
                     {visibleCategories.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentCategoryPage} dari {categoryTotalPages}
+                                Page {currentCategoryPage} of {categoryTotalPages}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -727,7 +700,7 @@ export default function MenuIndex({
                                 <Tag className="size-4" />
                             </div>
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Daftar Item Menu
+                                Menu Item List
                             </h2>
                         </div>
 
@@ -736,20 +709,20 @@ export default function MenuIndex({
                                 <DialogTrigger asChild>
                                     <Button variant="outline">
                                         <Plus className="size-4" />
-                                        Tambah Item
+                                        Add Item
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-2xl">
                                     <DialogHeader>
-                                        <DialogTitle>Tambah Item Menu</DialogTitle>
+                                        <DialogTitle>Add Menu Item</DialogTitle>
                                         <DialogDescription>
-                                            Item menu baru akan otomatis masuk ke cabang aktif.
+                                            New menu items are added to the active branch.
                                         </DialogDescription>
                                     </DialogHeader>
 
                                     {categoriesForActiveBranch.length === 0 ? (
                                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                                            Buat minimal satu kategori pada cabang aktif sebelum menambahkan item menu.
+                                            Create at least one category in the active branch before adding menu items.
                                         </p>
                                     ) : null}
 
@@ -778,7 +751,7 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_item_menu_category_id">
-                                                        Kategori
+                                                        Category
                                                     </Label>
                                                     <select
                                                         id="create_item_menu_category_id"
@@ -798,18 +771,18 @@ export default function MenuIndex({
                                                 </div>
 
                                                 <div className="grid gap-2">
-                                                    <Label htmlFor="create_item_name">Nama item</Label>
+                                                    <Label htmlFor="create_item_name">Item name</Label>
                                                     <Input
                                                         id="create_item_name"
                                                         name="name"
-                                                        placeholder="Contoh: Nasi Goreng Spesial"
+                                                        placeholder="Example: Nasi Goreng Spesial"
                                                         required
                                                     />
                                                     <InputError message={errors.name} />
                                                 </div>
 
                                                 <div className="grid gap-2">
-                                                    <Label htmlFor="create_item_price">Harga</Label>
+                                                    <Label htmlFor="create_item_price">Price</Label>
                                                     <input
                                                         type="hidden"
                                                         name="price"
@@ -829,20 +802,20 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_item_description">
-                                                        Deskripsi
+                                                        Description
                                                     </Label>
                                                     <textarea
                                                         id="create_item_description"
                                                         name="description"
                                                         rows={2}
                                                         className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                        placeholder="Opsional"
+                                                        placeholder="Optional"
                                                     />
                                                     <InputError message={errors.description} />
                                                 </div>
 
                                                 <div className="grid gap-2">
-                                                    <Label>Opsi dinamis</Label>
+                                                    <Label>Customization options</Label>
                                                     <input
                                                         type="hidden"
                                                         name="customization_options"
@@ -850,8 +823,8 @@ export default function MenuIndex({
                                                     />
                                                     <div className="rounded-lg border border-[#f1d9dd] bg-[#fff8f9] px-4 py-3 text-sm text-neutral-600">
                                                         {createCustomizationRows.some((row) => row.label.trim() || row.values.trim())
-                                                            ? `${createCustomizationRows.filter((row) => row.label.trim() || row.values.trim()).length} grup opsi siap diatur.`
-                                                            : 'Belum ada opsi dinamis.'}
+                                                            ? `${createCustomizationRows.filter((row) => row.label.trim() || row.values.trim()).length} option groups configured.`
+                                                            : 'No customization options.'}
                                                     </div>
                                                     <Dialog
                                                         open={createCustomizationModalOpen}
@@ -859,14 +832,14 @@ export default function MenuIndex({
                                                     >
                                                         <DialogTrigger asChild>
                                                             <Button type="button" variant="outline" className="justify-start">
-                                                                Atur Detail Opsi
+                                                                Configure Options
                                                             </Button>
                                                         </DialogTrigger>
                                                         <DialogContent className="border-[#efd3d8] bg-white sm:max-w-2xl">
                                                             <DialogHeader>
-                                                                <DialogTitle>Detail Opsi Dinamis</DialogTitle>
+                                                                <DialogTitle>Customization Options</DialogTitle>
                                                                 <DialogDescription>
-                                                                    Tambahkan label dan daftar value di dalam modal ini.
+                                                                    Add option labels and comma-separated values in this dialog.
                                                                 </DialogDescription>
                                                             </DialogHeader>
 
@@ -882,7 +855,7 @@ export default function MenuIndex({
                                                                                     ),
                                                                                 );
                                                                             }}
-                                                                            placeholder="Label (contoh: Pedas)"
+                                                                            placeholder="Label (example: Pedas)"
                                                                         />
                                                                         <Input
                                                                             value={row.values}
@@ -893,7 +866,7 @@ export default function MenuIndex({
                                                                                     ),
                                                                                 );
                                                                             }}
-                                                                            placeholder="Nilai dipisah koma (contoh: 1,2,3,4)"
+                                                                            placeholder="Values separated by commas (example: mild,medium,hot)"
                                                                         />
                                                                         <Button
                                                                             type="button"
@@ -908,7 +881,7 @@ export default function MenuIndex({
                                                                                 });
                                                                             }}
                                                                         >
-                                                                            Hapus
+                                                                            Delete
                                                                         </Button>
                                                                     </div>
                                                                 ))}
@@ -929,19 +902,19 @@ export default function MenuIndex({
                                                                         ]);
                                                                     }}
                                                                 >
-                                                                    Tambah Opsi
+                                                                    Add Option
                                                                 </Button>
                                                                 <Button
                                                                     type="button"
                                                                     className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                                     onClick={() => setCreateCustomizationModalOpen(false)}
                                                                 >
-                                                                    Selesai
+                                                                    Done
                                                                 </Button>
                                                             </div>
 
                                                             <p className="text-xs text-neutral-500">
-                                                                Simpan detail opsi ini sebelum menekan Simpan Item.
+                                                                Save these option details before saving the item.
                                                             </p>
                                                             <InputError message={errors.customization_options} />
                                                         </DialogContent>
@@ -949,7 +922,7 @@ export default function MenuIndex({
                                                 </div>
 
                                                 <div className="grid gap-2">
-                                                    <Label htmlFor="create_item_image">Upload gambar</Label>
+                                                    <Label htmlFor="create_item_image">Upload image</Label>
                                                     <Input
                                                         id="create_item_image"
                                                         name="image"
@@ -957,7 +930,7 @@ export default function MenuIndex({
                                                         accept="image/png,image/jpeg,image/webp"
                                                     />
                                                     <p className="text-xs text-neutral-500">
-                                                        JPG, PNG, atau WEBP. Maksimal 2MB.
+                                                        JPG, PNG, or WEBP. Maximum 2MB.
                                                     </p>
                                                     <InputError message={errors.image} />
                                                 </div>
@@ -977,7 +950,7 @@ export default function MenuIndex({
                                                             htmlFor="create_item_is_available"
                                                             className="text-sm"
                                                         >
-                                                            Item tersedia
+                                                            Item available
                                                         </Label>
                                                     </div>
 
@@ -1001,7 +974,7 @@ export default function MenuIndex({
 
                                                 <div className="grid gap-2">
                                                     <Label htmlFor="create_item_stock_quantity">
-                                                        Stok awal (jika tracking aktif)
+                                                        Starting stock (when tracking is active)
                                                     </Label>
                                                     <Input
                                                         id="create_item_stock_quantity"
@@ -1016,7 +989,7 @@ export default function MenuIndex({
                                                 <div className="grid gap-2 md:grid-cols-2">
                                                     <div className="grid gap-2">
                                                         <Label htmlFor="create_item_stock_reset_frequency">
-                                                            Reset stok
+                                                            Reset stock
                                                         </Label>
                                                         <select
                                                             id="create_item_stock_reset_frequency"
@@ -1024,7 +997,7 @@ export default function MenuIndex({
                                                             defaultValue=""
                                                             className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                                         >
-                                                            <option value="">Tidak otomatis</option>
+                                                            <option value="">No automatic reset</option>
                                                             <option value="daily">Daily</option>
                                                             <option value="weekly">Weekly</option>
                                                             <option value="monthly">Monthly</option>
@@ -1057,7 +1030,7 @@ export default function MenuIndex({
                                                         activeBranchId === null
                                                     }
                                                 >
-                                                    {processing ? 'Menyimpan...' : 'Simpan item'}
+                                                    {processing ? 'Saving...' : 'Save Item'}
                                                 </Button>
                                             </>
                                         )}
@@ -1069,7 +1042,7 @@ export default function MenuIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="item_search">Cari</Label>
+                            <Label htmlFor="item_search">Search</Label>
                             <Input
                                 id="item_search"
                                 value={itemSearch}
@@ -1077,13 +1050,13 @@ export default function MenuIndex({
                                     setItemSearch(event.target.value);
                                     setItemPage(1);
                                 }}
-                                placeholder="Cari item, kategori, slug..."
+                                placeholder="Search item, category, or slug..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
-                            <Label htmlFor="item_rows">Tampil</Label>
+                            <Label htmlFor="item_rows">Show</Label>
                             <select
                                 id="item_rows"
                                 value={itemRowsPerPage}
@@ -1101,12 +1074,12 @@ export default function MenuIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedItems.length} dari {visibleItems.length} data.
+                        Showing {paginatedItems.length} of {visibleItems.length} records.
                     </p>
 
                     {visibleItems.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada item menu pada cabang ini.
+                            No menu items in this branch.
                         </p>
                     ) : (
                         <>
@@ -1132,11 +1105,11 @@ export default function MenuIndex({
 
                                         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Harga</p>
+                                                <p className="text-neutral-500">Price</p>
                                                 <p className="font-medium text-[#1d1d1d]">{currencyFormatter.format(item.price)}</p>
                                             </div>
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Stok</p>
+                                                <p className="text-neutral-500">Stock</p>
                                                 <p className="font-medium text-[#1d1d1d]">{item.track_inventory ? (item.stock_quantity ?? 0) : '-'}</p>
                                             </div>
                                         </div>
@@ -1166,7 +1139,7 @@ export default function MenuIndex({
                                                         <Form
                                                             {...destroyItem.form([item.id])}
                                                             onSubmit={(event) => {
-                                                                if (!confirm(`Hapus item ${item.name}?`)) {
+                                                                if (!confirm(`Delete item ${item.name}?`)) {
                                                                     event.preventDefault();
                                                                 }
                                                             }}
@@ -1179,7 +1152,7 @@ export default function MenuIndex({
                                                                         className="w-full text-left text-rose-700"
                                                                     >
                                                                         <Trash2 className="size-4" />
-                                                                        Hapus
+                                                                        Delete
                                                                     </button>
                                                                 </DropdownMenuItem>
                                                             )}
@@ -1196,14 +1169,14 @@ export default function MenuIndex({
                                 <table className="w-full min-w-[980px] text-sm">
                                 <thead className="bg-[#fff6f8]">
                                     <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
-                                        <th className="px-3 py-2">Nama</th>
-                                        <th className="px-3 py-2">Kategori</th>
-                                        <th className="px-3 py-2">Harga</th>
-                                        <th className="px-3 py-2">Ketersediaan</th>
-                                        <th className="px-3 py-2">Stok</th>
-                                        <th className="px-3 py-2">Reset Stok</th>
+                                        <th className="px-3 py-2">Name</th>
+                                        <th className="px-3 py-2">Category</th>
+                                        <th className="px-3 py-2">Price</th>
+                                        <th className="px-3 py-2">Availability</th>
+                                        <th className="px-3 py-2">Stock</th>
+                                        <th className="px-3 py-2">Reset Stock</th>
                                         <th className="px-3 py-2">Slug</th>
-                                        <th className="px-3 py-2">Aksi</th>
+                                        <th className="px-3 py-2">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1253,7 +1226,7 @@ export default function MenuIndex({
                                                             <Form
                                                                 {...destroyItem.form([item.id])}
                                                                 onSubmit={(event) => {
-                                                                    if (!confirm(`Hapus item ${item.name}?`)) {
+                                                                    if (!confirm(`Delete item ${item.name}?`)) {
                                                                         event.preventDefault();
                                                                     }
                                                                 }}
@@ -1266,7 +1239,7 @@ export default function MenuIndex({
                                                                             className="w-full text-left text-rose-700"
                                                                         >
                                                                             <Trash2 className="size-4" />
-                                                                            Hapus
+                                                                            Delete
                                                                         </button>
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -1292,8 +1265,8 @@ export default function MenuIndex({
                                 onClick={() => setShowAllItemsMobileRows((previous) => !previous)}
                             >
                                 {showAllItemsMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedItems.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedItems.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -1301,7 +1274,7 @@ export default function MenuIndex({
                     {visibleItems.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentItemPage} dari {itemTotalPages}
+                                Page {currentItemPage} of {itemTotalPages}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -1337,9 +1310,9 @@ export default function MenuIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-lg">
                         <DialogHeader>
-                            <DialogTitle>Edit Kategori</DialogTitle>
+                            <DialogTitle>Edit Category</DialogTitle>
                             <DialogDescription>
-                                Ubah data kategori langsung dari popup.
+                                Update category data directly from this dialog.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -1354,7 +1327,7 @@ export default function MenuIndex({
                                         <input type="hidden" name="branch_id" value={editingCategory.branch_id} />
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="edit_category_name">Nama kategori</Label>
+                                            <Label htmlFor="edit_category_name">Category name</Label>
                                             <Input
                                                 id="edit_category_name"
                                                 name="name"
@@ -1365,7 +1338,7 @@ export default function MenuIndex({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="edit_category_sort">Urutan</Label>
+                                            <Label htmlFor="edit_category_sort">Sort order</Label>
                                             <Input
                                                 id="edit_category_sort"
                                                 type="number"
@@ -1386,19 +1359,19 @@ export default function MenuIndex({
                                                 defaultChecked={editingCategory.is_active}
                                                 className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
                                             />
-                                            <Label htmlFor="edit_category_active">Aktif</Label>
+                                            <Label htmlFor="edit_category_active">Active</Label>
                                         </div>
 
                                         <div className="flex justify-end gap-2">
                                             <Button type="button" variant="outline" onClick={() => setEditingCategory(null)}>
-                                                Batal
+                                                Cancel
                                             </Button>
                                             <Button
                                                 type="submit"
                                                 className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                 disabled={processing}
                                             >
-                                                {processing ? 'Menyimpan...' : 'Simpan perubahan'}
+                                                {processing ? 'Saving...' : 'Save Changes'}
                                             </Button>
                                         </div>
 
@@ -1420,9 +1393,9 @@ export default function MenuIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle>Edit Item Menu</DialogTitle>
+                            <DialogTitle>Edit Menu Item</DialogTitle>
                             <DialogDescription>
-                                Update detail item menu melalui popup.
+                                Update menu item details in this dialog.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -1443,7 +1416,7 @@ export default function MenuIndex({
                                             <input type="hidden" name="branch_id" value={editingItem.branch_id} />
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="edit_item_category_id">Kategori</Label>
+                                                <Label htmlFor="edit_item_category_id">Category</Label>
                                                 <select
                                                     id="edit_item_category_id"
                                                     name="menu_category_id"
@@ -1461,13 +1434,13 @@ export default function MenuIndex({
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="edit_item_name">Nama item</Label>
+                                                <Label htmlFor="edit_item_name">Item name</Label>
                                                 <Input id="edit_item_name" name="name" defaultValue={editingItem.name} required />
                                                 <InputError message={errors.name} />
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="edit_item_price">Harga</Label>
+                                                <Label htmlFor="edit_item_price">Price</Label>
                                                 <input
                                                     type="hidden"
                                                     name="price"
@@ -1486,7 +1459,7 @@ export default function MenuIndex({
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="edit_item_description">Deskripsi</Label>
+                                                <Label htmlFor="edit_item_description">Description</Label>
                                                 <textarea
                                                     id="edit_item_description"
                                                     name="description"
@@ -1499,7 +1472,7 @@ export default function MenuIndex({
 
                                             <div className="grid gap-2">
                                                 <Label htmlFor="edit_item_customization_options">
-                                                    Opsi dinamis (mudah diisi)
+                                                    Customization options
                                                 </Label>
                                                 <input
                                                     type="hidden"
@@ -1518,7 +1491,7 @@ export default function MenuIndex({
                                                                         ),
                                                                     );
                                                                 }}
-                                                                placeholder="Label (contoh: Pedas)"
+                                                                placeholder="Label (example: Pedas)"
                                                             />
                                                             <Input
                                                                 value={row.values}
@@ -1529,7 +1502,7 @@ export default function MenuIndex({
                                                                         ),
                                                                     );
                                                                 }}
-                                                                placeholder="Nilai dipisah koma (contoh: 1,2,3,4)"
+                                                                placeholder="Values separated by commas (example: mild,medium,hot)"
                                                             />
                                                             <Button
                                                                 type="button"
@@ -1544,7 +1517,7 @@ export default function MenuIndex({
                                                                     });
                                                                 }}
                                                             >
-                                                                Hapus
+                                                                Delete
                                                             </Button>
                                                         </div>
                                                     ))}
@@ -1563,16 +1536,16 @@ export default function MenuIndex({
                                                         ]);
                                                     }}
                                                 >
-                                                    Tambah Opsi
+                                                    Add Option
                                                 </Button>
                                                 <p className="text-xs text-neutral-500">
-                                                    Isi label dan nilai tanpa format rumit.
+                                                    Enter simple labels and values without a complex format.
                                                 </p>
                                                 <InputError message={errors.customization_options} />
                                             </div>
 
                                             <div className="grid gap-2">
-                                                <Label htmlFor="edit_item_image">Upload gambar baru</Label>
+                                                <Label htmlFor="edit_item_image">Upload new image</Label>
                                                 <Input
                                                     id="edit_item_image"
                                                     name="image"
@@ -1586,10 +1559,10 @@ export default function MenuIndex({
                                                         rel="noopener noreferrer"
                                                         className="text-xs font-medium text-[#8f1e31] hover:text-[#b11226]"
                                                     >
-                                                        Lihat gambar saat ini
+                                                        View current image
                                                     </a>
                                                 ) : (
-                                                    <p className="text-xs text-neutral-500">Belum ada gambar.</p>
+                                                    <p className="text-xs text-neutral-500">No image.</p>
                                                 )}
                                                 <InputError message={errors.image} />
                                             </div>
@@ -1605,7 +1578,7 @@ export default function MenuIndex({
                                                         defaultChecked={editingItem.is_available}
                                                         className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
                                                     />
-                                                    <Label htmlFor="edit_item_is_available">Item tersedia</Label>
+                                                    <Label htmlFor="edit_item_is_available">Item available</Label>
 
                                                     <input type="hidden" name="track_inventory" value="0" />
                                                     <input
@@ -1634,7 +1607,7 @@ export default function MenuIndex({
                                                 <div className="grid gap-2 md:grid-cols-2">
                                                     <div className="grid gap-2">
                                                         <Label htmlFor="edit_item_stock_reset_frequency">
-                                                            Reset stok
+                                                            Reset stock
                                                         </Label>
                                                         <select
                                                             id="edit_item_stock_reset_frequency"
@@ -1642,7 +1615,7 @@ export default function MenuIndex({
                                                             defaultValue={editingItem.stock_reset_frequency ?? ''}
                                                             className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                                         >
-                                                            <option value="">Tidak otomatis</option>
+                                                            <option value="">No automatic reset</option>
                                                             <option value="daily">Daily</option>
                                                             <option value="weekly">Weekly</option>
                                                             <option value="monthly">Monthly</option>
@@ -1668,14 +1641,14 @@ export default function MenuIndex({
 
                                             <div className="flex justify-end gap-2">
                                                 <Button type="button" variant="outline" onClick={closeItemEditor}>
-                                                    Batal
+                                                    Cancel
                                                 </Button>
                                                 <Button
                                                     type="submit"
                                                     className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                     disabled={processing}
                                                 >
-                                                    {processing ? 'Menyimpan...' : 'Simpan perubahan'}
+                                                    {processing ? 'Saving...' : 'Save Changes'}
                                                 </Button>
                                             </div>
 

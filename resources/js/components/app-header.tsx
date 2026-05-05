@@ -93,12 +93,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const rightNavItems: NavItem[] = [
         {
-            title: 'Papan Dapur',
+            title: 'Kitchen',
             href: withBranchScope(kitchenIndex()),
             icon: UtensilsCrossed,
         },
         {
-            title: 'Pembayaran',
+            title: 'Payments',
             href: paymentsUrl,
             icon: BadgeDollarSign,
         },
@@ -117,7 +117,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             badge: newQrOrdersCount,
         },
         {
-            title: 'Pesanan Kasir',
+            title: 'Cashier',
             href: cashierOrdersUrl,
             icon: ShoppingCart,
         },
@@ -128,39 +128,39 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const searchablePages = [
         {
-            title: 'Ringkasan',
-            description: 'Lihat metrik operasional utama.',
+            title: 'Overview',
+            description: 'View key operational metrics.',
             href: dashboardUrl,
             icon: LayoutGrid,
-            keywords: ['overview', 'dashboard', 'ringkasan'],
+            keywords: ['overview', 'dashboard'],
         },
         {
-            title: 'Cabang',
-            description: 'Kelola daftar cabang restoran.',
+            title: 'Branches',
+            description: 'Manage restaurant branches.',
             href: withBranchScope(branchesIndex()),
             icon: Building2,
-            keywords: ['branch', 'cabang'],
+            keywords: ['branch'],
         },
         {
-            title: 'Meja',
-            description: 'Kelola meja dan posisi duduk.',
+            title: 'Tables',
+            description: 'Manage tables and seating.',
             href: withBranchScope(diningTablesIndex()),
             icon: Table,
-            keywords: ['meja', 'table'],
+            keywords: ['table'],
         },
         {
             title: 'Menu',
-            description: 'Atur kategori dan item menu.',
+            description: 'Manage menu categories and items.',
             href: withBranchScope(menuIndex()),
             icon: NotebookText,
-            keywords: ['menu', 'kategori', 'item'],
+            keywords: ['menu', 'category', 'item'],
         },
         ...(canManagePromos
             ? [
                   {
-                      title: 'Promo',
+                      title: 'Promos',
                       description:
-                          'Kelola voucher manual, paket hemat, bonus item, dan repeat order per cabang.',
+                          'Manage vouchers, bundles, bonus items, and repeat-order campaigns.',
                       href: withBranchScope(promosIndex()),
                       icon: TicketPercent,
                       keywords: [
@@ -175,94 +175,93 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             : []),
         {
             title: 'QR Orders',
-            description: 'Pantau pesanan dari QR menu.',
+            description: 'Monitor orders from the QR menu.',
             href: ordersUrl,
             icon: ScanLine,
-            keywords: ['order', 'pesanan', 'qr'],
+            keywords: ['order', 'qr'],
         },
         {
-            title: 'Pesanan Kasir',
-            description: 'Input pesanan langsung dari kasir tanpa QR.',
+            title: 'Cashier Orders',
+            description: 'Create direct cashier orders without QR scanning.',
             href: cashierOrdersUrl,
             icon: ShoppingCart,
-            keywords: ['cashier', 'kasir', 'order', 'pesanan'],
+            keywords: ['cashier', 'order'],
         },
         {
-            title: 'Papan Dapur',
-            description: 'Proses antrian pesanan dapur.',
+            title: 'Kitchen Board',
+            description: 'Process the kitchen order queue.',
             href: withBranchScope(kitchenIndex()),
             icon: UtensilsCrossed,
-            keywords: ['kitchen', 'dapur'],
+            keywords: ['kitchen'],
         },
         {
-            title: 'Pembayaran',
-            description: 'Kelola pembayaran dan riwayat transaksi.',
+            title: 'Payments',
+            description: 'Manage payments and transaction history.',
             href: paymentsUrl,
             icon: BadgeDollarSign,
-            keywords: ['payment', 'pembayaran', 'transaksi'],
+            keywords: ['payment', 'transaction'],
         },
         ...(canManageTaxSettings
             ? [
                   {
-                      title: 'Pajak & Service',
+                      title: 'Tax & Service',
                       description:
-                          'Atur pajak dan service charge per cabang tanpa masuk menu settings.',
+                          'Manage tax and service charge rates by branch.',
                       href: withBranchScope(taxServiceChargeIndex()),
                       icon: Landmark,
-                      keywords: ['pajak', 'service', 'tax', 'charge'],
+                      keywords: ['service', 'tax', 'charge'],
                   },
               ]
             : []),
         ...(canManageSupplyChain
             ? [
                   {
-                      title: 'Bahan Baku',
+                      title: 'Ingredients',
                       description:
-                          'Pantau stok bahan baku, supplier utama, dan batas minimum per cabang.',
+                          'Monitor ingredients, suppliers, and minimum stock by branch.',
                       href: withBranchScope(supplyChainIngredientsIndex()),
                       icon: Package,
                       keywords: [
                           'supply chain',
-                          'stok',
+                          'stock',
                           'ingredient',
-                          'bahan baku',
                       ],
                   },
                   {
-                      title: 'Resep',
+                      title: 'Recipes',
                       description:
-                          'Atur komposisi bahan baku per menu agar stok terpotong otomatis saat order selesai.',
+                          'Configure ingredient usage per menu item.',
                       href: withBranchScope(supplyChainRecipesIndex()),
                       icon: ChefHat,
-                      keywords: ['resep', 'bom', 'recipe', 'menu'],
+                      keywords: ['recipe', 'menu'],
                   },
                   {
                       title: 'Supplier',
-                      description: 'Kelola vendor bahan baku per cabang.',
+                      description: 'Manage ingredient vendors by branch.',
                       href: withBranchScope(suppliersIndex()),
                       icon: Truck,
-                      keywords: ['supplier', 'vendor', 'pemasok'],
+                      keywords: ['supplier', 'vendor'],
                   },
                   {
-                      title: 'Mutasi Stok',
+                      title: 'Stock Moves',
                       description:
-                          'Lihat riwayat keluar-masuk stok bahan baku.',
+                          'Review ingredient stock movement history.',
                       href: withBranchScope(stockTransactionsIndex()),
                       icon: ArrowLeftRight,
-                      keywords: ['mutasi', 'ledger', 'stock transaction'],
+                      keywords: ['ledger', 'stock transaction'],
                   },
                   {
-                      title: 'Laporan Supply Chain',
+                      title: 'Supply Chain Reports',
                       description:
-                          'Pantau nilai stok, bahan low stock, supplier, dan konsumsi bahan untuk owner.',
+                          'Review stock value, low stock items, suppliers, and ingredient usage.',
                       href: withBranchScope(supplyChainReportsIndex()),
                       icon: BarChart3,
                       keywords: [
-                          'laporan supply chain',
-                          'stok',
+                          'supply chain report',
+                          'stock',
                           'supplier',
                           'restock',
-                          'pemakaian bahan',
+                          'ingredient usage',
                       ],
                   },
               ]
@@ -270,12 +269,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         ...(canViewReports
             ? [
                   {
-                      title: 'Laporan',
+                      title: 'Reports',
                       description:
-                          'Pantau omzet, transaksi, dan performa cabang.',
+                          'Monitor revenue, transactions, and branch performance.',
                       href: reportsUrl,
                       icon: BarChart3,
-                      keywords: ['laporan', 'report', 'omzet', 'analitik'],
+                      keywords: ['report', 'revenue', 'analytics'],
                   },
               ]
             : []),
@@ -339,7 +338,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                 <div className="flex h-16 w-full items-center px-4">
                     <SidebarTrigger
                         className="mr-2 h-9 w-9 text-neutral-700 hover:bg-neutral-100"
-                        title="Tampilkan/sembunyikan sidebar"
+                        title="Show/hide sidebar"
                     />
 
                     <Link
@@ -459,9 +458,9 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
             >
                 <DialogContent className="border-[#efd3d8] bg-white sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Cari Halaman</DialogTitle>
+                        <DialogTitle>Search Pages</DialogTitle>
                         <DialogDescription>
-                            Ketik nama halaman, lalu pilih untuk berpindah.
+                            Type a page name, then choose where to go.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -471,7 +470,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                             onChange={(event) =>
                                 setSearchQuery(event.target.value)
                             }
-                            placeholder="Contoh: pembayaran, menu, meja..."
+                            placeholder="Example: payments, menu, tables..."
                             onKeyDown={(event) => {
                                 if (
                                     event.key === 'Enter' &&
@@ -512,7 +511,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 </div>
                             ) : (
                                 <p className="px-4 py-5 text-sm text-neutral-500">
-                                    Halaman tidak ditemukan.
+                                    No pages found.
                                 </p>
                             )}
                         </div>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Branches\BranchController;
+use App\Http\Controllers\Branches\BranchPreferenceController;
 use App\Http\Controllers\Cashier\CashierOrderController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiningTables\DiningTableController;
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('assistant/history', [OwnerAssistantController::class, 'history'])->name('assistant.history');
     Route::post('assistant', OwnerAssistantController::class)->name('assistant.ask');
+    Route::post('branch-preference', BranchPreferenceController::class)->name('branch-preference.update');
 
     // Branch management
     Route::get('branches', [BranchController::class, 'index'])->name('branches.index');

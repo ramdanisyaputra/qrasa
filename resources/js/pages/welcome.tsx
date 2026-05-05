@@ -71,43 +71,43 @@ type FaqItem = {
 };
 
 const navLinks: NavLink[] = [
-    { label: 'Cara Kerja', href: '#cara-kerja' },
-    { label: 'Fitur', href: '#fitur' },
+    { label: 'How It Works', href: '#cara-kerja' },
+    { label: 'Features', href: '#fitur' },
     { label: 'FAQ', href: '#faq' },
 ];
 
 const heroHighlights = [
-    'Tanpa aplikasi untuk pelanggan',
-    'Order masuk realtime ke kasir',
+    'No customer app required',
+    'Orders arrive in real time at the cashier',
 ];
 
 const heroStats: HighlightStat[] = [
     {
         value: '100+',
-        label: 'warung, kafe, dan restoran mulai digital bareng QRasa',
+        label: 'food stalls, cafes, and restaurants start digital with QRasa',
     },
     {
-        value: '< 1 jam',
-        label: 'estimasi onboarding untuk outlet yang sudah siap perangkat',
+        value: '< 1 hour',
+        label: 'estimated onboarding for outlets with prepared data',
     },
     {
-        value: '3 langkah',
-        label: 'scan QR, pilih menu, pesanan langsung masuk',
+        value: '3 steps',
+        label: 'scan QR, choose menu, and send orders directly',
     },
 ];
 
-const heroGuestPreviewCategories = ['Semua', 'Makanan', 'Minuman'];
+const heroGuestPreviewCategories = ['All', 'Food', 'Drinks'];
 
 const heroGuestPreviewItems = [
     {
         name: 'Nasi Goreng Special',
-        description: 'Paling laris hari ini',
+        description: 'Best seller today',
         price: 'Rp 32.000',
         accent: 'border-[#f2d4da] bg-[#fff8f9]',
     },
     {
         name: 'Es Teh Jumbo',
-        description: 'Favorit untuk sharing',
+        description: 'A favorite for sharing',
         price: 'Rp 12.000',
         accent: 'border-[#edf1f5] bg-[#fbfdff]',
     },
@@ -131,7 +131,7 @@ const brandLoop = [
     'Ayam Makmur',
     'Kopi Sudut',
     'Rasa Pesisir',
-    'Dapur Saji',
+    'Kitchen Saji',
     'Kedai Rempah',
     'Bakmi 27',
     'Sate Ruang Tengah',
@@ -139,21 +139,21 @@ const brandLoop = [
 
 const workflowSteps: WorkflowStep[] = [
     {
-        title: 'Scan & Pesan',
+        title: 'Scan & Order',
         description:
-            'Pelanggan tinggal scan QR di meja, lihat menu, lalu kirim pesanan langsung dari HP.',
+            'Customers scan the QR at the table, view the menu, and send orders directly from their phone.',
         icon: ScanQrCode,
     },
     {
-        title: 'Sistem Otomatis',
+        title: 'Automated Flow',
         description:
-            'Order langsung masuk ke kasir dan tim dapur tanpa catat ulang atau salah dengar.',
+            'Orders arrive directly at the cashier and kitchen without repeated writing or misheard items.',
         icon: TabletSmartphone,
     },
     {
-        title: 'Manajemen Mudah',
+        title: 'Easy Management',
         description:
-            'Owner bisa pantau meja, transaksi, stok, dan performa harian dari satu tempat.',
+            'Owners can monitor tables, transactions, stock, and daily performance from one place.',
         icon: LayoutDashboard,
     },
 ];
@@ -162,111 +162,111 @@ const coreFeatures: FeatureCard[] = [
     {
         title: 'Menu Digital',
         description:
-            'Update menu, harga, foto, dan status stok dalam hitungan detik tanpa cetak ulang.',
+            'Update menus, prices, photos, and stock status in seconds without reprinting.',
         icon: Store,
-        badge: 'Cepat diupdate',
+        badge: 'Fast updates',
         bullets: [
-            'Menu selalu akurat',
-            'Promo mudah ditampilkan',
-            'Lebih rapi untuk pelanggan',
+            'Menus stay accurate',
+            'Promos are easy to show',
+            'Cleaner customer experience',
         ],
     },
     {
-        title: 'Manajemen Meja',
+        title: 'Table Management',
         description:
-            'Lihat meja kosong, aktif, menunggu order, sampai siap bayar secara realtime.',
+            'See empty, active, waiting, and ready-to-pay tables in real time.',
         icon: BadgeCheck,
-        badge: 'Realtime status',
+        badge: 'Real-time status',
         bullets: [
-            'Kurangi miskom antar staff',
-            'Bantu saat jam sibuk',
-            'Monitoring outlet lebih rapi',
+            'Reduce staff miscommunication',
+            'Helps during rush hours',
+            'More organized outlet monitoring',
         ],
     },
     {
-        title: 'Pembayaran Terpusat',
+        title: 'Centralized Payments',
         description:
-            'Cash, transfer, QRIS, atau kartu bisa diproses dari dashboard kasir yang sama.',
+            'Cash, transfer, QRIS, or card payments can be processed from the same cashier dashboard.',
         icon: WalletCards,
-        badge: 'Satu dashboard',
+        badge: 'One dashboard',
         bullets: [
-            'Kasir lebih cepat',
-            'Riwayat transaksi jelas',
-            'Closing harian lebih gampang',
+            'Faster cashier work',
+            'Clear transaction history',
+            'Easier daily closing',
         ],
     },
 ];
 
 const advancedFeatures: FeatureCard[] = [
     {
-        title: 'Promo & Paket Hemat',
+        title: 'Promos & Bundles',
         description:
-            'Buat voucher, bonus item, paket hemat, sampai promo repeat order tanpa hitung manual di kasir.',
+            'Create vouchers, bonus items, bundles, and repeat-order promos without manual cashier calculations.',
         icon: TicketPercent,
-        badge: 'Dorong repeat order',
+        badge: 'Encourage repeat orders',
         bullets: [
             'Voucher manual',
-            'Promo otomatis',
-            'Cocok untuk QR, kasir, dan take away',
+            'Automatic promos',
+            'Works for QR, cashier, and takeaway',
         ],
     },
     {
         title: 'Supply Chain',
         description:
-            'Bahan baku, resep, supplier, dan mutasi stok saling nyambung supaya operasional lebih siap.',
+            'Ingredients, recipes, suppliers, and stock movements stay connected so operations are better prepared.',
         icon: PackageCheck,
-        badge: 'Stok lebih terjaga',
+        badge: 'Better stock control',
         bullets: [
-            'Resep per menu',
-            'Stok potong otomatis',
-            'Restock lebih terencana',
+            'Recipes per menu',
+            'Automatic stock deduction',
+            'Better planned restocking',
         ],
     },
     {
-        title: 'Laporan Owner',
+        title: 'Owner Reports',
         description:
-            'Lihat omzet, sumber order, menu laris, dan performa cabang dari laporan yang enak dibaca owner.',
+            'See revenue, order sources, best-selling menus, and branch performance in owner-friendly reports.',
         icon: ReceiptText,
-        badge: 'Siap ambil keputusan',
+        badge: 'Decision-ready',
         bullets: [
             'Chart per filter',
             'Export owner-ready',
-            'Lebih cepat ambil keputusan',
+            'Faster decision-making',
         ],
     },
 ];
 
 const aiAssistantHighlights = [
-    'Cek penjualan, menu terlaris, sumber order, dan jam ramai secara realtime',
-    'Lihat promo yang paling efektif tanpa bongkar banyak halaman',
-    'Dapat saran operasional, stok, dan restock yang lebih relevan',
-    'Jawaban cepat dalam bahasa yang gampang dipahami owner',
+    'Check sales, best-selling menus, order sources, and busy hours in real time',
+    'See the most effective promos without opening many pages',
+    'Get more relevant operations, stock, and restock suggestions',
+    'Fast answers in language owners can understand',
 ];
 
 const promoPreviewCampaigns = [
     {
         name: 'Paket Hemat Siang',
         badge: 'Auto',
-        detail: 'Nasi Ayam + Es Teh jadi Rp 27.000',
-        meta: 'QR Menu • Kasir • Take Away',
+        detail: 'Chicken rice + iced tea at Rp 27.000',
+        meta: 'QR Menu • Cashier • Takeaway',
     },
     {
-        name: 'Beli 2 Kopi Bonus Donat',
+        name: 'Buy 2 Coffees, Get a Donut',
         badge: 'Bonus',
-        detail: 'Bonus item otomatis tanpa input manual kasir',
-        meta: 'Cocok untuk jam sore dan repeat order',
+        detail: 'Bonus item applies automatically without cashier input',
+        meta: 'Great for afternoon traffic and repeat orders',
     },
     {
         name: 'BALIKLAGI10',
         badge: 'Voucher',
-        detail: 'Customer order ke-2 dapat potongan 10%',
-        meta: 'Bisa dipakai untuk kampanye loyalti outlet',
+        detail: 'Customers get 10% off on their second order',
+        meta: 'Useful for outlet loyalty campaigns',
     },
 ];
 
 const promoPreviewPerformance = [
     {
-        label: 'Take Away',
+        label: 'Takeaway',
         count: '6x',
         progress: 78,
         tone: 'bg-[#ea580c]',
@@ -278,7 +278,7 @@ const promoPreviewPerformance = [
         tone: 'bg-[#b11226]',
     },
     {
-        label: 'Kasir',
+        label: 'Cashier',
         count: '3x',
         progress: 44,
         tone: 'bg-[#2563eb]',
@@ -296,7 +296,7 @@ const ownerReportBars = [
 
 const ownerReportSources = [
     { label: 'QR Menu', value: '42%', tone: 'bg-[#b11226]/10 text-[#b11226]' },
-    { label: 'Take Away', value: '27%', tone: 'bg-[#fff7ed] text-[#ea580c]' },
+    { label: 'Takeaway', value: '27%', tone: 'bg-[#fff7ed] text-[#ea580c]' },
     { label: 'Gojek', value: '18%', tone: 'bg-[#ecfdf3] text-[#15803d]' },
     { label: 'Grab', value: '13%', tone: 'bg-[#eef2ff] text-[#4338ca]' },
 ];
@@ -323,49 +323,49 @@ const supplyChainAlerts = [
 ];
 
 const aiAssistantPreview = [
-    'Nasi Goreng Special masih jadi menu terlaris minggu ini',
-    'Puncak order paling ramai ada di jam 19.00 - 21.00',
-    'Promo Paket Hemat Siang paling sering terpakai dari source Take Away',
-    'Stok ayam dan sambal sebaiknya ditambah sebelum jam sibuk',
+    'Nasi Goreng Special is still this week’s best seller',
+    'Peak orders happen around 19.00 - 21.00',
+    'Paket Hemat Siang is used most often from takeaway orders',
+    'Chicken and chili stock should be increased before rush hour',
 ];
 
 const testimonials: Testimonial[] = [
     {
-        quote: 'Weekend sekarang jauh lebih tenang. Pelanggan scan QR sendiri, kasir tinggal fokus closing dan dapur jadi lebih rapi.',
+        quote: 'Weekends are much calmer now. Customers scan the QR themselves, cashiers can focus on closing and the kitchen stays more organized.',
         author: 'Budi',
         role: 'Owner Ayam Makmur',
         initials: 'BM',
     },
     {
-        quote: 'Sebelumnya sering ada order nyasar saat ramai. Setelah pakai QRasa, alur order lebih jelas dan staff tidak kewalahan.',
+        quote: 'Before QRasa, rush-hour orders were often misrouted. Now the flow is clearer and staff are less overwhelmed.',
         author: 'Siti',
         role: 'Owner Kopi Sudut',
         initials: 'SS',
     },
     {
-        quote: 'Saya suka karena laporan harian langsung siap. Tidak perlu rekap manual lagi sebelum tutup toko.',
+        quote: 'I like that daily reports are ready right away. We no longer need manual recaps before closing.',
         author: 'Rendra',
-        role: 'Owner Dapur Saji',
+        role: 'Owner Kitchen Saji',
         initials: 'RD',
     },
 ];
 
 const faqs: FaqItem[] = [
     {
-        question: 'Perlu install aplikasi untuk pelanggan?',
-        answer: 'Tidak perlu. Pelanggan cukup scan QR dari kamera HP, lalu menu langsung terbuka di browser.',
+        question: 'Do customers need to install an app?',
+        answer: 'No. Customers simply scan the QR from their phone camera and the menu opens directly in the browser.',
     },
     {
-        question: 'Butuh alat mahal untuk mulai pakai QRasa?',
-        answer: 'Tidak. Anda bisa mulai dari tablet, laptop, atau HP yang sudah ada selama punya browser dan koneksi internet.',
+        question: 'Do I need expensive hardware to start using QRasa?',
+        answer: 'No. You can start with an existing tablet, laptop, or phone as long as it has a browser and internet connection.',
     },
     {
-        question: 'Setup awalnya susah atau butuh teknisi?',
-        answer: 'Setup dibuat sesederhana mungkin. Tim QRasa bisa bantu onboarding, isi menu awal, dan penyesuaian operasional dasar.',
+        question: 'Is the initial setup difficult or does it need a technician?',
+        answer: 'Setup is designed to be simple. The QRasa team can help with onboarding, initial menu entry, and basic operation adjustments.',
     },
     {
-        question: 'Apakah cocok untuk warung kecil juga?',
-        answer: 'Cocok. QRasa dibuat supaya warung, kafe kecil, dan UMKM kuliner bisa mulai digital tanpa operasional yang ribet.',
+        question: 'Is QRasa suitable for small food stalls too?',
+        answer: 'Yes. QRasa is built so food stalls, small cafes, and culinary MSMEs can go digital without complicated operations.',
     },
 ];
 
@@ -488,15 +488,15 @@ export default function Welcome({
           ? register()
           : login();
     const primaryLabel = auth.user
-        ? 'Buka Dashboard'
+        ? 'Open Dashboard'
         : canRegister
-          ? 'Coba Gratis Sekarang'
-          : 'Masuk untuk Mulai';
+          ? 'Try Free Now'
+          : 'Log in to Start';
     const finalPrimaryLabel = auth.user
-        ? 'Buka Dashboard'
+        ? 'Open Dashboard'
         : canRegister
-          ? 'Daftar Sekarang'
-          : 'Masuk Sekarang';
+          ? 'Register Now'
+          : 'Log in Now';
 
     const revealProps = shouldReduceMotion
         ? {}
@@ -513,7 +513,7 @@ export default function Welcome({
 
         let frameId = 0;
         let isMounted = true;
-        let lenis: { destroy: () => void; raf: (time: number) => void } | null =
+        let lenis: { destroy: () => void; raf: (teame: number) => void } | null =
             null;
 
         const setupLenis = async () => {
@@ -531,8 +531,8 @@ export default function Welcome({
                 easing: (t: number) => 1 - Math.pow(1 - t, 4),
             });
 
-            const raf = (time: number) => {
-                lenis?.raf(time);
+            const raf = (teame: number) => {
+                lenis?.raf(teame);
                 frameId = window.requestAnimationFrame(raf);
             };
 
@@ -554,7 +554,7 @@ export default function Welcome({
 
     return (
         <>
-            <Head title="QRasa | Sistem Kasir Restoran + QR Menu Ordering">
+            <Head title="QRasa | Restaurant Cashier System + QR Menu Ordering">
                 <link rel="preconnect" href="https://fonts.bunny.net" />
                 <link
                     href="https://fonts.bunny.net/css?family=plus-jakarta-sans:500,600,700,800|inter:400,500,600,700"
@@ -593,8 +593,7 @@ export default function Welcome({
                                             QRasa
                                         </p>
                                         <p className="hidden truncate text-xs text-[#6b7280] sm:block">
-                                            QR menu ordering + sistem kasir
-                                            restoran
+                                            QR menu ordering + restaurant cashier
                                         </p>
                                     </div>
                                 </a>
@@ -617,14 +616,14 @@ export default function Welcome({
                                             href={login()}
                                             className="hidden rounded-full px-4 py-2 text-sm font-medium text-[#4b5563] transition hover:bg-[#f8fafc] hover:text-[#111827] md:inline-flex"
                                         >
-                                            Masuk
+                                            Log in
                                         </Link>
                                     )}
 
                                     {!auth.user && (
                                         <Link
                                             href={login()}
-                                            aria-label="Masuk"
+                                            aria-label="Log in"
                                             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e7ebf0] bg-white text-[#4b5563] transition hover:border-[#f0d4d9] hover:text-[#b11226] md:hidden"
                                         >
                                             <LayoutDashboard className="h-4 w-4" />
@@ -672,7 +671,7 @@ export default function Welcome({
                                         >
                                             {auth.user
                                                 ? 'Dashboard'
-                                                : 'Coba Gratis'}
+                                                : 'Try Free'}
                                         </SmartLink>
                                     </motion.div>
 
@@ -685,8 +684,8 @@ export default function Welcome({
                                         }
                                         aria-label={
                                             mobileNavOpen
-                                                ? 'Tutup navigasi'
-                                                : 'Buka navigasi'
+                                                ? 'Close navigation'
+                                                : 'Open navigation'
                                         }
                                         aria-expanded={mobileNavOpen}
                                         aria-controls="mobile-nav"
@@ -749,7 +748,7 @@ export default function Welcome({
                                                         href={login()}
                                                         className="inline-flex items-center justify-center rounded-2xl border border-[#e7ebf0] bg-white px-4 py-3 text-sm font-semibold text-[#111827] transition hover:border-[#f0d4d9] hover:text-[#b11226]"
                                                     >
-                                                        Masuk
+                                                        Log in
                                                     </Link>
                                                 </div>
                                             )}
@@ -776,21 +775,18 @@ export default function Welcome({
                                 <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1.5 text-xs font-semibold text-[#b11226] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.45)]">
                                     <ShieldCheck className="h-4 w-4" />
                                     <span>
-                                        Dipercaya 100+ warung & restoran
+                                        Trusted by 100+ food stalls and restaurants
                                     </span>
                                 </div>
                                 <h1 className="max-w-3xl font-[Plus_Jakarta_Sans] text-[2rem] leading-[1.08] font-extrabold tracking-tight text-[#111827] sm:text-5xl sm:leading-[1.02] lg:text-6xl">
-                                    Kelola Pesanan & Kasir Restoran,
+                                    Manage Restaurant Orders & Cashier,
                                     <span className="text-[#b11226]">
                                         {' '}
-                                        Jauh Lebih Cepat
+                                        Much Faster
                                     </span>
                                 </h1>
                                 <p className="max-w-2xl text-sm leading-relaxed text-[#4b5563] sm:text-lg">
-                                    Pelanggan cukup scan QR, pesan langsung
-                                    masuk ke kasir dan dapur. QRasa bantu Anda
-                                    melayani lebih cepat tanpa harus tambah
-                                    staff.
+                                    Customers simply scan the QR and send orders directly to the cashier and kitchen. QRasa helps you serve faster without adding staff.
                                 </p>
                             </div>
 
@@ -890,8 +886,7 @@ export default function Welcome({
                                                         Warung Nusantara
                                                     </p>
                                                     <p className="mt-1 text-xs text-white/85">
-                                                        Meja 07 • Buka langsung
-                                                        dari QR
+                                                        Table 07 • Opens directly from QR
                                                     </p>
                                                 </div>
                                                 <div className="rounded-2xl bg-white/12 p-2.5">
@@ -902,8 +897,7 @@ export default function Welcome({
 
                                         <div className="space-y-3 p-3">
                                             <div className="rounded-2xl border border-[#efd3d8] bg-white px-3.5 py-2.5 text-sm text-[#9ca3af]">
-                                                Cari menu, minuman, atau
-                                                promo...
+                                                Search menu, drinks, or promos...
                                             </div>
 
                                             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -971,7 +965,7 @@ export default function Welcome({
                                                                             </p>
                                                                         </div>
                                                                         <span className="rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
-                                                                            Pilih
+                                                                            Choose
                                                                         </span>
                                                                     </div>
                                                                     <p className="mt-2 text-sm font-semibold text-[#b11226]">
@@ -989,7 +983,7 @@ export default function Welcome({
                                             <div className="rounded-[1.6rem] border border-[#f0dde1] bg-white p-3 shadow-[0_18px_35px_-30px_rgba(17,24,39,0.35)]">
                                                 <div className="flex items-center justify-between gap-3">
                                                     <p className="font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827] sm:text-base">
-                                                        Pesanan Anda
+                                                        Your Order
                                                     </p>
                                                     <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[11px] font-semibold text-[#b11226]">
                                                         {
@@ -1031,10 +1025,10 @@ export default function Welcome({
                                                     <div className="flex items-end justify-between gap-3">
                                                         <div>
                                                             <p className="text-[11px] font-medium text-[#6b7280]">
-                                                                Total pembayaran
+                                                                Payment total
                                                             </p>
                                                             <p className="mt-1 text-sm font-semibold text-[#111827]">
-                                                                Bayar di kasir
+                                                                Pay at cashier
                                                             </p>
                                                         </div>
                                                         <span className="font-[Plus_Jakarta_Sans] text-2xl leading-none font-bold text-[#111827] sm:text-[1.75rem]">
@@ -1044,7 +1038,7 @@ export default function Welcome({
                                                 </div>
 
                                                 <div className="mt-2.5 flex items-center justify-between rounded-2xl bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white">
-                                                    <span>Bayar Pesanan</span>
+                                                    <span>Pay Order</span>
                                                     <ArrowRight className="h-4 w-4" />
                                                 </div>
                                             </div>
@@ -1062,12 +1056,10 @@ export default function Welcome({
                     >
                         <div className="flex flex-col gap-3 text-center">
                             <p className="text-sm font-semibold tracking-[0.18em] text-[#6b7280] uppercase">
-                                Dipercaya oleh 100+ warung & restoran
+                                Trusted by 100+ food stalls and restaurants
                             </p>
                             <p className="mx-auto max-w-2xl text-sm text-[#6b7280] sm:text-base">
-                                Brand kecil sampai outlet yang lagi tumbuh pakai
-                                QRasa untuk bikin pelayanan lebih cepat dan
-                                transaksi lebih rapi.
+                                Small brands and growing outlets use QRasa to serve faster and keep transactions organized.
                             </p>
                         </div>
 
@@ -1110,9 +1102,9 @@ export default function Welcome({
                     >
                         <motion.div variants={itemVariants}>
                             <SectionHeading
-                                eyebrow="Cara Kerja"
-                                title="Tiga langkah sederhana untuk bikin operasional lebih cepat"
-                                description="Dari pelanggan duduk sampai pembayaran selesai, alurnya dibuat sesingkat mungkin agar tim Anda fokus melayani."
+                                eyebrow="How It Works"
+                                title="Three simple steps to speed up operations"
+                                description="From seated customers to completed payments, the flow stays short so your team can focus on service."
                             />
                         </motion.div>
 
@@ -1150,7 +1142,7 @@ export default function Welcome({
                                             {step.description}
                                         </p>
                                         <div className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#b11226]">
-                                            <span>Lihat alurnya</span>
+                                            <span>See the flow</span>
                                             <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                                         </div>
                                     </motion.article>
@@ -1167,9 +1159,9 @@ export default function Welcome({
                     >
                         <motion.div variants={itemVariants}>
                             <SectionHeading
-                                eyebrow="Fitur Inti"
-                                title="Fokus ke benefit yang paling terasa untuk operasional harian"
-                                description="QRasa bantu outlet Anda lebih cepat melayani, lebih mudah mengontrol meja, dan lebih rapi saat closing."
+                                eyebrow="Core Features"
+                                title="Focused on benefits you feel in daily operations"
+                                description="QRasa helps outlets serve faster, control tables more easily, and close each day more neatly."
                             />
                         </motion.div>
 
@@ -1227,9 +1219,9 @@ export default function Welcome({
                     <motion.section className="space-y-8 pb-16">
                         <motion.div variants={itemVariants}>
                             <SectionHeading
-                                eyebrow="Fitur Lanjutan"
-                                title="Fitur yang bantu outlet tumbuh tanpa bikin operasional tambah ribet"
-                                description="Promo, supply chain, laporan owner, dan AI assistant saling nyambung supaya keputusan harian lebih cepat diambil."
+                                eyebrow="Advanced Features"
+                                title="Features that help outlets grow without adding operational complexity"
+                                description="Promos, supply chain, owner reports, and the AI assistant connect so daily decisions happen faster."
                             />
                         </motion.div>
 
@@ -1304,22 +1296,18 @@ export default function Welcome({
                                         </div>
                                         <div className="space-y-2">
                                             <h3 className="font-[Plus_Jakarta_Sans] text-xl font-bold tracking-tight text-[#111827] sm:text-[2rem]">
-                                                Promo yang enak dipakai kasir,
-                                                owner, dan customer.
+                                                Promos that are easy for cashiers, owners, and customers.
                                             </h3>
                                             <p className="max-w-xl text-sm leading-relaxed text-[#6b7280] sm:text-base">
-                                                Atur paket hemat, bonus item,
-                                                voucher, sampai promo repeat
-                                                order dari satu tempat tanpa
-                                                hitung manual.
+                                                Manage bundles, bonus items, vouchers, and repeat-order promos from one place without manual calculations.
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="grid shrink-0 grid-cols-3 gap-2 text-center sm:w-[15rem]">
                                         {[
-                                            ['14x', 'dipakai hari ini'],
-                                            ['3', 'promo aktif'],
+                                            ['14x', 'used today'],
+                                            ['3', 'active promos'],
                                             ['10%', 'repeat promo'],
                                         ].map(([value, label]) => (
                                             <div
@@ -1361,7 +1349,7 @@ export default function Welcome({
                                                     </p>
                                                 </div>
                                                 <span className="rounded-2xl border border-[#e7ebf0] bg-[#fbfdff] px-3 py-1.5 text-xs font-semibold text-[#4b5563]">
-                                                    Aktif
+                                                    Active
                                                 </span>
                                             </div>
                                         </div>
@@ -1401,8 +1389,8 @@ export default function Welcome({
                                         <div className="mt-4 flex flex-wrap gap-2">
                                             {[
                                                 'QR Menu',
-                                                'Kasir',
-                                                'Take Away',
+                                        'Cashier',
+                                        'Takeaway',
                                             ].map((channel) => (
                                                 <span
                                                     key={channel}
@@ -1420,7 +1408,7 @@ export default function Welcome({
                                                 Performa Hari Ini
                                             </p>
                                             <span className="text-xs font-medium text-[#6b7280]">
-                                                14x terpakai
+                                                14x used
                                             </span>
                                         </div>
 
@@ -1471,15 +1459,13 @@ export default function Welcome({
                                         <div>
                                             <div className="inline-flex items-center gap-2 rounded-full border border-[#e5e7eb] bg-[#fbfdff] px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#111827] uppercase">
                                                 <ReceiptText className="h-3.5 w-3.5" />
-                                                <span>Preview Laporan</span>
+                                                <span>Preview Reports</span>
                                             </div>
                                             <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
-                                                Laporan yang langsung kebaca.
+                                                Reports that are easy to read.
                                             </h3>
                                             <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                Owner bisa lihat omzet, jam
-                                                ramai, dan sumber order tanpa
-                                                perlu buka spreadsheet manual.
+                                                Owners can see revenue, busy hours, and order sources without opening manual spreadsheets.
                                             </p>
                                         </div>
                                     </div>
@@ -1540,12 +1526,10 @@ export default function Welcome({
                                                 </span>
                                             </div>
                                             <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
-                                                Stok bahan baku lebih kebaca.
+                                                Ingredient stock is clearer.
                                             </h3>
                                             <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                Order masuk, resep terpakai, dan
-                                                stok kritis langsung kelihatan
-                                                tanpa cek manual satu-satu.
+                                                Incoming orders, recipe usage, and critical stock are visible without checking everything manually.
                                             </p>
                                         </div>
                                     </div>
@@ -1582,26 +1566,24 @@ export default function Welcome({
                                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                                         <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
                                             <p className="text-xs font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
-                                                Resep aktif
+                                                Recipes active
                                             </p>
                                             <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
-                                                1 kg ayam = 20 porsi
+                                                1 kg chicken = 20 servings
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Pemakaian bahan lebih gampang
-                                                dipahami tim non-teknis.
+                                                Ingredient usage is easier for non-technical teams to understand.
                                             </p>
                                         </div>
                                         <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
                                             <p className="text-xs font-semibold tracking-[0.12em] text-[#6b7280] uppercase">
-                                                Supplier berikutnya
+                                                Next supplier
                                             </p>
                                             <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
                                                 PT Segar Jaya
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Restock ayam dan cabai
-                                                dijadwalkan besok pukul 08.00.
+                                                Chicken and chili restock is scheduled tomorrow at 08.00.
                                             </p>
                                         </div>
                                     </div>
@@ -1621,16 +1603,13 @@ export default function Welcome({
                                     </div>
                                     <div className="space-y-4">
                                         <h3 className="max-w-xl font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                                            Asisten AI yang
+                                            An AI assistant that
                                             <span className="block text-[#d5d9e6]">
-                                                paham operasional restoran.
+                                                understands restaurant operations.
                                             </span>
                                         </h3>
                                         <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-lg">
-                                            Chat sama AI assistant untuk tanya
-                                            penjualan, menu terlaris, jam ramai,
-                                            sampai rekomendasi stok tanpa buka
-                                            banyak laporan.
+                                            Chat with the AI assistant to ask about sales, best-selling menus, busy hours, and stock recommendations without opening multiple reports.
                                         </p>
                                     </div>
 
@@ -1695,8 +1674,7 @@ export default function Welcome({
                                                 ease: 'easeInOut',
                                             }}
                                         >
-                                            Menu apa yang paling laris minggu
-                                            ini?
+                                            Which menu item sold best this week?
                                         </motion.div>
 
                                         <motion.div
@@ -1717,8 +1695,7 @@ export default function Welcome({
                                             }}
                                         >
                                             <p className="text-sm leading-relaxed font-medium text-white sm:text-base">
-                                                Dalam 7 hari terakhir, performa
-                                                outlet Anda paling tinggi di:
+                                                In the last 7 days, your outlet performed best on:
                                             </p>
                                             <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
                                                 {aiAssistantPreview.map(
@@ -1734,16 +1711,14 @@ export default function Welcome({
                                                 )}
                                             </div>
                                             <div className="mt-4 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-slate-400 sm:mt-5 sm:pt-4 sm:text-base">
-                                                Mau saya bantu bikin rekomendasi
-                                                stok untuk jam ramai malam ini?
+                                                Want help creating stock recommendations for tonight's rush hour?
                                             </div>
                                         </motion.div>
 
                                         <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.06] px-4 py-3">
                                             <div className="flex items-center justify-between gap-3">
                                                 <span className="text-[13px] text-slate-500 sm:text-base">
-                                                    Tanya soal penjualan, stok,
-                                                    atau jam ramai...
+                                                    Ask about sales, stock, or busy hours...
                                                 </span>
                                                 <motion.div
                                                     whileHover={
@@ -1770,9 +1745,9 @@ export default function Welcome({
                     >
                         <motion.div variants={itemVariants}>
                             <SectionHeading
-                                eyebrow="Testimoni"
-                                title="Pemilik outlet suka karena hasilnya langsung terasa"
-                                description="Yang paling sering dibilang: order lebih rapi, staff lebih ringan, dan closing harian jauh lebih mudah."
+                                eyebrow="Testimonials"
+                                title="Outlet owners like it because the impact is immediate"
+                                description="What they mention most: cleaner orders, lighter staff workload, and much easier daily closing."
                             />
                         </motion.div>
 
@@ -1822,8 +1797,8 @@ export default function Welcome({
                         <motion.div variants={itemVariants}>
                             <SectionHeading
                                 eyebrow="FAQ"
-                                title="Pertanyaan yang paling sering muncul sebelum mulai"
-                                description="Kami fokus mengurangi barrier terbesar: takut ribet, takut mahal, dan takut susah dipakai tim."
+                                title="Common questions before getting started"
+                                description="We focus on reducing the biggest barriers: fear of complexity, cost, and staff adoption."
                             />
                         </motion.div>
 
@@ -1930,27 +1905,22 @@ export default function Welcome({
                             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
                                 <div className="max-w-3xl">
                                     <p className="text-sm font-semibold tracking-[0.18em] text-[#f6b2bc] uppercase">
-                                        Siap Modernisasi Restoran Anda?
+                                        Ready to Modernize Your Restaurant?
                                     </p>
                                     <h2 className="mt-3 font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-white sm:text-4xl">
-                                        Mulai dari QR menu, lanjutkan ke kasir
-                                        otomatis
+                                        Start with QR menu, then continue to an automated cashier
                                     </h2>
                                     <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-lg">
-                                        Mulai sekarang selagi operasional masih
-                                        bisa disederhanakan. Slot onboarding
-                                        mingguan kami dibatasi supaya setup
-                                        setiap outlet tetap cepat dan rapi.
+                                        Start now while operations can still be simplified. We limit weekly onboarding slots so each outlet setup stays fast and tidy.
                                     </p>
                                     <div className="mt-5 flex flex-wrap gap-3 text-sm text-slate-300">
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <Users className="h-4 w-4 text-[#f6b2bc]" />
-                                            Cocok untuk tim kecil maupun outlet
-                                            ramai
+                                            Suitable for small teams and busy outlets
                                         </span>
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <ShieldCheck className="h-4 w-4 text-[#86efac]" />
-                                            Tanpa biaya setup awal
+                                            No upfront setup fee
                                         </span>
                                     </div>
                                 </div>
@@ -1990,10 +1960,10 @@ export default function Welcome({
                                         }
                                     >
                                         <SmartLink
-                                            href="mailto:sales@qrasa.app?subject=Jadwalkan%20Demo%20QRasa"
+                                            href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20Demo"
                                             className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#f6b2bc] hover:text-[#f8d0d7] lg:min-w-[220px]"
                                         >
-                                            <span>Jadwalkan Demo</span>
+                                            <span>Schedule Demo</span>
                                             <ArrowRight className="h-4 w-4" />
                                         </SmartLink>
                                     </motion.div>
@@ -2015,21 +1985,18 @@ export default function Welcome({
                                         QRasa
                                     </p>
                                     <p className="text-xs text-[#6b7280]">
-                                        Sistem kasir restoran modern
+                                        Modern restaurant cashier system
                                     </p>
                                 </div>
                             </div>
                             <p className="max-w-md text-sm leading-relaxed text-[#6b7280]">
-                                Solusi POS dan QR menu ordering yang membantu
-                                restoran, kafe, dan UMKM kuliner di Indonesia
-                                melayani lebih cepat tanpa operasional yang
-                                ribet.
+                                POS and QR menu ordering for restaurants, cafes, and culinary MSMEs in Indonesia that want faster service without complicated operations.
                             </p>
                         </div>
 
                         <div className="space-y-4">
                             <h3 className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
-                                Navigasi
+                                Navigation
                             </h3>
                             <div className="space-y-2 text-sm">
                                 {navLinks.map((item) => (
@@ -2046,7 +2013,7 @@ export default function Welcome({
 
                         <div className="space-y-4">
                             <h3 className="font-[Plus_Jakarta_Sans] font-semibold text-[#111827]">
-                                Hubungi Kami
+                                Contact Us
                             </h3>
                             <div className="space-y-2 text-sm text-[#6b7280]">
                                 <a
@@ -2056,18 +2023,17 @@ export default function Welcome({
                                     info@qrasa.app
                                 </a>
                                 <a
-                                    href="mailto:sales@qrasa.app?subject=Jadwalkan%20Demo%20QRasa"
+                                    href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20Demo"
                                     className="block transition hover:text-[#b11226]"
                                 >
                                     sales@qrasa.app
                                 </a>
-                                <p>Siap bantu onboarding dan demo produk.</p>
+                                <p>Ready to help with onboarding and product demos.</p>
                             </div>
                         </div>
                     </div>
                     <div className="border-t border-[#ebeef3] px-4 py-5 text-center text-sm text-[#6b7280] sm:px-6 lg:px-10">
-                        © 2026 QRasa. Dibuat untuk restoran, kafe, dan UMKM
-                        kuliner Indonesia.
+                        © 2026 QRasa. Created for restaurants, cafes, and culinary MSMEs in Indonesia.
                     </div>
                 </footer>
             </div>

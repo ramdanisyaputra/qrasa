@@ -96,7 +96,7 @@ class PromoController extends Controller
 
         return to_route('promos.index', [
             'branch_id' => $branch->id,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo berhasil dibuat.']);
+        ])->with('toast', ['type' => 'success', 'message' => 'Promo created.']);
     }
 
     /**
@@ -114,7 +114,7 @@ class PromoController extends Controller
 
         return to_route('promos.index', [
             'branch_id' => $branch->id,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo berhasil diperbarui.']);
+        ])->with('toast', ['type' => 'success', 'message' => 'Promo updated.']);
     }
 
     /**
@@ -130,7 +130,7 @@ class PromoController extends Controller
 
         return to_route('promos.index', [
             'branch_id' => $branchId,
-        ])->with('toast', ['type' => 'success', 'message' => 'Promo berhasil dihapus.']);
+        ])->with('toast', ['type' => 'success', 'message' => 'Promo deleted.']);
     }
 
     /**

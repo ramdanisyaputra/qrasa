@@ -99,7 +99,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier berhasil ditambahkan.',
+            'message' => 'Supplier created.',
         ]);
 
         return to_route('supply-chain.suppliers.index', [
@@ -126,7 +126,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier berhasil diperbarui.',
+            'message' => 'Supplier updated.',
         ]);
 
         return to_route('supply-chain.suppliers.index', [
@@ -146,7 +146,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier berhasil dihapus.',
+            'message' => 'Supplier deleted.',
         ]);
 
         return to_route('supply-chain.suppliers.index', [

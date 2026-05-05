@@ -12,7 +12,7 @@ import { store } from '@/routes/register';
 export default function Register() {
     return (
         <>
-            <Head title="Daftar" />
+            <Head title="Register" />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -24,7 +24,7 @@ export default function Register() {
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="name" className="text-[#4a4a4a]">
-                                    Nama
+                                    Name
                                 </Label>
                                 <Input
                                     id="name"
@@ -34,7 +34,7 @@ export default function Register() {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Nama lengkap"
+                                    placeholder="Full name"
                                     className="auth-autofill border-[#ebd5d9] bg-white text-[#1f2937] placeholder:text-[#9ca3af] focus-visible:border-[#b11226] focus-visible:ring-[#b11226]/20"
                                 />
                                 <InputError
@@ -45,7 +45,7 @@ export default function Register() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-[#4a4a4a]">
-                                    Alamat Email
+                                    Email address
                                 </Label>
                                 <Input
                                     id="email"
@@ -62,7 +62,7 @@ export default function Register() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password" className="text-[#4a4a4a]">
-                                    Kata Sandi
+                                    Password
                                 </Label>
                                 <PasswordInput
                                     id="password"
@@ -81,7 +81,7 @@ export default function Register() {
                                     htmlFor="password_confirmation"
                                     className="text-[#4a4a4a]"
                                 >
-                                    Konfirmasi Kata Sandi
+                                    Confirm Password
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
@@ -89,7 +89,7 @@ export default function Register() {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Ulangi password"
+                                    placeholder="Repeat password"
                                     className="auth-autofill border-[#ebd5d9] bg-white text-[#1f2937] placeholder:text-[#9ca3af] focus-visible:border-[#b11226] focus-visible:ring-[#b11226]/20"
                                 />
                                 <InputError
@@ -104,18 +104,18 @@ export default function Register() {
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
-                                Buat akun
+                                Create account
                             </Button>
                         </div>
 
                         <div className="text-center text-sm text-[#6b7280]">
-                            Sudah punya akun?{' '}
+                            Already have an account?{' '}
                             <TextLink
                                 href={login()}
                                 tabIndex={6}
                                 className="text-[#8f1e31] decoration-[#d9a9b1]"
                             >
-                                Masuk
+                                Log in
                             </TextLink>
                         </div>
                     </>
@@ -126,6 +126,6 @@ export default function Register() {
 }
 
 Register.layout = {
-    title: 'Mulai uji coba QRasa',
-    description: 'Daftarkan restoran Anda dan aktifkan flow QR menu + kasir dalam hitungan menit.',
+    title: 'Start your QRasa trial',
+    description: 'Register your restaurant and activate QR menu plus cashier flows in minutes.',
 };

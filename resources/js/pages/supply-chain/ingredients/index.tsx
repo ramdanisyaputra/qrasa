@@ -18,7 +18,6 @@ import { Label } from '@/components/ui/label';
 import {
     adjustStock as adjustIngredientStock,
     destroy as destroyIngredient,
-    index as ingredientsIndex,
     store as storeIngredient,
     update as updateIngredient,
 } from '@/routes/supply-chain/ingredients';
@@ -257,7 +256,7 @@ export default function IngredientsIndex({
 
     return (
         <>
-            <Head title="Bahan Baku" />
+            <Head title="Ingredients" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -265,64 +264,34 @@ export default function IngredientsIndex({
                         <div>
                             <Heading
                                 variant="small"
-                                title="Bahan Baku"
-                                description="Kelola stok bahan baku per cabang dengan audit trail yang rapi. Semua penyesuaian stok akan otomatis masuk ke ledger."
+                                title="Ingredients"
+                                description="Manage branch ingredients with a clean audit trail. Every stock adjustment is recorded automatically in the ledger."
                             />
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <Badge className="border border-[#f1c8cf] bg-white text-[#8f1020]">
                                     {branches.find(
                                         (branch) =>
                                             branch.id === selectedBranchId,
-                                    )?.name ?? 'Cabang aktif'}
+                                    )?.name ?? 'Active branch'}
                                 </Badge>
                                 {metrics.low_stock > 0 ? (
                                     <Badge className="border border-[#efe4d5] bg-[#fff6eb] text-[#c97a13]">
-                                        {metrics.low_stock} bahan mendekati
-                                        habis
+                                        {metrics.low_stock} low stock ingredients
                                     </Badge>
                                 ) : (
                                     <Badge className="border border-[#d9efe0] bg-[#edf9f1] text-[#0d8f4a]">
-                                        Stok aman
+                                        Stock safe
                                     </Badge>
                                 )}
                             </div>
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="ingredient_branch">Cabang</Label>
-                            <select
-                                id="ingredient_branch"
-                                value={selectedBranchId}
-                                onChange={(event) => {
-                                    router.visit(
-                                        ingredientsIndex.url({
-                                            query: {
-                                                branch_id: Number(
-                                                    event.target.value,
-                                                ),
-                                            },
-                                        }),
-                                        {
-                                            preserveScroll: true,
-                                            preserveState: false,
-                                        },
-                                    );
-                                }}
-                                className="h-10 min-w-52 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
                     </div>
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-4">
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Total bahan</p>
+                        <p className="text-sm text-neutral-500">Total ingredients</p>
                         <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
                             {metrics.total}
                         </p>
@@ -334,13 +303,13 @@ export default function IngredientsIndex({
                         </p>
                     </article>
                     <article className="rounded-2xl border border-[#d9efe0] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Masih aktif</p>
+                        <p className="text-sm text-neutral-500">Active</p>
                         <p className="mt-2 text-2xl font-semibold text-[#0d8f4a]">
                             {metrics.active}
                         </p>
                     </article>
                     <article className="rounded-2xl border border-[#d7e4ff] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Nilai stok</p>
+                        <p className="text-sm text-neutral-500">Stock value</p>
                         <p className="mt-2 text-2xl font-semibold text-[#2754c5]">
                             {currencyFormatter.format(metrics.stock_value)}
                         </p>
@@ -352,19 +321,17 @@ export default function IngredientsIndex({
                         <div className="flex items-center gap-2">
                             <Package className="size-4 text-[#b11226]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Stok bahan baku
+                                Ingredient Stock
                             </h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Gunakan penyesuaian stok untuk koreksi harian agar
-                            semua perubahan tercatat dan mudah diaudit.
+                            Use stock adjustments for daily corrections so every change is recorded and easy to audit.
                         </p>
 
                         <div className="mt-5 space-y-3">
                             {ingredients.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-[#efd3d8] bg-[#fffafb] p-6 text-sm text-neutral-500">
-                                    Belum ada bahan baku di cabang ini.
-                                    Tambahkan bahan pertama dari panel kanan.
+                                    No ingredients in this branch. Add an ingredient from the panel on the right.
                                 </div>
                             ) : (
                                 ingredients.map((ingredient) => (
@@ -385,12 +352,12 @@ export default function IngredientsIndex({
                                                         </Badge>
                                                     ) : (
                                                         <Badge className="border border-[#d9efe0] bg-[#edf9f1] text-[#0d8f4a]">
-                                                            Aman
+                                                            Safe
                                                         </Badge>
                                                     )}
                                                     {!ingredient.is_active ? (
                                                         <Badge className="border border-[#e5e7eb] bg-[#f8fafc] text-[#64748b]">
-                                                            Nonaktif
+                                                            Inactive
                                                         </Badge>
                                                     ) : null}
                                                 </div>
@@ -406,7 +373,7 @@ export default function IngredientsIndex({
                                                             '-'}
                                                     </p>
                                                     <p>
-                                                        Stok saat ini:{' '}
+                                                        Current stock:{' '}
                                                         <span className="font-medium text-[#1d1d1d]">
                                                             {numberFormatter.format(
                                                                 ingredient.stock_quantity,
@@ -415,7 +382,7 @@ export default function IngredientsIndex({
                                                         </span>
                                                     </p>
                                                     <p>
-                                                        Batas minimum:{' '}
+                                                        Minimum level:{' '}
                                                         {numberFormatter.format(
                                                             ingredient.min_stock_level,
                                                         )}{' '}
@@ -429,13 +396,13 @@ export default function IngredientsIndex({
                                                         {ingredient.unit}
                                                     </p>
                                                     <p>
-                                                        Harga satuan:{' '}
+                                                        Unit cost:{' '}
                                                         {currencyFormatter.format(
                                                             ingredient.unit_cost,
                                                         )}
                                                     </p>
                                                     <p>
-                                                        Nilai stok:{' '}
+                                                        Stock value:{' '}
                                                         {currencyFormatter.format(
                                                             ingredient.stock_value,
                                                         )}
@@ -466,7 +433,7 @@ export default function IngredientsIndex({
                                                         adjustmentForm.reset();
                                                     }}
                                                 >
-                                                    Sesuaikan Stok
+                                                    Adjust Stock
                                                 </Button>
                                                 <Button
                                                     type="button"
@@ -476,7 +443,7 @@ export default function IngredientsIndex({
                                                     onClick={() => {
                                                         if (
                                                             !window.confirm(
-                                                                `Hapus bahan baku ${ingredient.name}?`,
+                                                                `Delete ingredients ${ingredient.name}?`,
                                                             )
                                                         ) {
                                                             return;
@@ -493,7 +460,7 @@ export default function IngredientsIndex({
                                                     }}
                                                 >
                                                     <Trash2 className="size-4" />
-                                                    Hapus
+                                                    Delete
                                                 </Button>
                                             </div>
                                         </div>
@@ -508,13 +475,11 @@ export default function IngredientsIndex({
                             <div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
                                     {editingIngredient
-                                        ? 'Edit bahan baku'
-                                        : 'Tambah bahan baku'}
+                                        ? 'Edit Ingredient'
+                                        : 'Add Ingredient'}
                                 </h2>
                                 <p className="mt-1 text-sm text-neutral-500">
-                                    Saat tambah bahan baru, isi stok awal.
-                                    Setelah itu gunakan penyesuaian stok agar
-                                    riwayat tetap lengkap.
+                                    Set the starting stock when adding a new ingredient. Use stock adjustments afterward to keep the history complete.
                                 </p>
                             </div>
 
@@ -525,7 +490,7 @@ export default function IngredientsIndex({
                                     size="sm"
                                     onClick={resetIngredientForm}
                                 >
-                                    Batal
+                                    Cancel
                                 </Button>
                             ) : null}
                         </div>
@@ -536,7 +501,7 @@ export default function IngredientsIndex({
                         >
                             <div className="grid gap-2">
                                 <Label htmlFor="ingredient_name">
-                                    Nama bahan baku
+                                    Ingredient name
                                 </Label>
                                 <Input
                                     id="ingredient_name"
@@ -544,7 +509,7 @@ export default function IngredientsIndex({
                                     onChange={(event) =>
                                         form.setData('name', event.target.value)
                                     }
-                                    placeholder="Contoh: Ayam fillet"
+                                    placeholder="Example: Ayam fillet"
                                 />
                                 <InputError message={form.errors.name} />
                             </div>
@@ -552,7 +517,7 @@ export default function IngredientsIndex({
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_supplier">
-                                        Supplier utama
+                                        Primary supplier
                                     </Label>
                                     <select
                                         id="ingredient_supplier"
@@ -566,7 +531,7 @@ export default function IngredientsIndex({
                                         className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                     >
                                         <option value="">
-                                            Tanpa supplier utama
+                                            No primary supplier
                                         </option>
                                         {suppliers.map((supplier) => (
                                             <option
@@ -593,7 +558,7 @@ export default function IngredientsIndex({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="Contoh: ING-AYAM-01"
+                                        placeholder="Example: ING-AYAM-01"
                                     />
                                     <InputError message={form.errors.sku} />
                                 </div>
@@ -602,7 +567,7 @@ export default function IngredientsIndex({
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_unit">
-                                        Satuan stok
+                                        Stock unit
                                     </Label>
                                     <Input
                                         id="ingredient_unit"
@@ -620,7 +585,7 @@ export default function IngredientsIndex({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_unit_cost">
-                                        Harga satuan
+                                        Unit cost
                                     </Label>
                                     <Input
                                         id="ingredient_unit_cost"
@@ -636,7 +601,7 @@ export default function IngredientsIndex({
                                                 ),
                                             )
                                         }
-                                        placeholder="Contoh: 34.000"
+                                        placeholder="Example: 34.000"
                                     />
                                     <InputError
                                         message={form.errors.unit_cost}
@@ -647,7 +612,7 @@ export default function IngredientsIndex({
                             <div className="grid gap-4 md:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_min_stock_level">
-                                        Batas minimum
+                                        Minimum level
                                     </Label>
                                     <Input
                                         id="ingredient_min_stock_level"
@@ -661,7 +626,7 @@ export default function IngredientsIndex({
                                                 ),
                                             )
                                         }
-                                        placeholder="Contoh: 1"
+                                        placeholder="Example: 1"
                                     />
                                     <InputError
                                         message={form.errors.min_stock_level}
@@ -670,7 +635,7 @@ export default function IngredientsIndex({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_reorder_quantity">
-                                        Jumlah reorder
+                                        Quantity reorder
                                     </Label>
                                     <Input
                                         id="ingredient_reorder_quantity"
@@ -684,7 +649,7 @@ export default function IngredientsIndex({
                                                 ),
                                             )
                                         }
-                                        placeholder="Contoh: 5"
+                                        placeholder="Example: 5"
                                     />
                                     <InputError
                                         message={form.errors.reorder_quantity}
@@ -695,7 +660,7 @@ export default function IngredientsIndex({
                             {editingIngredient === null ? (
                                 <div className="grid gap-2">
                                     <Label htmlFor="ingredient_initial_stock_quantity">
-                                        Stok awal
+                                        Starting stock
                                     </Label>
                                     <Input
                                         id="ingredient_initial_stock_quantity"
@@ -709,7 +674,7 @@ export default function IngredientsIndex({
                                                 ),
                                             )
                                         }
-                                        placeholder="Contoh: 5"
+                                        placeholder="Example: 5"
                                     />
                                     <InputError
                                         message={
@@ -719,12 +684,11 @@ export default function IngredientsIndex({
                                 </div>
                             ) : (
                                 <div className="rounded-xl border border-[#d7e4ff] bg-[#eef5ff] px-4 py-3 text-sm text-[#2754c5]">
-                                    Stok saat ini tidak diubah dari form edit.
-                                    Gunakan tombol{' '}
+                                    Current stock is not updated from the edit form. Use the{' '}
                                     <span className="font-semibold">
-                                        Sesuaikan Stok
+                                        Adjust Stock
                                     </span>{' '}
-                                    agar mutasinya tercatat rapi.
+                                    button so movements stay properly recorded.
                                 </div>
                             )}
 
@@ -742,7 +706,7 @@ export default function IngredientsIndex({
                                         className="size-4 accent-[#b11226]"
                                     />
                                     <span className="text-sm font-medium text-[#1d1d1d]">
-                                        Lacak expiry bahan ini
+                                        Track expiry for this ingredient
                                     </span>
                                 </label>
                                 <InputError
@@ -762,7 +726,7 @@ export default function IngredientsIndex({
                                         className="size-4 accent-[#b11226]"
                                     />
                                     <span className="text-sm font-medium text-[#1d1d1d]">
-                                        Bahan baku masih aktif dipakai
+                                        Ingredient is still active
                                     </span>
                                 </label>
                                 <InputError message={form.errors.is_active} />
@@ -776,12 +740,12 @@ export default function IngredientsIndex({
                                 {editingIngredient ? (
                                     <>
                                         <Pencil className="size-4" />
-                                        Simpan Perubahan
+                                        Save Changes
                                     </>
                                 ) : (
                                     <>
                                         <Plus className="size-4" />
-                                        Tambah Bahan Baku
+                                        Add Ingredient
                                     </>
                                 )}
                             </Button>
@@ -804,10 +768,9 @@ export default function IngredientsIndex({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Sesuaikan stok</DialogTitle>
+                        <DialogTitle>Adjust Stock</DialogTitle>
                         <DialogDescription>
-                            Gunakan angka positif untuk tambah stok, dan angka
-                            negatif untuk pengurangan manual.
+                            Use a positive number to add stock and a negative number for a manual deduction.
                         </DialogDescription>
                     </DialogHeader>
 
@@ -849,7 +812,7 @@ export default function IngredientsIndex({
                                 {adjustingIngredient?.name}
                             </p>
                             <p>
-                                Stok saat ini:{' '}
+                                Current stock:{' '}
                                 {adjustingIngredient
                                     ? numberFormatter.format(
                                           adjustingIngredient.stock_quantity,
@@ -861,7 +824,7 @@ export default function IngredientsIndex({
 
                         <div className="grid gap-2">
                             <Label htmlFor="quantity_change">
-                                Perubahan stok
+                                Stock change
                             </Label>
                             <Input
                                 id="quantity_change"
@@ -876,7 +839,7 @@ export default function IngredientsIndex({
                                         ),
                                     )
                                 }
-                                placeholder="Contoh: 5 atau -1.25"
+                                placeholder="Example: 5 or -1.25"
                             />
                             <InputError
                                 message={adjustmentForm.errors.quantity_change}
@@ -884,7 +847,7 @@ export default function IngredientsIndex({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="adjustment_notes">Catatan</Label>
+                            <Label htmlFor="adjustment_notes">Notes</Label>
                             <textarea
                                 id="adjustment_notes"
                                 rows={3}
@@ -896,7 +859,7 @@ export default function IngredientsIndex({
                                     )
                                 }
                                 className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                placeholder="Contoh: Koreksi stok opname pagi"
+                                placeholder="Example: Morning stock count correction"
                             />
                             <InputError message={adjustmentForm.errors.notes} />
                         </div>
@@ -906,7 +869,7 @@ export default function IngredientsIndex({
                             disabled={adjustmentForm.processing}
                             className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                         >
-                            Simpan Penyesuaian
+                            Save Adjustment
                         </Button>
                     </form>
                 </DialogContent>

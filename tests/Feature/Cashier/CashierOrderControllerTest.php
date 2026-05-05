@@ -213,7 +213,7 @@ test('manual dine in order requires dining table selection', function () {
         ])
         ->assertRedirect(route('cashier-orders.index', ['branch_id' => $branch->id]))
         ->assertSessionHasErrors([
-            'dining_table_id' => 'Pilih meja pelanggan untuk pesanan makan di tempat.',
+            'dining_table_id' => 'Choose a customer table for dine-in orders.',
         ]);
 
     expect(Order::query()->count())->toBe(0);

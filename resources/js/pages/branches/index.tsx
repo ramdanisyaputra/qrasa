@@ -110,7 +110,7 @@ export default function BranchesIndex({
                     <Heading
                         variant="small"
                         title="Branch Management"
-                        description="Kelola cabang restoran, informasi operasional, dan status aktif cabang."
+                        description="Manage restaurant branches, operational information, and active branch status."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -138,10 +138,10 @@ export default function BranchesIndex({
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                    Tambah Cabang
+                                    Add Branch
                                 </h2>
                                 <p className="text-sm text-neutral-600">
-                                    Gunakan popup modal untuk menambah cabang baru.
+                                    Use the dialog to add a new branch.
                                 </p>
                             </div>
 
@@ -149,15 +149,15 @@ export default function BranchesIndex({
                                 <DialogTrigger asChild>
                                     <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                         <Plus className="size-4" />
-                                        Tambah Cabang
+                                        Add Branch
                                     </Button>
                                 </DialogTrigger>
 
                                 <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                                     <DialogHeader>
-                                        <DialogTitle>Buat Cabang Baru</DialogTitle>
+                                        <DialogTitle>Create Branch</DialogTitle>
                                         <DialogDescription>
-                                            Isi informasi cabang. Data akan langsung masuk ke workspace tim aktif.
+                                            Enter branch information. The data will be available to the active workspace team.
                                         </DialogDescription>
                                     </DialogHeader>
 
@@ -169,18 +169,18 @@ export default function BranchesIndex({
                                         {({ processing, errors }) => (
                                             <>
                                                 <div className="grid gap-2">
-                                                    <Label htmlFor="name">Nama cabang</Label>
+                                                    <Label htmlFor="name">Branch name</Label>
                                                     <Input
                                                         id="name"
                                                         name="name"
-                                                        placeholder="Contoh: QRasa Cihampelas"
+                                                        placeholder="Example: QRasa Cihampelas"
                                                         required
                                                     />
                                                     <InputError message={errors.name} />
                                                 </div>
 
                                                 <div className="grid gap-2">
-                                                    <Label htmlFor="phone">Nomor telepon</Label>
+                                                    <Label htmlFor="phone">Phone number</Label>
                                                     <Input
                                                         id="phone"
                                                         name="phone"
@@ -190,13 +190,13 @@ export default function BranchesIndex({
                                                 </div>
 
                                                 <div className="grid gap-2 md:col-span-2">
-                                                    <Label htmlFor="address">Alamat</Label>
+                                                    <Label htmlFor="address">Address</Label>
                                                     <textarea
                                                         id="address"
                                                         name="address"
                                                         rows={3}
                                                         className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none transition focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                                        placeholder="Alamat lengkap cabang"
+                                                        placeholder="Full branch address"
                                                     />
                                                     <InputError message={errors.address} />
                                                 </div>
@@ -212,7 +212,7 @@ export default function BranchesIndex({
                                                         className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
                                                     />
                                                     <Label htmlFor="is_active" className="text-sm">
-                                                        Cabang aktif saat dibuat
+                                                        Branch is active when created
                                                     </Label>
                                                 </div>
 
@@ -222,7 +222,7 @@ export default function BranchesIndex({
                                                         className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                         disabled={processing}
                                                     >
-                                                        {processing ? 'Menyimpan...' : 'Simpan cabang'}
+                                                        {processing ? 'Saving...' : 'Save Branch'}
                                                     </Button>
                                                 </div>
                                             </>
@@ -240,13 +240,13 @@ export default function BranchesIndex({
                             <Building2 className="size-4" />
                         </div>
                         <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                            Daftar Cabang
+                            Branch List
                         </h2>
                     </div>
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="branch_search">Cari</Label>
+                            <Label htmlFor="branch_search">Search</Label>
                             <Input
                                 id="branch_search"
                                 value={branchSearch}
@@ -254,13 +254,13 @@ export default function BranchesIndex({
                                     setBranchSearch(event.target.value);
                                     setPage(1);
                                 }}
-                                placeholder="Cari nama, slug, telepon..."
+                                placeholder="Search name, slug, phone..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:w-auto md:shrink-0">
-                            <Label htmlFor="branch_rows">Tampil</Label>
+                            <Label htmlFor="branch_rows">Show</Label>
                             <select
                                 id="branch_rows"
                                 value={rowsPerPage}
@@ -278,12 +278,12 @@ export default function BranchesIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedBranches.length} dari {visibleBranches.length} data.
+                        Showing {paginatedBranches.length} of {visibleBranches.length} records.
                     </p>
 
                     {visibleBranches.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada cabang. Tambahkan cabang pertama untuk mulai mengatur operasional multi-lokasi.
+                            No branches yet. Add a branch to start managing multi-location operations.
                         </p>
                     ) : (
                         <>
@@ -337,13 +337,13 @@ export default function BranchesIndex({
                                                         <DropdownMenuItem asChild>
                                                             <Link href={`/branches/${branch.slug}/users`}>
                                                                 <Users className="size-4" />
-                                                                Kelola Anggota
+                                                                Manage Members
                                                             </Link>
                                                         </DropdownMenuItem>
                                                         <Form
                                                             {...destroy.form([branch.slug])}
                                                             onSubmit={(event) => {
-                                                                if (!confirm(`Hapus cabang ${branch.name}?`)) {
+                                                                if (!confirm(`Delete branch ${branch.name}?`)) {
                                                                     event.preventDefault();
                                                                 }
                                                             }}
@@ -356,7 +356,7 @@ export default function BranchesIndex({
                                                                         className="w-full text-left text-rose-700"
                                                                     >
                                                                         <Trash2 className="size-4" />
-                                                                        Hapus
+                                                                        Delete
                                                                     </button>
                                                                 </DropdownMenuItem>
                                                             )}
@@ -379,7 +379,7 @@ export default function BranchesIndex({
                                                 onClick={() => toggleSort('name')}
                                                 className="inline-flex items-center gap-1"
                                             >
-                                                Nama
+                                                Name
                                                 <ArrowUpDown className="size-3" />
                                             </button>
                                         </th>
@@ -389,11 +389,11 @@ export default function BranchesIndex({
                                                 onClick={() => toggleSort('phone')}
                                                 className="inline-flex items-center gap-1"
                                             >
-                                                Telepon
+                                                Phone
                                                 <ArrowUpDown className="size-3" />
                                             </button>
                                         </th>
-                                        <th className="px-3 py-2">Alamat</th>
+                                        <th className="px-3 py-2">Address</th>
                                         <th className="px-3 py-2">
                                             <button
                                                 type="button"
@@ -414,7 +414,7 @@ export default function BranchesIndex({
                                                 <ArrowUpDown className="size-3" />
                                             </button>
                                         </th>
-                                        <th className="px-3 py-2">Aksi</th>
+                                        <th className="px-3 py-2">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -471,13 +471,13 @@ export default function BranchesIndex({
                                                             <DropdownMenuItem asChild>
                                                                 <Link href={`/branches/${branch.slug}/users`}>
                                                                     <Users className="size-4" />
-                                                                    Kelola Anggota
+                                                                    Manage Members
                                                                 </Link>
                                                             </DropdownMenuItem>
                                                             <Form
                                                                 {...destroy.form([branch.slug])}
                                                                 onSubmit={(event) => {
-                                                                    if (!confirm(`Hapus cabang ${branch.name}?`)) {
+                                                                    if (!confirm(`Delete branch ${branch.name}?`)) {
                                                                         event.preventDefault();
                                                                     }
                                                                 }}
@@ -490,7 +490,7 @@ export default function BranchesIndex({
                                                                             className="w-full text-left text-rose-700"
                                                                         >
                                                                             <Trash2 className="size-4" />
-                                                                            Hapus
+                                                                            Delete
                                                                         </button>
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -516,8 +516,8 @@ export default function BranchesIndex({
                                 onClick={() => setShowAllMobileRows((previous) => !previous)}
                             >
                                 {showAllMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedBranches.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedBranches.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -525,7 +525,7 @@ export default function BranchesIndex({
                     {visibleBranches.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentPage} dari {totalPages}
+                                Page {currentPage} from {totalPages}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -561,9 +561,9 @@ export default function BranchesIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                         <DialogHeader>
-                            <DialogTitle>Edit Cabang</DialogTitle>
+                            <DialogTitle>Edit Branch</DialogTitle>
                             <DialogDescription>
-                                Ubah informasi cabang tanpa meninggalkan halaman tabel.
+                                Update branch information without leaving this page.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -576,7 +576,7 @@ export default function BranchesIndex({
                                 {({ processing, errors }) => (
                                     <>
                                         <div className="grid gap-2">
-                                            <Label htmlFor="edit_name">Nama cabang</Label>
+                                            <Label htmlFor="edit_name">Branch name</Label>
                                             <Input
                                                 id="edit_name"
                                                 name="name"
@@ -587,7 +587,7 @@ export default function BranchesIndex({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="edit_phone">Nomor telepon</Label>
+                                            <Label htmlFor="edit_phone">Phone number</Label>
                                             <Input
                                                 id="edit_phone"
                                                 name="phone"
@@ -597,7 +597,7 @@ export default function BranchesIndex({
                                         </div>
 
                                         <div className="grid gap-2 md:col-span-2">
-                                            <Label htmlFor="edit_address">Alamat</Label>
+                                            <Label htmlFor="edit_address">Address</Label>
                                             <textarea
                                                 id="edit_address"
                                                 name="address"
@@ -619,7 +619,7 @@ export default function BranchesIndex({
                                                 className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
                                             />
                                             <Label htmlFor="edit_is_active" className="text-sm">
-                                                Cabang aktif
+                                                Branch is active
                                             </Label>
                                         </div>
 
@@ -629,14 +629,14 @@ export default function BranchesIndex({
                                                 variant="outline"
                                                 onClick={() => setEditingBranch(null)}
                                             >
-                                                Batal
+                                                Cancel
                                             </Button>
                                             <Button
                                                 type="submit"
                                                 className="bg-[#b11226] text-white hover:bg-[#920f1f]"
                                                 disabled={processing}
                                             >
-                                                {processing ? 'Menyimpan...' : 'Simpan perubahan'}
+                                                {processing ? 'Saving...' : 'Save Changes'}
                                             </Button>
                                         </div>
                                     </>

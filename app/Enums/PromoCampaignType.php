@@ -15,8 +15,8 @@ enum PromoCampaignType: string
     public function label(): string
     {
         return match ($this) {
-            self::Voucher => 'Voucher Manual',
-            self::BundlePrice => 'Paket / Combo',
+            self::Voucher => 'Manual Voucher',
+            self::BundlePrice => 'Bundle / Combo',
             self::BuyXGetY => 'Buy X Get Y',
             self::RepeatVisit => 'Repeat Order',
         };

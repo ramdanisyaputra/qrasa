@@ -23,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -76,6 +77,7 @@ class CashierOrderController extends Controller
                 'menu_category_id',
                 'name',
                 'price',
+                'image_url',
                 'track_inventory',
                 'stock_quantity',
                 'customization_options',
@@ -106,6 +108,7 @@ class CashierOrderController extends Controller
                     'name' => $item->name,
                     'category_name' => $item->category?->name,
                     'price' => (float) $item->price,
+                    'image_url' => $this->resolveMenuImageUrl($item->image_url),
                     'track_inventory' => (bool) $item->track_inventory,
                     'stock_quantity' => $item->stock_quantity,
                     'customization_options' => $customizationOptions,
@@ -174,7 +177,7 @@ class CashierOrderController extends Controller
 
         if ($menuItems->count() !== $requestedItemIds->count()) {
             throw ValidationException::withMessages([
-                'items' => 'Beberapa item sudah tidak tersedia. Silakan muat ulang menu.',
+                'items' => 'Some items are no longer available. Please reload the menu.',
             ]);
         }
 
@@ -187,7 +190,7 @@ class CashierOrderController extends Controller
 
             if ($diningTable === null || $diningTable->status === 'maintenance') {
                 throw ValidationException::withMessages([
-                    'dining_table_id' => 'Meja tidak valid untuk cabang ini.',
+                    'dining_table_id' => 'The selected table is not valid for this branch.',
                 ]);
             }
         }
@@ -233,7 +236,7 @@ class CashierOrderController extends Controller
 
             if ($bonusMenuItems->count() !== $bonusMenuItemIds->count()) {
                 throw ValidationException::withMessages([
-                    'promo_code' => 'Promo tidak bisa dipakai karena item bonus sedang tidak tersedia.',
+                    'promo_code' => 'This promo cannot be used because a bonus item is currently unavailable.',
                 ]);
             }
 
@@ -280,7 +283,7 @@ class CashierOrderController extends Controller
                     $availableStock = (int) ($lockedMenuItem->stock_quantity ?? 0);
                     if ($requestedQuantity > $availableStock) {
                         throw ValidationException::withMessages([
-                            'items' => sprintf('Stok %s tidak mencukupi.', $lockedMenuItem->name),
+                            'items' => sprintf('%s does not have enough stock.', $lockedMenuItem->name),
                         ]);
                     }
 
@@ -409,5 +412,21 @@ class CashierOrderController extends Controller
             ->exists());
 
         return $orderNumber;
+    }
+
+    /**
+     * Resolve a stored menu image path into a browser-accessible URL.
+     */
+    private function resolveMenuImageUrl(?string $image): ?string
+    {
+        if ($image === null) {
+            return null;
+        }
+
+        if (Str::startsWith($image, ['http://', 'https://', '/storage/'])) {
+            return $image;
+        }
+
+        return '/storage/'.ltrim($image, '/');
     }
 }

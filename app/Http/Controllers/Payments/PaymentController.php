@@ -246,13 +246,13 @@ class PaymentController extends Controller
             if ($payload['status'] === 'paid') {
                 if ($amountDueBefore <= 0) {
                     throw ValidationException::withMessages([
-                        'amount' => 'Order ini sudah lunas.',
+                        'amount' => 'This order is already paid.',
                     ]);
                 }
 
                 if ($amount > $amountDueBefore) {
                     throw ValidationException::withMessages([
-                        'amount' => 'Nominal melebihi sisa tagihan order.',
+                        'amount' => 'Amount exceeds the remaining order balance.',
                     ]);
                 }
             }

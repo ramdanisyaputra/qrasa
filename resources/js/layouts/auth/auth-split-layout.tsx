@@ -30,15 +30,15 @@ export default function AuthSplitLayout({
 
                     <div className="space-y-6">
                         <p className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-1 text-xs font-medium uppercase tracking-[0.1em]">
-                            Sistem Kasir + QR Ordering
+                            POS + QR Ordering
                         </p>
                         <h2 className="max-w-xl text-4xl leading-tight font-semibold tracking-tight">
-                            Kelola restoran multi-cabang dari satu dashboard.
+                            Manage multi-branch restaurants from one dashboard.
                         </h2>
                         <ul className="space-y-3 text-sm text-white/90">
-                            <li>Realtime order board untuk kasir dan kitchen.</li>
-                            <li>Kontrol meja, pembayaran, dan performa harian.</li>
-                            <li>Siap integrasi AI assistant untuk owner.</li>
+                            <li>Real-time order board for cashier and kitchen teams.</li>
+                            <li>Control tables, payments, and daily performance.</li>
+                            <li>Ready for the owner AI assistant.</li>
                         </ul>
                     </div>
                 </div>

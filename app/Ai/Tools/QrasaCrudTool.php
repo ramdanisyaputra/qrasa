@@ -67,6 +67,31 @@ class QrasaCrudTool implements Tool
                 ->description('Dining table seat count. Defaults to 4 when creating a table.'),
             'status' => $optional($schema->string()->enum($nullableEnum(['available', 'occupied', 'reserved', 'maintenance'])))
                 ->description('Dining table status.'),
+            'table_codes' => $optional($schema->array()
+                ->items($schema->string()))
+                ->description('Multiple dining table codes to create in a single call, for example ["A1", "A2", "A3"]. Use with resource=dining_table and action=create.'),
+            'code_ranges' => $optional($schema->array()
+                ->items($schema->string()))
+                ->description('Dining table code ranges to create in one call, for example ["A1-A10", "A11-A20"]. Shared seats/status apply unless table_groups is used.'),
+            'table_groups' => $optional($schema->array()
+                ->items($schema->object([
+                    'code_range' => $optional($schema->string())
+                        ->description('A dining table code range such as A1-A10, A1 to A10, or A1 sampai A10.'),
+                    'table_codes' => $optional($schema->array()
+                        ->items($schema->string()))
+                        ->description('Explicit dining table codes for this group.'),
+                    'prefix' => $optional($schema->string())
+                        ->description('Table code prefix for generated ranges, for example A.'),
+                    'start_number' => $optional($schema->integer())
+                        ->description('First table number for generated ranges.'),
+                    'end_number' => $optional($schema->integer())
+                        ->description('Last table number for generated ranges.'),
+                    'seats' => $optional($schema->integer())
+                        ->description('Seat count for this group.'),
+                    'status' => $optional($schema->string()->enum($nullableEnum(['available', 'occupied', 'reserved', 'maintenance'])))
+                        ->description('Status for this group.'),
+                ])))
+                ->description('Grouped dining table bulk creation. Use this for requests like A1-A10 with 4 seats and A11-A20 with 2 seats so all tables are created by one tool call.'),
             'menu_category_id' => $optional($schema->integer())
                 ->description('Menu category id for menu item create/update.'),
             'category_name' => $optional($schema->string())

@@ -11,9 +11,9 @@
             $canonicalUrl = url()->current();
             $pageComponent = $page['component'] ?? '';
             $isMarketingPage = $pageComponent === 'welcome';
-            $seoTitle = 'QRasa - Sistem Kasir Restoran dan QR Menu Ordering';
-            $seoDescription = 'QRasa adalah platform operasional restoran untuk QR menu, order meja, kasir, kitchen display, pembayaran, stok bahan baku, promo, laporan cabang, dan asisten AI dalam satu sistem.';
-            $seoKeywords = 'qrasa, qr menu restoran, aplikasi kasir restoran, aplikasi restoran indonesia, kitchen display system, manajemen menu restoran, order meja digital, laporan restoran, stok bahan baku restoran';
+            $seoTitle = 'QRasa - Restaurant POS and QR Menu Ordering';
+            $seoDescription = 'QRasa is a restaurant operations platform for QR menus, table orders, cashier orders, kitchen display, payments, ingredient stock, promos, branch reports, and an AI assistant in one system.';
+            $seoKeywords = 'qrasa, restaurant qr menu, restaurant pos app, restaurant app indonesia, kitchen display system, restaurant menu management, digital table ordering, restaurant reports, restaurant ingredient stock';
             $ogImage = asset('img/logo.png');
             $robots = $isMarketingPage ? 'index, follow, max-image-preview:large' : 'noindex, nofollow, noarchive';
             $organizationJsonLd = [

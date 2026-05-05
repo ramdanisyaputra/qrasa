@@ -142,14 +142,14 @@ class IngredientController extends Controller
             $inventoryLedgerService->recordManualAdjustment(
                 ingredient: $ingredient,
                 quantityChange: $initialStockQuantity,
-                notes: 'Stok awal bahan baku.',
+                notes: 'Initial ingredient stock.',
                 createdByUserId: $request->user()?->id,
             );
         }
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Bahan baku berhasil ditambahkan.',
+            'message' => 'Ingredient created.',
         ]);
 
         return to_route('supply-chain.ingredients.index', [
@@ -185,7 +185,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Bahan baku berhasil diperbarui.',
+            'message' => 'Ingredient updated.',
         ]);
 
         return to_route('supply-chain.ingredients.index', [
@@ -210,7 +210,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Stok bahan baku berhasil disesuaikan.',
+            'message' => 'Ingredient stock adjusted.',
         ]);
 
         return to_route('supply-chain.ingredients.index', [
@@ -228,7 +228,7 @@ class IngredientController extends Controller
         if ($ingredient->recipeIngredients()->exists() || $ingredient->stockTransactions()->exists()) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'Bahan baku ini sudah dipakai di resep atau punya riwayat mutasi stok. Nonaktifkan saja bila tidak dipakai lagi.',
+                'message' => 'This ingredient is already used in recipes or stock history. Deactivate it if it is no longer used.',
             ]);
 
             return to_route('supply-chain.ingredients.index', [
@@ -241,7 +241,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Bahan baku berhasil dihapus.',
+            'message' => 'Ingredient deleted.',
         ]);
 
         return to_route('supply-chain.ingredients.index', [

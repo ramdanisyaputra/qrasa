@@ -396,8 +396,8 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                             valueKind,
                                         ),
                                         valueKind === 'currency'
-                                            ? 'Nominal'
-                                            : 'Jumlah',
+                                            ? 'Amount'
+                                            : 'Quantity',
                                     ]}
                                     contentStyle={{
                                         borderRadius: 10,
@@ -462,8 +462,8 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                             valueKind,
                                         ),
                                         valueKind === 'currency'
-                                            ? 'Nominal'
-                                            : 'Jumlah',
+                                            ? 'Amount'
+                                            : 'Quantity',
                                     ]}
                                     contentStyle={{
                                         borderRadius: 10,
@@ -483,7 +483,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                 </div>
             ) : (
                 <p className="rounded-lg bg-white px-3 py-2 text-xs text-neutral-500">
-                    Belum ada data untuk grafik ini.
+                    No data for grafik ini.
                 </p>
             )}
         </div>
@@ -647,7 +647,7 @@ const resolveAssistantScope = (
             key: 'all',
             branchId: null,
             includeAllBranches: true,
-            label: 'Semua cabang',
+            label: 'All branch',
         };
     }
 
@@ -664,7 +664,7 @@ const resolveAssistantScope = (
             includeAllBranches: false,
             label:
                 branches.find((branch) => branch.id === branchId)?.name ??
-                String(selectedBranch?.name ?? 'Cabang aktif'),
+                String(selectedBranch?.name ?? 'Branch active'),
         };
     }
 
@@ -681,7 +681,7 @@ const resolveAssistantScope = (
         key: 'all',
         branchId: null,
         includeAllBranches: true,
-        label: 'Semua cabang',
+        label: 'All branch',
     };
 };
 
@@ -757,7 +757,7 @@ export function OwnerAssistantWidget() {
             });
 
             if (!response.ok) {
-                throw new Error('Riwayat chat belum bisa dimuat.');
+                throw new Error('Chat history could not be loaded yet.');
             }
 
             const history = (await response.json()) as AssistantHistory;
@@ -769,7 +769,7 @@ export function OwnerAssistantWidget() {
             setAssistantError(
                 error instanceof Error
                     ? error.message
-                    : 'Riwayat chat belum bisa dimuat.',
+                    : 'Chat history could not be loaded yet.',
             );
         } finally {
             setIsLoadingHistory(false);
@@ -906,7 +906,7 @@ export function OwnerAssistantWidget() {
             if (event.event === 'error') {
                 const message =
                     event.data.message ??
-                    'Terjadi kendala saat memanggil AI assistant.';
+                    'Something went wrong while calling the AI assistant.';
 
                 setAssistantError(message);
                 setChatMessages((previousMessages) =>
@@ -991,7 +991,7 @@ export function OwnerAssistantWidget() {
 
                 throw new Error(
                     payload?.message ??
-                        'AI assistant belum bisa dipakai sekarang.',
+                        'AI assistant is not available right now.',
                 );
             }
 
@@ -1008,7 +1008,7 @@ export function OwnerAssistantWidget() {
 
                 if (!payload.message) {
                     throw new Error(
-                        'AI assistant belum bisa dipakai sekarang.',
+                        'AI assistant is not available right now.',
                     );
                 }
 
@@ -1067,7 +1067,7 @@ export function OwnerAssistantWidget() {
             const message =
                 error instanceof Error
                     ? error.message
-                    : 'Terjadi kendala saat memanggil AI assistant.';
+                    : 'Something went wrong while calling the AI assistant.';
 
             setAssistantError(message);
             setChatMessages((previousMessages) =>
@@ -1165,7 +1165,7 @@ export function OwnerAssistantWidget() {
                                             Owner AI Assistant
                                         </p>
                                         <h2 className="truncate text-sm font-semibold text-[#1d1d1d]">
-                                            Insight operasional {scope.label}
+                                            Insight operations {scope.label}
                                         </h2>
                                     </div>
                                 </div>
@@ -1198,8 +1198,8 @@ export function OwnerAssistantWidget() {
                                         type="button"
                                         onClick={() => setChatOpen(false)}
                                         className="rounded-lg p-2 text-neutral-500 transition hover:bg-[#f8eef1] hover:text-[#8f1e31]"
-                                        aria-label="Tutup chat"
-                                        title="Tutup chat"
+                                        aria-label="Close chat"
+                                        title="Close chat"
                                     >
                                         <X className="size-4" />
                                     </button>
@@ -1233,9 +1233,8 @@ export function OwnerAssistantWidget() {
                                     {!isLoadingHistory &&
                                     chatMessages.length === 0 ? (
                                         <div className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-3 py-3 text-sm text-neutral-500">
-                                            Tanyakan insight operasional, stok,
-                                            order, pembayaran, atau performa
-                                            cabang.
+                                            Ask about operations, stock, orders,
+                                            payments, or branch performance.
                                         </div>
                                     ) : null}
 
@@ -1311,7 +1310,7 @@ export function OwnerAssistantWidget() {
                                             )
                                         }
                                         onKeyDown={submitOnEnter}
-                                        placeholder="Tanya operasional hari ini, 7 hari, atau 30 hari terakhir..."
+                                        placeholder="Tanya operations hari ini, 7 hari, or 30 hari terakhir..."
                                         rows={isExpanded ? 4 : 3}
                                         className="w-full resize-none rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
                                     />
@@ -1339,7 +1338,7 @@ export function OwnerAssistantWidget() {
                                             )}
                                             {isAskingAssistant
                                                 ? 'Streaming...'
-                                                : 'Kirim'}
+                                                : 'Send'}
                                         </button>
                                     </div>
                                 </div>

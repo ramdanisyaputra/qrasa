@@ -13,7 +13,7 @@ import type { NavItem } from '@/types';
 
 export function NavMain({
     items = [],
-    label = 'Operasional',
+    label = 'Operations',
 }: {
     items: NavItem[];
     label?: string;

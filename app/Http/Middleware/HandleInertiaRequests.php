@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Support\PreferredBranchResolver;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,7 +39,14 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
-        $userBranches = $user?->accessibleBranchesQuery()->with('members')->get() ?? collect();
+        $userBranches = $user?->accessibleBranchesQuery()
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug'])
+            ->map(fn ($branch) => [
+                'id' => (int) $branch->id,
+                'name' => $branch->name,
+                'slug' => $branch->slug,
+            ]) ?? collect();
         $newQrOrdersCount = $this->resolveNewQrOrdersCount($request);
         $accessibleBranchIds = $user?->allAccessibleBranches()
             ->pluck('id')
@@ -63,6 +71,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'preferredBranchId' => fn () => app(PreferredBranchResolver::class)->rememberedBranchId($request),
             'userBranches' => fn () => $userBranches,
         ];
     }

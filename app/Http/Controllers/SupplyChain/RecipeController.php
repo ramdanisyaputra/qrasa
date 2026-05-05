@@ -164,7 +164,7 @@ class RecipeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Resep berhasil disimpan.',
+            'message' => 'Recipe saved.',
         ]);
 
         return to_route('supply-chain.recipes.index', [
@@ -184,7 +184,7 @@ class RecipeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Resep berhasil dihapus.',
+            'message' => 'Recipe deleted.',
         ]);
 
         return to_route('supply-chain.recipes.index', [

@@ -87,8 +87,8 @@ class StoreCashierOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'dining_table_id.required' => 'Pilih meja pelanggan untuk pesanan makan di tempat.',
-            'dining_table_id.exists' => 'Meja yang dipilih tidak ditemukan di cabang ini.',
+            'dining_table_id.required' => 'Choose a customer table for dine-in orders.',
+            'dining_table_id.exists' => 'The selected table was not found in this branch.',
         ];
     }
 }

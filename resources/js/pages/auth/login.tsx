@@ -24,7 +24,7 @@ export default function Login({
 }: Props) {
     return (
         <>
-            <Head title="Masuk" />
+            <Head title="Log in" />
 
             {status && (
                 <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
@@ -42,7 +42,7 @@ export default function Login({
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="email" className="text-[#4a4a4a]">
-                                    Alamat Email
+                                    Email address
                                 </Label>
                                 <Input
                                     id="email"
@@ -61,7 +61,7 @@ export default function Login({
                             <div className="grid gap-2">
                                 <div className="flex items-center">
                                     <Label htmlFor="password" className="text-[#4a4a4a]">
-                                        Kata Sandi
+                                        Password
                                     </Label>
                                     {canResetPassword && (
                                         <TextLink
@@ -69,7 +69,7 @@ export default function Login({
                                             className="ml-auto text-sm text-[#8f1e31] hover:text-[#b11226]"
                                             tabIndex={5}
                                         >
-                                            Lupa password?
+                                            Forgot password?
                                         </TextLink>
                                     )}
                                 </div>
@@ -92,7 +92,7 @@ export default function Login({
                                     tabIndex={3}
                                 />
                                 <Label htmlFor="remember" className="text-[#4a4a4a]">
-                                    Ingat saya
+                                    Remember me
                                 </Label>
                             </div>
 
@@ -104,19 +104,19 @@ export default function Login({
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Masuk ke Dashboard
+                                Log in to Dashboard
                             </Button>
                         </div>
 
                         {canRegister && (
                             <div className="text-center text-sm text-[#6b7280]">
-                                Belum punya akun?{' '}
+                                Do not have an account yet?{' '}
                                 <TextLink
                                     href={register()}
                                     tabIndex={5}
                                     className="text-[#8f1e31] decoration-[#d9a9b1]"
                                 >
-                                    Daftar sekarang
+                                    Register now
                                 </TextLink>
                             </div>
                         )}
@@ -128,6 +128,6 @@ export default function Login({
 }
 
 Login.layout = {
-    title: 'Masuk ke workspace restoran Anda',
-    description: 'Akses kasir, order board, dan laporan operasional dari satu tempat.',
+    title: 'Log in to your restaurant workspace',
+    description: 'Access cashier, order board, and operations reports from one place.',
 };

@@ -112,8 +112,6 @@ const statusColorMap: Record<string, string> = {
     cancelled: 'bg-rose-600 text-white',
 };
 
-const ALL_BRANCHES = 'all';
-
 const validStatusTransitions: Record<string, string[]> = {
     new: ['confirmed', 'cancelled'],
     confirmed: ['preparing', 'cancelled'],
@@ -129,11 +127,10 @@ const statusActionLabels: Record<string, string> = {
     preparing: 'Mulai Masak',
     served: 'Sudah Diantar',
     completed: 'Selesaikan',
-    cancelled: 'Batalkan',
+    cancelled: 'Cancelkan',
 };
 
 export default function OrdersIndex({
-    branches,
     orders,
     filters,
     statusOptions,
@@ -350,7 +347,7 @@ export default function OrdersIndex({
                         className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
                         onClick={() => updateOrderStatus(order, 'cancelled')}
                     >
-                        Batalkan
+                        Cancelkan
                     </Button>
                 ) : null}
             </div>
@@ -366,7 +363,7 @@ export default function OrdersIndex({
                     <Heading
                         variant="small"
                         title="Order Operations"
-                        description="Pantau order masuk, progres kitchen, dan transisi status order secara real-time operasional."
+                        description="Monitor incoming orders, kitchen progress, and order status transitions in real time."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -396,7 +393,7 @@ export default function OrdersIndex({
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
                             <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
-                                Pendapatan Terbayar
+                                Paid Revenue
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
                                 {currencyFormatter.format(
@@ -410,41 +407,22 @@ export default function OrdersIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="text-base font-semibold text-[#1d1d1d]">
-                            Filter Antrian
+                            Queue Filter
                         </h2>
 
                         <Form
                             {...ordersIndex.form()}
-                            className={`grid w-full gap-2 sm:w-auto ${branches.length > 1 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}
+                            className="grid w-full gap-2 sm:w-auto sm:grid-cols-1"
                         >
-                            {branches.length > 1 ? (
-                                <select
-                                    id="branch_id"
-                                    name="branch_id"
-                                    defaultValue={
-                                        filters.show_all_branches
-                                            ? ALL_BRANCHES
-                                            : (filters.branch_id ?? '')
-                                    }
-                                    onChange={(event) =>
-                                        event.currentTarget.form?.requestSubmit()
-                                    }
-                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                >
-                                    <option value={ALL_BRANCHES}>
-                                        Semua cabang
-                                    </option>
-                                    {branches.map((branch) => (
-                                        <option
-                                            key={branch.id}
-                                            value={branch.id}
-                                        >
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : null}
-
+                            <input
+                                type="hidden"
+                                name="branch_id"
+                                value={
+                                    filters.show_all_branches
+                                        ? 'all'
+                                        : (filters.branch_id ?? '')
+                                }
+                            />
                             <select
                                 id="status"
                                 name="status"
@@ -454,7 +432,7 @@ export default function OrdersIndex({
                                 }
                                 className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
-                                <option value="">Semua status</option>
+                                <option value="">All status</option>
                                 {statusOptions.map((status) => (
                                     <option
                                         key={status.value}
@@ -471,7 +449,7 @@ export default function OrdersIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="order_search">Cari</Label>
+                            <Label htmlFor="order_search">Search</Label>
                             <input
                                 id="order_search"
                                 value={orderSearch}
@@ -479,13 +457,13 @@ export default function OrdersIndex({
                                     setOrderSearch(event.target.value);
                                     setPage(1);
                                 }}
-                                placeholder="Cari no order, cabang, customer..."
+                                placeholder="Search no order, branch, customer..."
                                 className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
-                            <Label htmlFor="order_rows">Tampil</Label>
+                            <Label htmlFor="order_rows">Show</Label>
                             <select
                                 id="order_rows"
                                 value={rowsPerPage}
@@ -508,13 +486,13 @@ export default function OrdersIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedOrders.length} dari{' '}
-                        {visibleOrders.length} data.
+                        Showing {paginatedOrders.length} of{' '}
+                        {visibleOrders.length} records.
                     </p>
 
                     {visibleOrders.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada order untuk filter saat ini.
+                            No orders for the current filter.
                         </p>
                     ) : (
                         <>
@@ -548,7 +526,7 @@ export default function OrdersIndex({
                                                 <p className="text-xs text-neutral-500">
                                                     {order.branch_name ??
                                                         'Unknown branch'}{' '}
-                                                    • Meja{' '}
+                                                    • Table{' '}
                                                     {order.table_code ?? '-'}
                                                 </p>
                                             </div>
@@ -637,7 +615,7 @@ export default function OrdersIndex({
                                                 </button>
                                             </th>
                                             <th className="px-3 py-2">
-                                                Cabang/Meja
+                                                Branch/Table
                                             </th>
                                             <th className="px-3 py-2">Items</th>
                                             <th className="px-3 py-2">
@@ -668,7 +646,7 @@ export default function OrdersIndex({
                                                     <ArrowUpDown className="size-3" />
                                                 </button>
                                             </th>
-                                            <th className="px-3 py-2">Aksi</th>
+                                            <th className="px-3 py-2">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -716,7 +694,7 @@ export default function OrdersIndex({
                                                     {order.branch_name ??
                                                         'Unknown branch'}
                                                     <div className="text-xs text-neutral-500">
-                                                        Meja{' '}
+                                                        Table{' '}
                                                         {order.table_code ??
                                                             '-'}
                                                     </div>
@@ -803,8 +781,8 @@ export default function OrdersIndex({
                                 }
                             >
                                 {showAllMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedOrders.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedOrders.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -812,7 +790,7 @@ export default function OrdersIndex({
                     {visibleOrders.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentPage} dari {totalPages}
+                                Page {currentPage} from {totalPages}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -859,11 +837,11 @@ export default function OrdersIndex({
                 >
                     <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle>Detail Order</DialogTitle>
+                            <DialogTitle>Order Details</DialogTitle>
                             <DialogDescription>
                                 {detailOrder
-                                    ? `Informasi lengkap untuk ${detailOrder.order_number}.`
-                                    : 'Informasi order.'}
+                                    ? `Full information for ${detailOrder.order_number}.`
+                                    : 'Order information.'}
                             </DialogDescription>
                         </DialogHeader>
 
@@ -876,7 +854,7 @@ export default function OrdersIndex({
                                     <p className="text-base text-neutral-700">
                                         {detailOrder.branch_name ??
                                             'Unknown branch'}{' '}
-                                        • Meja {detailOrder.table_code ?? '-'}
+                                        • Table {detailOrder.table_code ?? '-'}
                                     </p>
                                     <p className="text-base text-neutral-700">
                                         Channel:{' '}
@@ -886,7 +864,7 @@ export default function OrdersIndex({
 
                                 <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
                                     <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                                        Pelanggan
+                                        Customer
                                     </p>
                                     <p className="text-lg text-[#1d1d1d]">
                                         {detailOrder.customer_name ?? 'Guest'}
@@ -898,7 +876,7 @@ export default function OrdersIndex({
 
                                 <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
                                     <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                                        Status & Waktu
+                                        Status & Time
                                     </p>
                                     <div>
                                         <Badge
@@ -918,7 +896,7 @@ export default function OrdersIndex({
 
                                 <div className="grid gap-2 rounded-lg border border-[#f0dde1] p-4">
                                     <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                                        Detail Item & Opsi
+                                        Item Details & Options
                                     </p>
                                     <p className="text-lg text-[#1d1d1d]">
                                         {detailOrder.items_quantity} item
@@ -946,7 +924,7 @@ export default function OrdersIndex({
                                                             )}
                                                         </p>
                                                         <p className="text-sm text-neutral-600">
-                                                            Opsi/Catatan:{' '}
+                                                            Options/Notes:{' '}
                                                             {itemDetail.notes?.trim()
                                                                 ? itemDetail.notes
                                                                 : '-'}
@@ -957,7 +935,7 @@ export default function OrdersIndex({
                                         </div>
                                     ) : (
                                         <p className="text-base text-neutral-600">
-                                            Tidak ada detail item.
+                                            No item details.
                                         </p>
                                     )}
                                 </div>
@@ -975,7 +953,7 @@ export default function OrdersIndex({
 
                                 <div className="rounded-lg border border-[#f0dde1] p-4">
                                     <p className="text-sm font-semibold tracking-[0.08em] text-neutral-500 uppercase">
-                                        Catatan
+                                        Notes
                                     </p>
                                     <p className="text-base text-neutral-700">
                                         {detailOrder.notes?.trim()

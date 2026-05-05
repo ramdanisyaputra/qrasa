@@ -164,7 +164,7 @@ class QrOrderingController extends Controller
 
         if ($menuItems->count() !== $requestedItemIds->count()) {
             throw ValidationException::withMessages([
-                'items' => 'Beberapa item sudah tidak tersedia. Silakan muat ulang menu.',
+                'items' => 'Some items are no longer available. Please reload the menu.',
             ]);
         }
 
@@ -179,7 +179,7 @@ class QrOrderingController extends Controller
             $availableStock = (int) ($menuItem->stock_quantity ?? 0);
             if ($requestedQuantity > $availableStock) {
                 throw ValidationException::withMessages([
-                    'items' => sprintf('Stok %s tidak mencukupi.', $menuItem->name),
+                    'items' => sprintf('%s does not have enough stock.', $menuItem->name),
                 ]);
             }
         }
@@ -225,7 +225,7 @@ class QrOrderingController extends Controller
 
             if ($bonusMenuItems->count() !== $bonusMenuItemIds->count()) {
                 throw ValidationException::withMessages([
-                    'promo_code' => 'Promo tidak bisa dipakai karena item bonus sedang tidak tersedia.',
+                    'promo_code' => 'This promo cannot be used because a bonus item is currently unavailable.',
                 ]);
             }
 
@@ -271,7 +271,7 @@ class QrOrderingController extends Controller
                     $availableStock = (int) ($lockedMenuItem->stock_quantity ?? 0);
                     if ($requestedQuantity > $availableStock) {
                         throw ValidationException::withMessages([
-                            'items' => sprintf('Stok %s tidak mencukupi.', $lockedMenuItem->name),
+                            'items' => sprintf('%s does not have enough stock.', $lockedMenuItem->name),
                         ]);
                     }
 

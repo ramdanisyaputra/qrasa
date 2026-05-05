@@ -257,7 +257,7 @@
                     <div class="row"><span>Promo</span><span>{{ $order->applied_promo_name }}</span></div>
                 @endif
                 @if (!empty($order->applied_promo_summary))
-                    <div class="row"><span>Detail Promo</span><span>{{ $order->applied_promo_summary }}</span></div>
+                    <div class="row"><span>Promo Details</span><span>{{ $order->applied_promo_summary }}</span></div>
                 @endif
                 <div class="line"></div>
                 <div class="row grand"><span>Total Order</span><span>{{ $formatCurrency($order->total_amount) }}</span></div>
@@ -272,9 +272,8 @@
                 <button type="button" class="size-button" data-paper="80">80mm</button>
             </div>
             <p class="hint">
-                Ukuran di halaman ini default 58mm dan akan disimpan. Catatan: browser tidak mengizinkan website
-                mengubah dropdown paper size otomatis. Untuk hasil thermal konsisten, klik "Print using system dialog"
-                lalu simpan preset printer 58mm/80mm sekali saja.
+                This page defaults to 58mm and remembers your choice. Browsers cannot change the paper size dropdown automatically.
+                For consistent thermal receipts, click "Print using system dialog" and save a 58mm/80mm printer preset once.
             </p>
 
             <div class="actions">

@@ -125,3 +125,47 @@ test('tax and service charge page follows remembered preferred branch', function
             ->where('branch.slug', 'qrasa-bali')
         );
 });
+
+test('preferred branch can be changed from shared navigation', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'QRasa Sidebar',
+    ]);
+
+    createOrder(OrderStatus::Confirmed->value, $branch);
+
+    $this->actingAs($owner)
+        ->post(route('branch-preference.update'), [
+            'branch_id' => $branch->id,
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($owner)
+        ->get(route('reports.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('reports/index')
+            ->where('filters.branch_id', $branch->id)
+            ->where('selectedBranch.name', 'QRasa Sidebar')
+        );
+});
+
+test('preferred branch cannot be changed to an inaccessible branch', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $otherBranch */
+    $otherBranch = Branch::factory()->create([
+        'user_id' => User::factory()->create()->id,
+        'name' => 'QRasa Private',
+    ]);
+
+    $this->actingAs($owner)
+        ->from(route('dashboard'))
+        ->post(route('branch-preference.update'), [
+            'branch_id' => $otherBranch->id,
+        ])
+        ->assertSessionHasErrors('branch_id');
+});

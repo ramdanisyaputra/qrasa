@@ -86,20 +86,20 @@ type PermissionGroup = {
 };
 
 const actionLabelMap: Record<string, string> = {
-    manage: 'Kelola',
-    view: 'Lihat',
+    manage: 'Manage',
+    view: 'View',
 };
 
 const moduleLabelMap: Record<string, string> = {
-    branches: 'Cabang',
-    members: 'Anggota',
+    branches: 'Branch',
+    members: 'Members',
     menu: 'Menu',
-    tables: 'Meja',
-    orders: 'Pesanan',
-    kitchen: 'Dapur',
-    payments: 'Pembayaran',
-    reports: 'Laporan',
-    'tax-settings': 'Pajak & Service',
+    tables: 'Table',
+    orders: 'Orders',
+    kitchen: 'Kitchen',
+    payments: 'Payments',
+    reports: 'Reports',
+    'tax-settings': 'Tax & Service',
     'supply-chain': 'Supply Chain',
 };
 
@@ -399,13 +399,13 @@ export default function BranchUsersPage() {
         createRoleForm.post(storeBranchRole.url(branch.slug), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Role cabang berhasil dibuat.');
+                toast.success('Branch role created.');
                 setIsCreateRoleDialogOpen(false);
                 createRoleForm.reset();
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal membuat role cabang.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to create branch role.');
             },
         });
     };
@@ -420,12 +420,12 @@ export default function BranchUsersPage() {
         editRoleForm.patch(updateBranchRole.url([branch.slug, editingRoleId]), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Role cabang berhasil diperbarui.');
+                toast.success('Branch role updated.');
                 setEditingRoleId(null);
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal memperbarui role cabang.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to update branch role.');
             },
         });
     };
@@ -438,12 +438,12 @@ export default function BranchUsersPage() {
         router.delete(destroyBranchRole.url([branch.slug, deletingRoleId]), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Role cabang berhasil dihapus.');
+                toast.success('Branch role deleted.');
                 setDeletingRoleId(null);
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal menghapus role cabang.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to delete branch role.');
             },
         });
     };
@@ -452,7 +452,7 @@ export default function BranchUsersPage() {
         e.preventDefault();
 
         if (branch_roles.length > 0 && !createMemberForm.data.branch_role_id) {
-            toast.error('Role cabang wajib dipilih.');
+            toast.error('Choose a branch role first.');
 
             return;
         }
@@ -460,14 +460,14 @@ export default function BranchUsersPage() {
         createMemberForm.post(storeBranchUser.url(branch.slug), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Anggota berhasil ditambahkan.');
+                toast.success('Member added.');
                 setIsCreateMemberDialogOpen(false);
                 createMemberForm.reset();
                 createMemberForm.setData('branch_role_id', defaultCreateRoleId);
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal menambahkan anggota.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to add member.');
             },
         });
     };
@@ -482,12 +482,12 @@ export default function BranchUsersPage() {
         editMemberForm.patch(updateBranchUser.url([branch.slug, editingMemberId]), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Akses anggota berhasil diperbarui.');
+                toast.success('Member access updated.');
                 setEditingMemberId(null);
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal memperbarui akses anggota.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to update member access.');
             },
         });
     };
@@ -500,19 +500,19 @@ export default function BranchUsersPage() {
         router.delete(destroyBranchUser.url([branch.slug, deletingMemberId]), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Anggota berhasil dihapus.');
+                toast.success('Member removed.');
                 setDeletingMemberId(null);
                 refreshPage();
             },
             onError: (errors) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal menghapus anggota.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to remove member.');
             },
         });
     };
 
     return (
         <>
-            <Head title={`${branch.name} - Manage Anggota`} />
+            <Head title={`${branch.name} - Manage Members`} />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -523,7 +523,7 @@ export default function BranchUsersPage() {
                         <Heading
                             variant="small"
                             title={branch.name}
-                            description="Kelola role cabang dan daftar anggota dengan popup modal."
+                            description="Manage branch roles and member access from focused dialogs."
                         />
                     </div>
                 </section>
@@ -540,7 +540,7 @@ export default function BranchUsersPage() {
                                     : 'border-[#ecd6db] bg-white text-[#5f4a50] hover:bg-[#fff3f6] hover:text-[#8f1e31]'
                             }
                         >
-                            Role List
+                            Roles
                         </Button>
                         <Button
                             type="button"
@@ -552,7 +552,7 @@ export default function BranchUsersPage() {
                                     : 'border-[#ecd6db] bg-white text-[#5f4a50] hover:bg-[#fff3f6] hover:text-[#8f1e31]'
                             }
                         >
-                            Daftar Anggota
+                            Members
                         </Button>
                     </div>
                 </section>
@@ -563,50 +563,50 @@ export default function BranchUsersPage() {
                             <div className="rounded-lg bg-[#fdeef1] p-2 text-[#b11226]">
                                 <Shield className="size-4" />
                             </div>
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Role Cabang</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Branch Roles</h2>
                         </div>
 
                         <Dialog open={isCreateRoleDialogOpen} onOpenChange={setIsCreateRoleDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                     <Plus className="size-4" />
-                                    Tambah Role
+                                    Add Role
                                 </Button>
                             </DialogTrigger>
 
                             <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                                 <DialogHeader>
-                                    <DialogTitle>Tambah Role Cabang</DialogTitle>
+                                    <DialogTitle>Add Branch Role</DialogTitle>
                                     <DialogDescription>
-                                        Buat role baru dan pilih permission role di popup ini.
+                                        Create a new role and choose its permissions.
                                     </DialogDescription>
                                 </DialogHeader>
 
                                 <form onSubmit={handleCreateRole} className="space-y-4">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="create_role_name">Nama Role</Label>
+                                        <Label htmlFor="create_role_name">Role Name</Label>
                                         <Input
                                             id="create_role_name"
                                             value={createRoleForm.data.name}
                                             onChange={(event) => createRoleForm.setData('name', event.target.value)}
-                                            placeholder="Contoh: Supervisor"
+                                            placeholder="Example: Supervisor"
                                         />
                                         <InputError message={createRoleForm.errors.name} />
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="create_role_description">Deskripsi</Label>
+                                        <Label htmlFor="create_role_description">Description</Label>
                                         <Input
                                             id="create_role_description"
                                             value={createRoleForm.data.description}
                                             onChange={(event) => createRoleForm.setData('description', event.target.value)}
-                                            placeholder="Opsional"
+                                            placeholder="Optional"
                                         />
                                         <InputError message={createRoleForm.errors.description} />
                                     </div>
 
                                     <div className="grid gap-3">
-                                        <Label>Permission Role</Label>
+                                        <Label>Role Permissions</Label>
                                         <div className="max-h-72 space-y-4 overflow-y-auto rounded-lg border border-[#f2dee2] p-3">
                                             {permissionGroups.map((group) => (
                                                 <div key={group.key} className="space-y-2">
@@ -640,10 +640,10 @@ export default function BranchUsersPage() {
 
                                     <div className="flex justify-end gap-2">
                                         <Button type="button" variant="outline" onClick={() => setIsCreateRoleDialogOpen(false)}>
-                                            Batal
+                                            Cancel
                                         </Button>
                                         <Button type="submit" className="bg-[#b11226] text-white hover:bg-[#920f1f]" disabled={createRoleForm.processing}>
-                                            {createRoleForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                            {createRoleForm.processing ? 'Saving...' : 'Save'}
                                         </Button>
                                     </div>
                                 </form>
@@ -653,7 +653,7 @@ export default function BranchUsersPage() {
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="role_search">Cari</Label>
+                            <Label htmlFor="role_search">Search</Label>
                             <Input
                                 id="role_search"
                                 value={roleSearch}
@@ -661,13 +661,13 @@ export default function BranchUsersPage() {
                                     setRoleSearch(event.target.value);
                                     setRolePage(1);
                                 }}
-                                placeholder="Cari nama role, deskripsi, permission..."
+                                placeholder="Search role name, description, or permission..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:w-auto md:shrink-0">
-                            <Label htmlFor="role_rows">Tampil</Label>
+                            <Label htmlFor="role_rows">Show</Label>
                             <select
                                 id="role_rows"
                                 value={roleRowsPerPage}
@@ -685,12 +685,12 @@ export default function BranchUsersPage() {
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedRoles.length} dari {visibleRoles.length} data.
+                        Showing {paginatedRoles.length} of {visibleRoles.length} records.
                     </p>
 
                     {visibleRoles.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada role cabang. Tambahkan role terlebih dahulu sebelum assign anggota.
+                            No branch roles yet. Add a role before assigning members.
                         </p>
                     ) : (
                         <>
@@ -699,10 +699,10 @@ export default function BranchUsersPage() {
                                     <thead className="bg-[#fff7f9]">
                                         <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
                                             <th className="px-3 py-2">Role</th>
-                                            <th className="px-3 py-2">Deskripsi</th>
+                                            <th className="px-3 py-2">Description</th>
                                             <th className="px-3 py-2">Permissions</th>
-                                            <th className="px-3 py-2">Jumlah Anggota</th>
-                                            <th className="px-3 py-2">Aksi</th>
+                                            <th className="px-3 py-2">Member Count</th>
+                                            <th className="px-3 py-2">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -741,7 +741,7 @@ export default function BranchUsersPage() {
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem className="text-rose-700" onClick={() => setDeletingRoleId(role.id)}>
                                                                 <Trash2 className="size-4" />
-                                                                Hapus Role
+                                                                Delete Role
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
@@ -773,33 +773,33 @@ export default function BranchUsersPage() {
                             <div className="rounded-lg bg-[#fdeef1] p-2 text-[#b11226]">
                                 <UserPlus className="size-4" />
                             </div>
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Daftar Anggota</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Member List</h2>
                         </div>
 
                         <Dialog open={isCreateMemberDialogOpen} onOpenChange={setIsCreateMemberDialogOpen}>
                             <DialogTrigger asChild>
                                 <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                     <Plus className="size-4" />
-                                    Tambah Anggota
+                                    Add Member
                                 </Button>
                             </DialogTrigger>
 
                             <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                                 <DialogHeader>
-                                    <DialogTitle>Tambah Anggota Baru</DialogTitle>
+                                    <DialogTitle>Add New Member</DialogTitle>
                                     <DialogDescription>
-                                        Tambah karyawan baru dan assign role cabang langsung dari popup.
+                                        Add a new staff member and assign a branch role directly from this dialog.
                                     </DialogDescription>
                                 </DialogHeader>
 
                                 <form onSubmit={handleCreateMember} className="space-y-4">
                                     <div className="grid gap-2">
-                                        <Label htmlFor="create_member_name">Nama</Label>
+                                        <Label htmlFor="create_member_name">Name</Label>
                                         <Input
                                             id="create_member_name"
                                             value={createMemberForm.data.name}
                                             onChange={(event) => createMemberForm.setData('name', event.target.value)}
-                                            placeholder="Contoh: Budi Santoso"
+                                            placeholder="Example: Buat Santoso"
                                         />
                                         <InputError message={createMemberForm.errors.name} />
                                     </div>
@@ -829,7 +829,7 @@ export default function BranchUsersPage() {
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="create_member_password_confirmation">Konfirmasi Password</Label>
+                                            <Label htmlFor="create_member_password_confirmation">Confirm Password</Label>
                                             <Input
                                                 id="create_member_password_confirmation"
                                                 type="password"
@@ -840,7 +840,7 @@ export default function BranchUsersPage() {
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="create_member_role">Role Cabang</Label>
+                                        <Label htmlFor="create_member_role">Branch Role</Label>
                                         <select
                                             id="create_member_role"
                                             value={createMemberForm.data.branch_role_id}
@@ -858,10 +858,10 @@ export default function BranchUsersPage() {
 
                                     <div className="flex justify-end gap-2">
                                         <Button type="button" variant="outline" onClick={() => setIsCreateMemberDialogOpen(false)}>
-                                            Batal
+                                            Cancel
                                         </Button>
                                         <Button type="submit" className="bg-[#b11226] text-white hover:bg-[#920f1f]" disabled={createMemberForm.processing}>
-                                            {createMemberForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                            {createMemberForm.processing ? 'Saving...' : 'Save'}
                                         </Button>
                                     </div>
                                 </form>
@@ -871,7 +871,7 @@ export default function BranchUsersPage() {
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="member_search">Cari</Label>
+                            <Label htmlFor="member_search">Search</Label>
                             <Input
                                 id="member_search"
                                 value={memberSearch}
@@ -879,13 +879,13 @@ export default function BranchUsersPage() {
                                     setMemberSearch(event.target.value);
                                     setMemberPage(1);
                                 }}
-                                placeholder="Cari nama, email, role, permission..."
+                                placeholder="Search name, email, role, permission..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:w-auto md:shrink-0">
-                            <Label htmlFor="member_rows">Tampil</Label>
+                            <Label htmlFor="member_rows">Show</Label>
                             <select
                                 id="member_rows"
                                 value={memberRowsPerPage}
@@ -903,12 +903,12 @@ export default function BranchUsersPage() {
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedMembers.length} dari {visibleMembers.length} data.
+                        Showing {paginatedMembers.length} of {visibleMembers.length} records.
                     </p>
 
                     {visibleMembers.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada anggota untuk cabang ini.
+                            No members for this branch.
                         </p>
                     ) : (
                         <>
@@ -916,13 +916,13 @@ export default function BranchUsersPage() {
                                 <table className="w-full min-w-[1160px] text-sm">
                                     <thead className="bg-[#fff7f9]">
                                         <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
-                                            <th className="px-3 py-2">Nama</th>
+                                            <th className="px-3 py-2">Name</th>
                                             <th className="px-3 py-2">Email</th>
                                             <th className="px-3 py-2">Role</th>
-                                            <th className="px-3 py-2">Permission Role</th>
-                                            <th className="px-3 py-2">Permission Tambahan</th>
-                                            <th className="px-3 py-2">Effective Permission</th>
-                                            <th className="px-3 py-2">Aksi</th>
+                                            <th className="px-3 py-2">Role Permissions</th>
+                                            <th className="px-3 py-2">Extra Permissions</th>
+                                            <th className="px-3 py-2">Effective Permissions</th>
+                                            <th className="px-3 py-2">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -995,11 +995,11 @@ export default function BranchUsersPage() {
                                                             <DropdownMenuContent align="end">
                                                                 <DropdownMenuItem onClick={() => openEditMemberDialog(member.id)}>
                                                                     <Pencil className="size-4" />
-                                                                    Edit Akses
+                                                                    Edit Access
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem className="text-rose-700" onClick={() => setDeletingMemberId(member.id)}>
                                                                     <Trash2 className="size-4" />
-                                                                    Hapus
+                                                                    Delete
                                                                 </DropdownMenuItem>
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
@@ -1032,7 +1032,7 @@ export default function BranchUsersPage() {
             <Dialog open={editingRoleId !== null} onOpenChange={() => setEditingRoleId(null)}>
                 <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>Edit Role Cabang</DialogTitle>
+                        <DialogTitle>Edit Branch Role</DialogTitle>
                         <DialogDescription>
                             {branch_roles.find((role) => role.id === editingRoleId)?.name}
                         </DialogDescription>
@@ -1040,7 +1040,7 @@ export default function BranchUsersPage() {
 
                     <form onSubmit={handleUpdateRole} className="space-y-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="edit_role_name">Nama Role</Label>
+                            <Label htmlFor="edit_role_name">Role Name</Label>
                             <Input
                                 id="edit_role_name"
                                 value={editRoleForm.data.name}
@@ -1050,7 +1050,7 @@ export default function BranchUsersPage() {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="edit_role_description">Deskripsi</Label>
+                            <Label htmlFor="edit_role_description">Description</Label>
                             <Input
                                 id="edit_role_description"
                                 value={editRoleForm.data.description}
@@ -1060,7 +1060,7 @@ export default function BranchUsersPage() {
                         </div>
 
                         <div className="grid gap-3">
-                            <Label>Permission Role</Label>
+                            <Label>Role Permissions</Label>
                             <div className="max-h-72 space-y-4 overflow-y-auto rounded-lg border border-[#f2dee2] p-3">
                                 {permissionGroups.map((group) => (
                                     <div key={group.key} className="space-y-2">
@@ -1094,10 +1094,10 @@ export default function BranchUsersPage() {
 
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => setEditingRoleId(null)}>
-                                Batal
+                                Cancel
                             </Button>
                             <Button type="submit" className="bg-[#b11226] text-white hover:bg-[#920f1f]" disabled={editRoleForm.processing}>
-                                {editRoleForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                {editRoleForm.processing ? 'Saving...' : 'Save'}
                             </Button>
                         </div>
                     </form>
@@ -1107,7 +1107,7 @@ export default function BranchUsersPage() {
             <Dialog open={editingMemberId !== null} onOpenChange={() => setEditingMemberId(null)}>
                 <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                     <DialogHeader>
-                        <DialogTitle>Edit Akses Anggota</DialogTitle>
+                        <DialogTitle>Edit Member Access</DialogTitle>
                         <DialogDescription>
                             {users.find((member) => member.id === editingMemberId)?.name}
                         </DialogDescription>
@@ -1115,7 +1115,7 @@ export default function BranchUsersPage() {
 
                     <form onSubmit={handleUpdateMember} className="space-y-4">
                         <div className="grid gap-2">
-                            <Label htmlFor="edit_member_role">Role Cabang</Label>
+                            <Label htmlFor="edit_member_role">Branch Role</Label>
                             <select
                                 id="edit_member_role"
                                 value={editMemberForm.data.branch_role_id}
@@ -1130,21 +1130,21 @@ export default function BranchUsersPage() {
                                         </option>
                                     ))
                                 ) : (
-                                    <option value="">Belum ada role cabang</option>
+                                    <option value="">No branch role</option>
                                 )}
                             </select>
                             <InputError message={editMemberForm.errors.branch_role_id} />
                             {branch_roles.length === 0 ? (
                                 <p className="text-xs text-neutral-500">
-                                    Buat role cabang terlebih dahulu sebelum mengatur akses anggota.
+                                    Create a branch role before managing member access.
                                 </p>
                             ) : null}
                         </div>
 
                         <div className="grid gap-3">
-                            <Label>Izin Tambahan (di luar role)</Label>
+                            <Label>Extra Permissions</Label>
                             <p className="text-xs text-neutral-500">
-                                Permission yang sudah dimiliki dari role akan otomatis tercentang dan tidak bisa diubah di sini.
+                                Permissions inherited from the role are checked automatically and cannot be changed here.
                             </p>
                             <div className="max-h-72 space-y-4 overflow-y-auto rounded-lg border border-[#f2dee2] p-3">
                                 {permissionGroups.map((group) => (
@@ -1192,10 +1192,10 @@ export default function BranchUsersPage() {
 
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={() => setEditingMemberId(null)}>
-                                Batal
+                                Cancel
                             </Button>
                             <Button type="submit" className="bg-[#b11226] text-white hover:bg-[#920f1f]" disabled={editMemberForm.processing}>
-                                {editMemberForm.processing ? 'Menyimpan...' : 'Simpan'}
+                                {editMemberForm.processing ? 'Saving...' : 'Save'}
                             </Button>
                         </div>
                     </form>
@@ -1205,14 +1205,14 @@ export default function BranchUsersPage() {
             <AlertDialog open={deletingRoleId !== null} onOpenChange={() => setDeletingRoleId(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Hapus role cabang?</AlertDialogTitle>
+                        <AlertDialogTitle>Delete branch role?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Role akan dihapus dari cabang ini dan anggota yang memakai role tersebut akan menjadi tanpa role.
+                            This role will be removed from the branch. Members using it will be left without a role.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteRole}>Hapus</AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteRole}>Delete</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
@@ -1220,14 +1220,14 @@ export default function BranchUsersPage() {
             <AlertDialog open={deletingMemberId !== null} onOpenChange={() => setDeletingMemberId(null)}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Hapus anggota dari cabang?</AlertDialogTitle>
+                        <AlertDialogTitle>Remove member from branch?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Anggota akan dilepas dari cabang ini. Aksi ini dapat dilakukan kembali dengan menambahkan ulang.
+                            This member will lose access to the branch. You can add them again later.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Batal</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteMember}>Hapus</AlertDialogAction>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteMember}>Delete</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

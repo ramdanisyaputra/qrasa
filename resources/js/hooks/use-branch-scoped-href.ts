@@ -22,11 +22,12 @@ type BranchScopedPageProps = {
     branches?: unknown;
     branch?: unknown;
     filters?: unknown;
+    preferredBranchId?: unknown;
     selectedBranch?: unknown;
     selectedBranchId?: unknown;
 };
 
-const branchIdScopedPaths = new Set([
+export const branchIdScopedPaths = new Set([
     '/dashboard',
     '/dining-tables',
     '/menu',
@@ -43,12 +44,28 @@ const branchIdScopedPaths = new Set([
     '/supply-chain/reports',
 ]);
 
-const allBranchScopedPaths = new Set([
+export const allBranchScopedPaths = new Set([
     '/dashboard',
     '/orders',
     '/kitchen',
     '/payments',
 ]);
+
+export const normalizeBranchScopedPath = (value: string): string => {
+    const baseUrl =
+        typeof window !== 'undefined'
+            ? window.location.origin
+            : 'http://localhost';
+    const url = new URL(value, baseUrl);
+
+    return url.pathname.replace(/\/$/, '') || '/';
+};
+
+export const isBranchIdScopedPath = (value: string): boolean =>
+    branchIdScopedPaths.has(normalizeBranchScopedPath(value));
+
+export const supportsAllBranchScope = (value: string): boolean =>
+    allBranchScopedPaths.has(normalizeBranchScopedPath(value));
 
 const objectFromUnknown = (value: unknown): Record<string, unknown> | null =>
     value !== null && typeof value === 'object'
@@ -161,7 +178,8 @@ const resolveBranchScope = (
         numberFromUnknown(props.selectedBranchId) ??
         numberFromUnknown(selectedBranch?.id) ??
         numberFromUnknown(branch?.id) ??
-        numberFromUnknown(queryBranchId);
+        numberFromUnknown(queryBranchId) ??
+        numberFromUnknown(props.preferredBranchId);
     const branchSlug =
         stringFromUnknown(selectedBranch?.slug) ??
         stringFromUnknown(branch?.slug) ??

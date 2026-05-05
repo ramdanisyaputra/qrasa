@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import AppLogo from '@/components/app-logo';
+import { BranchScopeSwitcher } from '@/components/branch-scope-switcher';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -105,21 +106,21 @@ export function AppSidebar() {
 
     const mainNavItems: NavItem[] = [
         {
-            title: 'Ringkasan',
+            title: 'Overview',
             href: dashboard(),
             icon: LayoutGrid,
         },
         ...(canManageBranches
             ? [
                   {
-                      title: 'Cabang',
+                      title: 'Branches',
                       href: branchesIndex(),
                       icon: Building2,
                   },
               ]
             : []),
         {
-            title: 'Meja',
+            title: 'Tables',
             href: diningTablesIndex(),
             icon: Table,
         },
@@ -131,37 +132,37 @@ export function AppSidebar() {
         ...(canManagePromos
             ? [
                   {
-                      title: 'Promo',
+                      title: 'Promos',
                       href: promosIndex(),
                       icon: TicketPercent,
                   },
               ]
             : []),
         {
-            title: 'Pesanan QR',
+            title: 'QR Orders',
             href: ordersIndex(),
             icon: ScanLine,
             badge: newQrOrdersCount,
         },
         {
-            title: 'Pesanan Kasir',
+            title: 'Cashier',
             href: cashierOrdersIndex(),
             icon: ShoppingCart,
         },
         {
-            title: 'Papan Dapur',
+            title: 'Kitchen',
             href: kitchenIndex(),
             icon: UtensilsCrossed,
         },
         {
-            title: 'Pembayaran',
+            title: 'Payments',
             href: paymentsIndex(),
             icon: BadgeDollarSign,
         },
         ...(canManageTaxSettings
             ? [
                   {
-                      title: 'Pajak & Service',
+                      title: 'Tax & Service',
                       href: taxServiceChargeIndex(),
                       icon: Landmark,
                   },
@@ -170,7 +171,7 @@ export function AppSidebar() {
         ...(canViewReports
             ? [
                   {
-                      title: 'Laporan',
+                      title: 'Reports',
                       href: '/reports',
                       icon: BarChart3,
                   },
@@ -181,12 +182,12 @@ export function AppSidebar() {
     const supplyChainNavItems: NavItem[] = canManageSupplyChain
         ? [
               {
-                  title: 'Bahan Baku',
+                  title: 'Ingredients',
                   href: supplyChainIngredientsIndex(),
                   icon: Package,
               },
               {
-                  title: 'Resep',
+                  title: 'Recipes',
                   href: supplyChainRecipesIndex(),
                   icon: ChefHat,
               },
@@ -196,12 +197,12 @@ export function AppSidebar() {
                   icon: Truck,
               },
               {
-                  title: 'Mutasi Stok',
+                  title: 'Stock Moves',
                   href: stockTransactionsIndex(),
                   icon: ArrowLeftRight,
               },
               {
-                  title: 'Laporan SC',
+                  title: 'SC Reports',
                   href: supplyChainReportsIndex(),
                   icon: BarChart3,
               },
@@ -245,6 +246,7 @@ export function AppSidebar() {
                     isSidebarScrolling && 'is-scrolling',
                 )}
             >
+                <BranchScopeSwitcher className="mb-2" />
                 <NavMain items={mainNavItems} />
                 {supplyChainNavItems.length > 0 ? (
                     <NavMain items={supplyChainNavItems} label="Supply Chain" />

@@ -20,7 +20,7 @@ test('orders page cannot mark preparing orders as ready', function () {
         ])
         ->assertRedirect(route('orders.index', ['branch_id' => $branch->id]))
         ->assertSessionHasErrors([
-            'status' => 'Status siap diantar hanya bisa diatur dari Papan Dapur.',
+            'status' => 'Ready-to-serve status can only be set from the Kitchen Board.',
         ]);
 
     expect($order->fresh()?->status)->toBe(OrderStatus::Preparing->value);

@@ -87,7 +87,7 @@ class SaveIngredientRequest extends FormRequest
                 ->exists();
 
             if (! $belongsToBranch) {
-                $validator->errors()->add('supplier_id', 'Supplier harus berasal dari cabang yang sama.');
+                $validator->errors()->add('supplier_id', 'Supplier must belong to the same branch.');
             }
         });
     }

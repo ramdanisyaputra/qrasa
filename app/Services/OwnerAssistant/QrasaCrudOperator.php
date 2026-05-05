@@ -41,11 +41,11 @@ class QrasaCrudOperator
         $resource = $this->normalizedResource($input['resource'] ?? null);
 
         if ($action === null) {
-            return $this->needsClarification('Aksi belum jelas. Pilih create, update, atau delete.', ['action']);
+            return $this->needsClarification('The action is not clear yet. Choose create, update, or delete.', ['action']);
         }
 
         if ($resource === null) {
-            return $this->needsClarification('Data yang mau diubah belum jelas. Pilih cabang, meja, kategori menu, menu item, atau promo.', ['resource']);
+            return $this->needsClarification('The resource is not clear yet. Choose branch, dining table, menu category, menu item, or promo.', ['resource']);
         }
 
         if ($action === 'delete') {
@@ -165,50 +165,13 @@ class QrasaCrudOperator
                 return $branch;
             }
 
-            $code = $this->nullableString($input['code'] ?? $input['name'] ?? null);
+            $specs = $this->diningTableCreationSpecs($input);
 
-            if ($code === null) {
-                return $this->needsClarification('Kode meja wajib diisi dulu, misalnya A1.', ['code']);
+            if ($this->isToolResponse($specs)) {
+                return $specs;
             }
 
-            $code = Str::upper($code);
-            $seats = $this->integerValue($input['seats'] ?? null, 4);
-            $status = $this->nullableString($input['status'] ?? null) ?? 'available';
-
-            if ($seats < 1 || $seats > 20) {
-                return $this->error('Jumlah kursi meja harus antara 1 sampai 20.');
-            }
-
-            if (! in_array($status, self::TABLE_STATUSES, true)) {
-                return $this->error('Status meja harus salah satu dari: available, occupied, reserved, maintenance.');
-            }
-
-            if ($this->tableCodeExists((int) $branch->id, $code)) {
-                return $this->error("Meja {$code} sudah ada di cabang {$branch->name}.");
-            }
-
-            $table = DiningTable::query()->create([
-                'branch_id' => (int) $branch->id,
-                'code' => $code,
-                'qr_token' => $this->uniqueQrToken(),
-                'seats' => $seats,
-                'status' => $status,
-            ]);
-
-            return $this->success(
-                action: 'create',
-                resource: 'dining_table',
-                id: (int) $table->id,
-                name: $table->code,
-                message: "Meja {$table->code} berhasil dibuat di cabang {$branch->name}.",
-                url: route('dining-tables.index', ['branch_id' => $branch->id], false),
-                details: [
-                    'branch_id' => (int) $branch->id,
-                    'qr_url' => route('qr-menu.show', ['dining_table' => $table->qr_token], false),
-                    'seats' => (int) $table->seats,
-                    'status' => $table->status,
-                ],
-            );
+            return $this->createDiningTables($branch, $specs);
         }
 
         $table = $this->resolveDiningTable($input);
@@ -228,7 +191,7 @@ class QrasaCrudOperator
 
             if ($newCode !== $table->code) {
                 if ($this->tableCodeExists((int) $table->branch_id, $newCode, (int) $table->id)) {
-                    return $this->error("Meja {$newCode} sudah ada di cabang ini.");
+                    return $this->error("Table {$newCode} already exists in this branch.");
                 }
 
                 $updates['code'] = $newCode;
@@ -239,7 +202,7 @@ class QrasaCrudOperator
             $seats = $this->integerValue($input['seats'] ?? null, (int) $table->seats);
 
             if ($seats < 1 || $seats > 20) {
-                return $this->error('Jumlah kursi meja harus antara 1 sampai 20.');
+                return $this->error('Table seats must be between 1 and 20.');
             }
 
             $updates['seats'] = $seats;
@@ -249,14 +212,14 @@ class QrasaCrudOperator
             $status = (string) $input['status'];
 
             if (! in_array($status, self::TABLE_STATUSES, true)) {
-                return $this->error('Status meja harus salah satu dari: available, occupied, reserved, maintenance.');
+                return $this->error('Table status must be one of: available, occupied, reserved, maintenance.');
             }
 
             $updates['status'] = $status;
         }
 
         if ($updates === []) {
-            return $this->needsClarification('Mau update bagian apa dari meja ini?', ['code', 'seats', 'status']);
+            return $this->needsClarification('Which part of this table should be updated?', ['code', 'seats', 'status']);
         }
 
         $table->update($updates);
@@ -267,7 +230,7 @@ class QrasaCrudOperator
             resource: 'dining_table',
             id: (int) $table->id,
             name: $table->code,
-            message: "Meja {$table->code} berhasil diperbarui.",
+            message: "Dining table {$table->code} was updated.",
             url: route('dining-tables.index', ['branch_id' => $table->branch_id], false),
             details: [
                 'branch_id' => (int) $table->branch_id,
@@ -275,6 +238,337 @@ class QrasaCrudOperator
                 'status' => $table->status,
             ],
         );
+    }
+
+    /**
+     * Build one or more dining table creation specs from a tool request.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<int, array{code: string, seats: int, status: string}>|array<string, mixed>
+     */
+    private function diningTableCreationSpecs(array $input): array
+    {
+        $specs = [];
+        $defaultSeats = $this->integerValue($input['seats'] ?? null, 4);
+        $defaultStatus = $this->nullableString($input['status'] ?? null) ?? 'available';
+
+        $tableGroups = $this->arrayList($input['table_groups'] ?? null);
+
+        foreach ($tableGroups as $rawGroup) {
+            $group = $this->arrayFromMixed($rawGroup);
+
+            if ($group === null) {
+                return $this->error('Each table group must be an object with codes or a code range.');
+            }
+
+            $groupSeats = $this->integerValue($group['seats'] ?? null, $defaultSeats);
+            $groupStatus = $this->nullableString($group['status'] ?? null) ?? $defaultStatus;
+            $codes = $this->tableCodesFromInput($group);
+
+            if ($this->isToolResponse($codes)) {
+                return $codes;
+            }
+
+            $error = $this->appendDiningTableSpecs($specs, $codes, $groupSeats, $groupStatus);
+
+            if ($error !== null) {
+                return $error;
+            }
+        }
+
+        $topLevelCodes = $this->tableCodesFromInput($input);
+
+        if ($this->isToolResponse($topLevelCodes)) {
+            return $topLevelCodes;
+        }
+
+        if ($topLevelCodes !== []) {
+            $error = $this->appendDiningTableSpecs($specs, $topLevelCodes, $defaultSeats, $defaultStatus);
+
+            if ($error !== null) {
+                return $error;
+            }
+        }
+
+        if ($specs === []) {
+            return $this->needsClarification('Add a table code first, for example A1. For bulk creation, send table_groups or code_ranges.', ['code']);
+        }
+
+        return $specs;
+    }
+
+    /**
+     * @param  Branch  $branch
+     * @param  array<int, array{code: string, seats: int, status: string}>  $specs
+     * @return array<string, mixed>
+     */
+    private function createDiningTables(Branch $branch, array $specs): array
+    {
+        $normalizedCodes = collect($specs)
+            ->pluck('code')
+            ->map(fn (string $code): string => Str::lower($code))
+            ->values();
+        $duplicateCodes = $normalizedCodes
+            ->duplicates()
+            ->map(fn (string $code): string => Str::upper($code))
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($duplicateCodes !== []) {
+            return $this->error('Duplicate table codes were requested: '.implode(', ', $duplicateCodes).'.');
+        }
+
+        $existingCodes = DiningTable::query()
+            ->where('branch_id', (int) $branch->id)
+            ->whereIn(DB::raw('LOWER(code)'), $normalizedCodes->all())
+            ->pluck('code')
+            ->map(fn (string $code): string => Str::upper($code))
+            ->values()
+            ->all();
+
+        if ($existingCodes !== []) {
+            return $this->error('These tables already exist in '.$branch->name.': '.implode(', ', $existingCodes).'.');
+        }
+
+        $createdTables = collect($specs)
+            ->map(function (array $spec) use ($branch): DiningTable {
+                return DiningTable::query()->create([
+                    'branch_id' => (int) $branch->id,
+                    'code' => $spec['code'],
+                    'qr_token' => $this->uniqueQrToken(),
+                    'seats' => $spec['seats'],
+                    'status' => $spec['status'],
+                ]);
+            })
+            ->values();
+
+        /** @var DiningTable $firstTable */
+        $firstTable = $createdTables->first();
+        $createdCount = $createdTables->count();
+        $createdCodes = $createdTables
+            ->pluck('code')
+            ->map(fn (string $code): string => Str::upper($code))
+            ->values()
+            ->all();
+        $message = $createdCount === 1
+            ? "Dining table {$firstTable->code} was created in {$branch->name}."
+            : "Created {$createdCount} dining tables in {$branch->name}: ".$this->summarizeTableCodes($createdCodes).'.';
+
+        return $this->success(
+            action: 'create',
+            resource: 'dining_table',
+            id: (int) $firstTable->id,
+            name: $createdCount === 1 ? $firstTable->code : "{$createdCount} dining tables",
+            message: $message,
+            url: route('dining-tables.index', ['branch_id' => $branch->id], false),
+            details: [
+                'branch_id' => (int) $branch->id,
+                'created_count' => $createdCount,
+                'created_tables' => $createdTables
+                    ->map(fn (DiningTable $table): array => [
+                        'id' => (int) $table->id,
+                        'code' => $table->code,
+                        'qr_url' => route('qr-menu.show', ['dining_table' => $table->qr_token], false),
+                        'seats' => (int) $table->seats,
+                        'status' => $table->status,
+                    ])
+                    ->all(),
+            ],
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<int, string>|array<string, mixed>
+     */
+    private function tableCodesFromInput(array $input): array
+    {
+        $codes = [];
+
+        foreach ($this->arrayList($input['table_codes'] ?? null) as $rawCode) {
+            $code = $this->nullableString($rawCode);
+
+            if ($code !== null) {
+                $codes[] = $code;
+            }
+        }
+
+        foreach ($this->arrayList($input['code_ranges'] ?? null) as $rawRange) {
+            $expandedCodes = $this->expandedTableCodeRange($this->nullableString($rawRange));
+
+            if (is_string($expandedCodes)) {
+                return $this->error($expandedCodes);
+            }
+
+            if ($expandedCodes !== null) {
+                array_push($codes, ...$expandedCodes);
+            }
+        }
+
+        $singleRange = $this->expandedTableCodeRange($this->nullableString($input['code_range'] ?? null));
+
+        if (is_string($singleRange)) {
+            return $this->error($singleRange);
+        }
+
+        if ($singleRange !== null) {
+            array_push($codes, ...$singleRange);
+        }
+
+        $prefix = $this->nullableString($input['prefix'] ?? null);
+        $startNumber = $this->positiveInteger($input['start_number'] ?? null);
+        $endNumber = $this->positiveInteger($input['end_number'] ?? null);
+
+        if ($prefix !== null || $startNumber !== null || $endNumber !== null) {
+            if ($prefix === null || $startNumber === null || $endNumber === null) {
+                return $this->needsClarification('Table ranges need prefix, start_number, and end_number.', ['prefix', 'start_number', 'end_number']);
+            }
+
+            $generatedCodes = $this->generateTableCodeRange($prefix, $startNumber, $endNumber);
+
+            if (is_string($generatedCodes)) {
+                return $this->error($generatedCodes);
+            }
+
+            array_push($codes, ...$generatedCodes);
+        }
+
+        if ($codes === []) {
+            $rawCode = $this->nullableString($input['code'] ?? $input['name'] ?? null);
+
+            if ($rawCode !== null) {
+                $expandedCodes = $this->expandedTableCodeRange($rawCode);
+
+                if (is_string($expandedCodes)) {
+                    return $this->error($expandedCodes);
+                }
+
+                array_push($codes, ...($expandedCodes ?? [$rawCode]));
+            }
+        }
+
+        return $codes;
+    }
+
+    /**
+     * @param  array<int, array{code: string, seats: int, status: string}>  $specs
+     * @param  array<int, string>  $codes
+     * @return array<string, mixed>|null
+     */
+    private function appendDiningTableSpecs(array &$specs, array $codes, int $seats, string $status): ?array
+    {
+        if ($codes === []) {
+            return $this->needsClarification('Add at least one table code or table range.', ['code']);
+        }
+
+        if ($seats < 1 || $seats > 20) {
+            return $this->error('Table seats must be between 1 and 20.');
+        }
+
+        if (! in_array($status, self::TABLE_STATUSES, true)) {
+            return $this->error('Table status must be one of: available, occupied, reserved, maintenance.');
+        }
+
+        foreach ($codes as $rawCode) {
+            $code = $this->nullableString($rawCode);
+
+            if ($code === null) {
+                return $this->needsClarification('Every table needs a code, for example A1.', ['code']);
+            }
+
+            $code = Str::upper($code);
+
+            if (mb_strlen($code) > 20) {
+                return $this->error("Table code {$code} is too long. Use 20 characters or fewer.");
+            }
+
+            $specs[] = [
+                'code' => $code,
+                'seats' => $seats,
+                'status' => $status,
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<int, string>|string|null
+     */
+    private function expandedTableCodeRange(?string $value): array|string|null
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $normalizedValue = str_replace(['–', '—'], '-', $value);
+        $rangePattern = '/^\s*([a-z]+)(\d+)\s*(?:-|to|until|through|sampai|sampe|hingga|sd|s\/d)\s*([a-z]+)?(\d+)\s*$/i';
+
+        if (preg_match($rangePattern, $normalizedValue, $matches) !== 1) {
+            return null;
+        }
+
+        $startPrefix = Str::upper($matches[1]);
+        $endPrefix = Str::upper($matches[3] !== '' ? $matches[3] : $matches[1]);
+
+        if ($startPrefix !== $endPrefix) {
+            return "Table ranges must use the same prefix. Received {$matches[1]} and {$matches[3]}.";
+        }
+
+        $shouldPreservePadding = str_starts_with($matches[2], '0')
+            || str_starts_with($matches[4], '0');
+
+        return $this->generateTableCodeRange(
+            prefix: $startPrefix,
+            startNumber: (int) $matches[2],
+            endNumber: (int) $matches[4],
+            numberWidth: $shouldPreservePadding ? max(strlen($matches[2]), strlen($matches[4])) : 0,
+        );
+    }
+
+    /**
+     * @return array<int, string>|string
+     */
+    private function generateTableCodeRange(string $prefix, int $startNumber, int $endNumber, int $numberWidth = 0): array|string
+    {
+        $cleanPrefix = Str::upper($this->nullableString($prefix) ?? '');
+
+        if ($cleanPrefix === '') {
+            return 'Table ranges need a code prefix, for example A.';
+        }
+
+        if ($startNumber < 1 || $endNumber < 1) {
+            return 'Table range numbers must be positive.';
+        }
+
+        if ($endNumber < $startNumber) {
+            return 'Table range end_number must be greater than or equal to start_number.';
+        }
+
+        $count = $endNumber - $startNumber + 1;
+
+        if ($count > 100) {
+            return 'Create up to 100 tables at a time.';
+        }
+
+        return collect(range($startNumber, $endNumber))
+            ->map(fn (int $number): string => $cleanPrefix.($numberWidth > 0
+                ? str_pad((string) $number, $numberWidth, '0', STR_PAD_LEFT)
+                : (string) $number))
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $codes
+     */
+    private function summarizeTableCodes(array $codes): string
+    {
+        if (count($codes) <= 12) {
+            return implode(', ', $codes);
+        }
+
+        return implode(', ', array_slice($codes, 0, 6)).', ... '.implode(', ', array_slice($codes, -3));
     }
 
     /**
@@ -661,6 +955,42 @@ class QrasaCrudOperator
     }
 
     /**
+     * @param  array<mixed>  $value
+     */
+    private function isToolResponse(array $value): bool
+    {
+        return array_key_exists('ok', $value);
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function arrayList(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_is_list($value) ? $value : array_values($value);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function arrayFromMixed(mixed $value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        if (is_object($value)) {
+            return get_object_vars($value);
+        }
+
+        return null;
+    }
+
+    /**
      * @param  array<string, mixed>  $input
      */
     private function resolveBranchForPermission(array $input, string $permission): Branch|array
@@ -668,7 +998,7 @@ class QrasaCrudOperator
         $branches = $this->manageableBranches($permission);
 
         if ($branches->isEmpty()) {
-            return $this->forbidden("Tidak ada cabang yang bisa kamu kelola untuk permission {$permission}.");
+            return $this->forbidden("No branch is available for the {$permission} permission.");
         }
 
         $branchId = $this->positiveInteger($input['branch_id'] ?? null);
@@ -679,7 +1009,7 @@ class QrasaCrudOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->forbidden('Cabang yang dipilih tidak bisa diakses atau permission-nya kurang.');
+                : $this->forbidden('The selected branch is not accessible or does not have the required permission.');
         }
 
         if ($branchName !== null) {
@@ -687,7 +1017,7 @@ class QrasaCrudOperator
 
             return $branch instanceof Branch
                 ? $branch
-                : $this->needsClarification("Cabang {$branchName} tidak ditemukan di akses kamu.", ['branch_id']);
+                : $this->needsClarification("Branch {$branchName} was not found in your access.", ['branch_id']);
         }
 
         if ($branches->count() === 1) {
@@ -698,7 +1028,7 @@ class QrasaCrudOperator
         }
 
         return $this->needsClarification(
-            'Cabang mana yang mau dipakai untuk aksi ini?',
+            'Which branch should be used for this action?',
             ['branch_id'],
             ['available_branches' => $this->branchOptions($branches)],
         );

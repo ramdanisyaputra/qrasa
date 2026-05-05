@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { Calculator, Landmark, Percent, ReceiptText } from 'lucide-react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -6,13 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { index as taxServiceChargeIndex, update as updateTaxSettings } from '@/routes/tax-service-charge';
-
-type BranchOption = {
-    id: number;
-    name: string;
-    slug: string;
-    page_url: string;
-};
 
 type BranchSummary = {
     id: number;
@@ -38,7 +31,6 @@ type Preview = {
 
 type Props = {
     branch: BranchSummary;
-    branches: BranchOption[];
     configuration: Configuration;
     preview: Preview;
 };
@@ -53,7 +45,6 @@ const percentagePresets = [10, 11, 12];
 
 export default function TaxServiceChargePage({
     branch,
-    branches,
     configuration,
     preview,
 }: Props) {
@@ -89,47 +80,25 @@ export default function TaxServiceChargePage({
 
     return (
         <>
-            <Head title="Pajak & Service Charge" />
+            <Head title="Tax & Service Charge" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
                     <Heading
                         variant="small"
-                        title="Pajak & Service Charge"
-                        description="Atur tarif per cabang agar perubahan pajak baru langsung dipakai untuk order berikutnya."
+                        title="Tax & Service Charge"
+                        description="Manage branch tax and service rates so new orders use the latest settings immediately."
                     />
+                    <div className="mt-3">
+                        <span className="rounded-full border border-[#f1c8cf] bg-white px-3 py-1 text-xs font-medium text-[#8f1020]">
+                            {branch.name}
+                        </span>
+                    </div>
 
-                    <div className="mt-5 grid gap-3 lg:grid-cols-[1.15fr_auto]">
-                        <div className="grid gap-2">
-                            <Label htmlFor="branch_switcher">Cabang</Label>
-                            <select
-                                id="branch_switcher"
-                                value={branch.slug}
-                                onChange={(event) => {
-                                    const nextBranch = branches.find((item) => item.slug === event.target.value);
-
-                                    if (!nextBranch) {
-                                        return;
-                                    }
-
-                                    router.visit(nextBranch.page_url, {
-                                        preserveScroll: true,
-                                        preserveState: false,
-                                    });
-                                }}
-                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((item) => (
-                                    <option key={item.id} value={item.slug}>
-                                        {item.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
+                    <div className="mt-5 grid gap-3">
                         <div className="flex items-end">
                             <div className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3 text-sm text-neutral-600">
-                                Perubahan tarif hanya berlaku untuk order baru setelah disimpan.
+                                Rate changes only apply to new orders after they are saved.
                             </div>
                         </div>
                     </div>
@@ -139,17 +108,17 @@ export default function TaxServiceChargePage({
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center gap-2">
                             <Landmark className="size-4 text-[#b11226]" />
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Pengaturan tarif cabang</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Branch Rate Settings</h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Cocok untuk update tarif pajak pemerintah, service charge restoran, atau skema nominal khusus.
+                            Update government tax, restaurant service charges, or fixed amount schemes for this branch.
                         </p>
 
                         <div className="mt-5 grid gap-5 lg:grid-cols-2">
                             <div className="space-y-4 rounded-2xl border border-[#efd3d8] bg-[#fffafb] p-4">
                                 <div className="flex items-center gap-2">
                                     <Percent className="size-4 text-[#b11226]" />
-                                    <h3 className="font-semibold text-[#1d1d1d]">Pajak</h3>
+                                    <h3 className="font-semibold text-[#1d1d1d]">Tax</h3>
                                 </div>
 
                                 <label className="flex items-center gap-3 rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
@@ -159,25 +128,25 @@ export default function TaxServiceChargePage({
                                         onChange={(event) => form.setData('is_tax_active', event.target.checked)}
                                         className="size-4 accent-[#b11226]"
                                     />
-                                    <span className="text-sm font-medium text-[#1d1d1d]">Aktifkan pajak</span>
+                                    <span className="text-sm font-medium text-[#1d1d1d]">Enable tax</span>
                                 </label>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="tax_type">Tipe pajak</Label>
+                                    <Label htmlFor="tax_type">Tax type</Label>
                                     <select
                                         id="tax_type"
                                         value={form.data.tax_type}
                                         onChange={(event) => form.setData('tax_type', event.target.value as Configuration['tax_type'])}
                                         className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                     >
-                                        <option value="percent">Persentase</option>
-                                        <option value="nominal">Nominal</option>
+                                        <option value="percent">Percentage</option>
+                                        <option value="nominal">Amount</option>
                                     </select>
                                 </div>
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="tax_rate">
-                                        Nilai pajak {form.data.tax_type === 'percent' ? '(%)' : '(Rp)'}
+                                        Tax value {form.data.tax_type === 'percent' ? '(%)' : '(Rp)'}
                                     </Label>
                                     <Input
                                         id="tax_rate"
@@ -220,11 +189,11 @@ export default function TaxServiceChargePage({
                                         onChange={(event) => form.setData('is_service_charge_active', event.target.checked)}
                                         className="size-4 accent-[#b11226]"
                                     />
-                                    <span className="text-sm font-medium text-[#1d1d1d]">Aktifkan service charge</span>
+                                    <span className="text-sm font-medium text-[#1d1d1d]">Enable service charge</span>
                                 </label>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="service_charge_type">Tipe service charge</Label>
+                                    <Label htmlFor="service_charge_type">Service charge type</Label>
                                     <select
                                         id="service_charge_type"
                                         value={form.data.service_charge_type}
@@ -233,14 +202,14 @@ export default function TaxServiceChargePage({
                                         }
                                         className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                     >
-                                        <option value="percent">Persentase</option>
-                                        <option value="nominal">Nominal</option>
+                                        <option value="percent">Percentage</option>
+                                        <option value="nominal">Amount</option>
                                     </select>
                                 </div>
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="service_charge_rate">
-                                        Nilai service {form.data.service_charge_type === 'percent' ? '(%)' : '(Rp)'}
+                                        Service charge value {form.data.service_charge_type === 'percent' ? '(%)' : '(Rp)'}
                                     </Label>
                                     <Input
                                         id="service_charge_rate"
@@ -262,7 +231,7 @@ export default function TaxServiceChargePage({
                                 onClick={handleSave}
                                 disabled={form.processing}
                             >
-                                {form.processing ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                                {form.processing ? 'Saving...' : 'Save Settings'}
                             </Button>
                             <Button
                                 type="button"
@@ -279,19 +248,19 @@ export default function TaxServiceChargePage({
                         <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                             <div className="flex items-center gap-2">
                                 <Calculator className="size-4 text-[#2754c5]" />
-                                <h2 className="text-lg font-semibold text-[#1d1d1d]">Preview perhitungan</h2>
+                                <h2 className="text-lg font-semibold text-[#1d1d1d]">Calculation Preview</h2>
                             </div>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Simulasi otomatis dengan subtotal contoh {currencyFormatter.format(previewSubtotal)}.
+                                Automatic simulation using an example subtotal of {currencyFormatter.format(previewSubtotal)}.
                             </p>
 
                             <div className="mt-4 space-y-3">
                                 <div className="flex items-center justify-between rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
-                                    <span className="text-sm text-neutral-600">Subtotal contoh</span>
+                                    <span className="text-sm text-neutral-600">Subtotal example</span>
                                     <span className="text-sm font-semibold text-[#1d1d1d]">{currencyFormatter.format(previewSubtotal)}</span>
                                 </div>
                                 <div className="flex items-center justify-between rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
-                                    <span className="text-sm text-neutral-600">Pajak</span>
+                                    <span className="text-sm text-neutral-600">Tax</span>
                                     <span className="text-sm font-semibold text-[#1d1d1d]">{currencyFormatter.format(taxAmount)}</span>
                                 </div>
                                 <div className="flex items-center justify-between rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
@@ -299,23 +268,23 @@ export default function TaxServiceChargePage({
                                     <span className="text-sm font-semibold text-[#1d1d1d]">{currencyFormatter.format(serviceAmount)}</span>
                                 </div>
                                 <div className="flex items-center justify-between rounded-xl border border-[#efd3d8] bg-[#fff3f5] px-4 py-3">
-                                    <span className="text-sm font-semibold text-[#7d1120]">Total ke pelanggan</span>
+                                    <span className="text-sm font-semibold text-[#7d1120]">Total to customer</span>
                                     <span className="text-base font-semibold text-[#7d1120]">{currencyFormatter.format(estimatedTotal)}</span>
                                 </div>
                             </div>
                         </article>
 
                         <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Catatan penting</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Important Notes</h2>
                             <div className="mt-4 space-y-3 text-sm text-neutral-600">
                                 <p className="rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
-                                    Perubahan tarif tidak mengubah histori order lama. Nilai pajak dan service di order lama tetap mengikuti angka saat transaksi dibuat.
+                                    Rate changes do not update historical orders. Existing orders keep the tax and service values from when the transaction was created.
                                 </p>
                                 <p className="rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
-                                    Jika pemerintah menaikkan pajak, cukup update persentasenya di halaman ini. Order baru setelah itu langsung memakai tarif baru.
+                                    When tax rates change, update the percentage here and every new order will use the new rate.
                                 </p>
                                 <p className="rounded-xl border border-[#efd3d8] bg-[#fffafb] px-4 py-3">
-                                    Untuk nominal, sistem sekarang sudah mendukung angka rupiah besar, jadi tidak mentok di angka kecil seperti sebelumnya.
+                                    Fixed amounts now support large rupiah values for realistic restaurant minimums and service fees.
                                 </p>
                             </div>
                         </article>
@@ -329,7 +298,7 @@ export default function TaxServiceChargePage({
 TaxServiceChargePage.layout = (page: Props) => ({
     breadcrumbs: [
         {
-            title: 'Pajak & Service Charge',
+            title: 'Tax & Service Charge',
             href: taxServiceChargeIndex({
                 query: {
                     branch: page.branch.slug,

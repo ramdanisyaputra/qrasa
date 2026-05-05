@@ -40,11 +40,11 @@ class SaveTaxServiceChargeRequest extends FormRequest
     {
         $validator->after(function (Validator $validator): void {
             if ($this->string('tax_type')->toString() === 'percent' && (float) $this->input('tax_rate', 0) > 100) {
-                $validator->errors()->add('tax_rate', 'Persentase pajak maksimal 100%.');
+                $validator->errors()->add('tax_rate', 'Tax percentage cannot be greater than 100%.');
             }
 
             if ($this->string('service_charge_type')->toString() === 'percent' && (float) $this->input('service_charge_rate', 0) > 100) {
-                $validator->errors()->add('service_charge_rate', 'Persentase service charge maksimal 100%.');
+                $validator->errors()->add('service_charge_rate', 'Service charge percentage cannot be greater than 100%.');
             }
         });
     }

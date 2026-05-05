@@ -149,13 +149,13 @@ class KitchenBoardController extends Controller
             ],
             'sections' => [
                 'incoming' => [
-                    'label' => 'Perlu Konfirmasi',
+                    'label' => 'Needs Confirmation',
                     'color' => 'bg-orange-50',
                     'border' => 'border-orange-200',
                     'orders' => $incomingOrders,
                 ],
                 'preparing' => [
-                    'label' => 'Sedang Disiapkan',
+                    'label' => 'Preparing',
                     'color' => 'bg-blue-50',
                     'border' => 'border-blue-200',
                     'orders' => $preparingOrders,
@@ -195,7 +195,7 @@ class KitchenBoardController extends Controller
 
         if ($currentStatus === null) {
             throw ValidationException::withMessages([
-                'status' => 'Status order saat ini tidak valid.',
+                'status' => 'The current order status is not valid.',
             ]);
         }
 
@@ -205,7 +205,7 @@ class KitchenBoardController extends Controller
 
         if (! $currentStatus->canTransitionTo($nextStatus)) {
             throw ValidationException::withMessages([
-                'status' => 'Transisi status tidak valid untuk alur order saat ini.',
+                'status' => 'This status transition is not valid for the current order flow.',
             ]);
         }
 

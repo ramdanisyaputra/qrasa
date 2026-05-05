@@ -88,7 +88,7 @@ export default function Security({
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Kata Sandi Saat Ini
+                                    Current Password
                                 </Label>
 
                                 <PasswordInput
@@ -104,7 +104,7 @@ export default function Security({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Kata Sandi Baru</Label>
+                                <Label htmlFor="password">New Password</Label>
 
                                 <PasswordInput
                                     id="password"
@@ -120,7 +120,7 @@ export default function Security({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Konfirmasi Kata Sandi
+                                    Confirm Password
                                 </Label>
 
                                 <PasswordInput

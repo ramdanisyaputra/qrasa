@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import { Plus, TicketPercent, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -323,14 +323,6 @@ export default function PromosIndex({
         form.post(store().url, { onSuccess, preserveScroll: true });
     };
 
-    const filterByBranch = (branchId: string) => {
-        router.get(promosIndex.url({
-            query: {
-                branch_id: branchId,
-            },
-        }));
-    };
-
     const activeCount = promos.filter((promo) => promo.is_active).length;
 
     return (
@@ -343,24 +335,24 @@ export default function PromosIndex({
                         <div>
                             <p className="text-xs uppercase tracking-[0.16em] text-[#8f1e31]">Marketing</p>
                             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#151515] md:text-3xl">
-                                Promo Penjualan
+                                Sales Promos
                             </h1>
                             <p className="mt-2 max-w-2xl text-sm text-neutral-600">
-                                Buat voucher manual, paket hemat, bonus item otomatis, sampai promo repeat order tanpa perlu hitung manual di kasir.
+                                Create manual vouchers, bundles, automatic bonus items, and repeat-order promos without manual cashier calculations.
                             </p>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
                             <article className="rounded-xl border border-[#ebd5d9] bg-white px-4 py-3">
-                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Promo Aktif</p>
+                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Active Promos</p>
                                 <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">{activeCount}</p>
                             </article>
                             <article className="rounded-xl border border-[#ebd5d9] bg-white px-4 py-3">
-                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Total Promo</p>
+                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Total Promos</p>
                                 <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">{promos.length}</p>
                             </article>
                             <article className="rounded-xl border border-[#ebd5d9] bg-white px-4 py-3">
-                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Menu Cabang</p>
+                                <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Branch Menu</p>
                                 <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">{menuItems.length}</p>
                             </article>
                         </div>
@@ -370,28 +362,16 @@ export default function PromosIndex({
                 <section className="rounded-2xl border border-[#ebd5d9] bg-white p-4 md:p-5">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                         <div>
-                            <h2 className="text-base font-semibold text-[#1d1d1d]">Cabang Promo</h2>
+                            <h2 className="text-base font-semibold text-[#1d1d1d]">Branch Promos</h2>
                             <p className="text-sm text-neutral-600">
-                                Pilih cabang untuk melihat menu dan promo yang berlaku di cabang tersebut.
+                                Promos below follow the branch selected from the sidebar.
                             </p>
                         </div>
 
                         <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-                            <select
-                                value={selectedBranchId}
-                                onChange={(event) => filterByBranch(event.target.value)}
-                                className="h-10 min-w-[260px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-
                             <Button onClick={startCreate} className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                 <Plus className="size-4" />
-                                Buat Promo
+                                Create Promo
                             </Button>
                         </div>
                     </div>
@@ -401,17 +381,17 @@ export default function PromosIndex({
                     <form onSubmit={handleSubmit} className="rounded-2xl border border-[#ebd5d9] bg-white p-5 md:p-6">
                         <div className="flex flex-col gap-2 border-b border-[#f0dde1] pb-4">
                             <p className="text-xs uppercase tracking-[0.12em] text-[#8f1e31]">
-                                {editingPromoId !== null ? 'Edit Promo' : 'Promo Baru'}
+                                {editingPromoId !== null ? 'Edit Promo' : 'New Promo'}
                             </p>
                             <h2 className="text-xl font-semibold text-[#1d1d1d]">{selectedCampaignLabel}</h2>
                             <p className="text-sm text-neutral-600">
-                                Gunakan formulir ini untuk menentukan syarat promo dan benefit yang akan langsung dihitung sistem.
+                                Use this form to define promo requirements and benefits that the system calculates automatically.
                             </p>
                         </div>
 
                         <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
                             <div className="grid gap-2">
-                                <Label htmlFor="branch_id">Cabang</Label>
+                                <Label htmlFor="branch_id">Branch</Label>
                                 <select
                                     id="branch_id"
                                     value={form.data.branch_id}
@@ -428,7 +408,7 @@ export default function PromosIndex({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="campaign_type">Jenis promo</Label>
+                                <Label htmlFor="campaign_type">Promo type</Label>
                                 <select
                                     id="campaign_type"
                                     value={form.data.campaign_type}
@@ -461,7 +441,7 @@ export default function PromosIndex({
 
                             {form.data.campaign_type === 'voucher' ? (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="code">Kode promo</Label>
+                                    <Label htmlFor="code">Promo code</Label>
                                     <Input
                                         id="code"
                                         value={form.data.code}
@@ -470,42 +450,42 @@ export default function PromosIndex({
                                         disabled={editingPromoId !== null}
                                     />
                                     <p className="text-xs text-neutral-500">
-                                        Kode ini nanti diinput manual oleh kasir atau customer.
+                                        Cashiers or customers can enter this code manually.
                                     </p>
                                     {form.errors.code ? <p className="text-sm text-red-600">{form.errors.code}</p> : null}
                                 </div>
                             ) : (
                                 <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb] px-4 py-3 text-sm text-neutral-600">
-                                    Kode internal akan dibuat otomatis. Promo tipe ini akan dipasang otomatis oleh sistem saat syarat terpenuhi.
+                                    An internal code will be created automatically. This promo type is applied by the system when the requirements are met.
                                 </div>
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Nama promo</Label>
+                                <Label htmlFor="name">Promo name</Label>
                                 <Input
                                     id="name"
                                     value={form.data.name}
                                     onChange={(event) => form.setData('name', event.target.value)}
-                                    placeholder="Contoh: Paket Hemat Siang"
+                                    placeholder="Example: Paket Hemat Siang"
                                 />
                                 {form.errors.name ? <p className="text-sm text-red-600">{form.errors.name}</p> : null}
                             </div>
 
                             <div className="grid gap-2 lg:col-span-2">
-                                <Label htmlFor="description">Deskripsi singkat</Label>
+                                <Label htmlFor="description">Short description</Label>
                                 <textarea
                                     id="description"
                                     value={form.data.description}
                                     onChange={(event) => form.setData('description', event.target.value)}
                                     rows={3}
                                     className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                    placeholder="Contoh: Beli Nasi + Ayam + Es Teh jadi harga paket."
+                                    placeholder="Example: Rice + chicken + iced tea at a bundle price."
                                 />
                                 {form.errors.description ? <p className="text-sm text-red-600">{form.errors.description}</p> : null}
                             </div>
 
                             <div className="grid gap-2 lg:col-span-2">
-                                <Label>Berlaku untuk channel</Label>
+                                <Label>Available channels</Label>
                                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                                     {sourceOptions.map((option) => (
                                         <label key={option.value} className="flex items-center gap-2 rounded-lg border border-[#ebd5d9] px-3 py-2 text-sm text-[#1d1d1d]">
@@ -520,13 +500,13 @@ export default function PromosIndex({
                                     ))}
                                 </div>
                                 <p className="text-xs text-neutral-500">
-                                    Centang channel yang boleh menggunakan promo ini.
+                                    Check the channels that may use this promo.
                                 </p>
                                 {form.errors.channel_scopes ? <p className="text-sm text-red-600">{form.errors.channel_scopes}</p> : null}
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="min_order_amount">Minimal belanja</Label>
+                                <Label htmlFor="min_order_amount">Minimum order</Label>
                                 <Input
                                     id="min_order_amount"
                                     type="text"
@@ -536,13 +516,13 @@ export default function PromosIndex({
                                     placeholder="30.000"
                                 />
                                 <p className="text-xs text-neutral-500">
-                                    Bisa diisi dengan format seperti `30.000`.
+                                    You can enter values in formats like `30.000`.
                                 </p>
                                 {form.errors.min_order_amount ? <p className="text-sm text-red-600">{form.errors.min_order_amount}</p> : null}
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="priority">Prioritas promo</Label>
+                                <Label htmlFor="priority">Promo priority</Label>
                                 <Input
                                     id="priority"
                                     type="number"
@@ -553,7 +533,7 @@ export default function PromosIndex({
                                     placeholder="100"
                                 />
                                 <p className="text-xs text-neutral-500">
-                                    Angka lebih kecil akan diprioritaskan saat ada beberapa promo otomatis yang cocok.
+                                    Lower numbers are prioritized when multiple automatic promos match.
                                 </p>
                                 {form.errors.priority ? <p className="text-sm text-red-600">{form.errors.priority}</p> : null}
                             </div>
@@ -561,21 +541,21 @@ export default function PromosIndex({
                             {form.data.campaign_type === 'voucher' || form.data.campaign_type === 'repeat_visit' ? (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="type">Tipe diskon</Label>
+                                        <Label htmlFor="type">Discount type</Label>
                                         <select
                                             id="type"
                                             value={form.data.type}
                                             onChange={(event) => form.setData('type', event.target.value as 'nominal' | 'percent')}
                                             className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                         >
-                                            <option value="percent">Persentase (%)</option>
-                                            <option value="nominal">Nominal (Rp)</option>
+                                            <option value="percent">Percentage (%)</option>
+                                            <option value="nominal">Amount (Rp)</option>
                                         </select>
                                         {form.errors.type ? <p className="text-sm text-red-600">{form.errors.type}</p> : null}
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="discount_value">Nilai diskon</Label>
+                                        <Label htmlFor="discount_value">Discount value</Label>
                                         <Input
                                             id="discount_value"
                                             type="text"
@@ -591,7 +571,7 @@ export default function PromosIndex({
                                         />
                                         {form.data.type === 'nominal' ? (
                                             <p className="text-xs text-neutral-500">
-                                                Untuk nominal rupiah, bisa diisi dengan format seperti `30.000`.
+                                                For rupiah amounts, use a format like `30.000`.
                                             </p>
                                         ) : null}
                                         {form.errors.discount_value ? <p className="text-sm text-red-600">{form.errors.discount_value}</p> : null}
@@ -599,7 +579,7 @@ export default function PromosIndex({
 
                                     {form.data.type === 'percent' ? (
                                         <div className="grid gap-2">
-                                            <Label htmlFor="max_discount_amount">Maksimal diskon</Label>
+                                            <Label htmlFor="max_discount_amount">Maximum discount</Label>
                                             <Input
                                                 id="max_discount_amount"
                                                 type="text"
@@ -609,7 +589,7 @@ export default function PromosIndex({
                                                 placeholder="50.000"
                                             />
                                             <p className="text-xs text-neutral-500">
-                                                Bisa diisi dengan format seperti `50.000`.
+                                                You can enter values in formats like `50.000`.
                                             </p>
                                             {form.errors.max_discount_amount ? <p className="text-sm text-red-600">{form.errors.max_discount_amount}</p> : null}
                                         </div>
@@ -621,15 +601,15 @@ export default function PromosIndex({
                                 <div className="rounded-2xl border border-[#f0dde1] bg-[#fffafb] p-4 lg:col-span-2">
                                     <div className="flex items-center justify-between gap-3">
                                         <div>
-                                            <h3 className="font-semibold text-[#1d1d1d]">Syarat Menu</h3>
+                                            <h3 className="font-semibold text-[#1d1d1d]">Menu Requirements</h3>
                                             <p className="text-sm text-neutral-600">
-                                                Tentukan menu apa saja yang harus ada di order supaya promo aktif.
+                                                Choose which menu items must be in the order for this promo to apply.
                                             </p>
                                         </div>
 
                                         <Button type="button" variant="outline" onClick={addRequiredItem}>
                                             <Plus className="size-4" />
-                                            Tambah Menu
+                                            Add Menu
                                         </Button>
                                     </div>
 
@@ -644,7 +624,7 @@ export default function PromosIndex({
                                                         onChange={(event) => updateRequiredItem(index, 'menu_item_id', event.target.value)}
                                                         className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                                     >
-                                                        <option value="">Pilih menu</option>
+                                                        <option value="">Choose menu</option>
                                                         {menuItems.map((menuItem) => (
                                                             <option key={menuItem.id} value={menuItem.id}>
                                                                 {menuItem.name}
@@ -668,7 +648,7 @@ export default function PromosIndex({
                                                 <div className="flex items-end">
                                                     <Button type="button" variant="outline" onClick={() => removeRequiredItem(index)}>
                                                         <Trash2 className="size-4" />
-                                                        Hapus
+                                                        Delete
                                                     </Button>
                                                 </div>
                                             </div>
@@ -680,7 +660,7 @@ export default function PromosIndex({
 
                             {form.data.campaign_type === 'bundle_price' ? (
                                 <div className="grid gap-2 lg:col-span-2">
-                                    <Label htmlFor="bundle_price">Harga paket final</Label>
+                                    <Label htmlFor="bundle_price">Final bundle price</Label>
                                     <Input
                                         id="bundle_price"
                                         type="text"
@@ -690,7 +670,7 @@ export default function PromosIndex({
                                         placeholder="30.000"
                                     />
                                     <p className="text-xs text-neutral-500">
-                                        Bisa diisi dengan format seperti `30.000`. Sistem akan menghitung selisih diskon dari harga normal item terhadap harga paket ini.
+                                        You can enter values in formats like `30.000`. The system calculates the discount against the normal item total.
                                     </p>
                                     {form.errors.bundle_price ? <p className="text-sm text-red-600">{form.errors.bundle_price}</p> : null}
                                 </div>
@@ -699,14 +679,14 @@ export default function PromosIndex({
                             {form.data.campaign_type === 'buy_x_get_y' ? (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="reward_menu_item_id">Menu bonus</Label>
+                                        <Label htmlFor="reward_menu_item_id">Bonus menu item</Label>
                                         <select
                                             id="reward_menu_item_id"
                                             value={form.data.reward_menu_item_id}
                                             onChange={(event) => form.setData('reward_menu_item_id', event.target.value)}
                                             className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                         >
-                                            <option value="">Pilih menu bonus</option>
+                                            <option value="">Choose bonus menu item</option>
                                             {menuItems.map((menuItem) => (
                                                 <option key={menuItem.id} value={menuItem.id}>
                                                     {menuItem.name}
@@ -717,7 +697,7 @@ export default function PromosIndex({
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="reward_quantity">Jumlah bonus</Label>
+                                        <Label htmlFor="reward_quantity">Bonus quantity</Label>
                                         <Input
                                             id="reward_quantity"
                                             type="number"
@@ -730,7 +710,7 @@ export default function PromosIndex({
                                     </div>
 
                                     <div className="grid gap-2 lg:col-span-2">
-                                        <Label htmlFor="reward_discount_percent">Persentase diskon bonus</Label>
+                                        <Label htmlFor="reward_discount_percent">Bonus discount percentage</Label>
                                         <Input
                                             id="reward_discount_percent"
                                             type="number"
@@ -742,7 +722,7 @@ export default function PromosIndex({
                                             placeholder="100"
                                         />
                                         <p className="text-xs text-neutral-500">
-                                            Isi `100` untuk bonus gratis penuh, atau `50` jika item bonus hanya diskon setengah harga.
+                                            Enter `100` for a fully free bonus, or `50` for a half-price bonus item.
                                         </p>
                                         {form.errors.reward_discount_percent ? <p className="text-sm text-red-600">{form.errors.reward_discount_percent}</p> : null}
                                     </div>
@@ -752,7 +732,7 @@ export default function PromosIndex({
                             {form.data.campaign_type === 'repeat_visit' ? (
                                 <>
                                     <div className="grid gap-2">
-                                        <Label htmlFor="required_completed_orders">Minimal transaksi lunas sebelumnya</Label>
+                                        <Label htmlFor="required_completed_orders">Minimum paid transactions</Label>
                                         <Input
                                             id="required_completed_orders"
                                             type="number"
@@ -762,13 +742,13 @@ export default function PromosIndex({
                                             onChange={(event) => form.setData('required_completed_orders', event.target.value)}
                                         />
                                         <p className="text-xs text-neutral-500">
-                                            Contoh `2` berarti promo aktif pada order berikutnya setelah customer punya 2 transaksi lunas.
+                                            Example: `2` means this promo applies on the next order after the customer has 2 paid transactions.
                                         </p>
                                         {form.errors.required_completed_orders ? <p className="text-sm text-red-600">{form.errors.required_completed_orders}</p> : null}
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="lookback_days">Hitung riwayat dalam berapa hari</Label>
+                                        <Label htmlFor="lookback_days">History lookback in days</Label>
                                         <Input
                                             id="lookback_days"
                                             type="number"
@@ -779,7 +759,7 @@ export default function PromosIndex({
                                             placeholder="30"
                                         />
                                         <p className="text-xs text-neutral-500">
-                                            Kosongkan jika ingin menghitung seluruh riwayat pembelian customer.
+                                            Leave empty to calculate from the customer's full purchase history.
                                         </p>
                                         {form.errors.lookback_days ? <p className="text-sm text-red-600">{form.errors.lookback_days}</p> : null}
                                     </div>
@@ -787,20 +767,20 @@ export default function PromosIndex({
                             ) : null}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="usage_limit">Batas total penggunaan</Label>
+                                <Label htmlFor="usage_limit">Total usage limit</Label>
                                 <Input
                                     id="usage_limit"
                                     type="number"
                                     min="1"
                                     value={form.data.usage_limit}
                                     onChange={(event) => form.setData('usage_limit', event.target.value)}
-                                    placeholder="Kosongkan untuk unlimited"
+                                    placeholder="Leave empty for unlimited"
                                 />
                                 {form.errors.usage_limit ? <p className="text-sm text-red-600">{form.errors.usage_limit}</p> : null}
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="per_customer_limit">Batas per customer</Label>
+                                <Label htmlFor="per_customer_limit">Limit per customer</Label>
                                 <Input
                                     id="per_customer_limit"
                                     type="number"
@@ -810,13 +790,13 @@ export default function PromosIndex({
                                     placeholder="1"
                                 />
                                 <p className="text-xs text-neutral-500">
-                                    Promo repeat order dan voucher akan dicek berdasarkan nomor HP customer.
+                                    Repeat-order promos and vouchers are checked against the customer's phone number.
                                 </p>
                                 {form.errors.per_customer_limit ? <p className="text-sm text-red-600">{form.errors.per_customer_limit}</p> : null}
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="valid_from">Berlaku dari</Label>
+                                <Label htmlFor="valid_from">Valid from</Label>
                                 <Input
                                     id="valid_from"
                                     type="date"
@@ -827,7 +807,7 @@ export default function PromosIndex({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="valid_until">Berlaku sampai</Label>
+                                <Label htmlFor="valid_until">Valid until</Label>
                                 <Input
                                     id="valid_until"
                                     type="date"
@@ -845,9 +825,9 @@ export default function PromosIndex({
                                     className="size-4 accent-[#b11226]"
                                 />
                                 <div>
-                                    <p className="text-sm font-medium text-[#1d1d1d]">Promo aktif</p>
+                                    <p className="text-sm font-medium text-[#1d1d1d]">Promo active</p>
                                     <p className="text-xs text-neutral-600">
-                                        Nonaktifkan jika promo ingin disimpan dulu tanpa langsung dipakai sistem.
+                                        Deactivate this if you want to save the promo before the system uses it.
                                     </p>
                                 </div>
                             </label>
@@ -855,10 +835,10 @@ export default function PromosIndex({
 
                         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                             <Button type="button" variant="outline" onClick={resetForm}>
-                                Batal
+                                Cancel
                             </Button>
                             <Button type="submit" className="bg-[#b11226] text-white hover:bg-[#920f1f]" disabled={form.processing}>
-                                {form.processing ? 'Menyimpan...' : editingPromoId !== null ? 'Perbarui Promo' : 'Simpan Promo'}
+                                {form.processing ? 'Saving...' : editingPromoId !== null ? 'Update Promo' : 'Save Promo'}
                             </Button>
                         </div>
                     </form>
@@ -867,7 +847,7 @@ export default function PromosIndex({
                 <section className="space-y-3">
                     {promos.length === 0 ? (
                         <div className="rounded-2xl border-2 border-dashed border-neutral-300 py-8 text-center text-neutral-500">
-                            Belum ada promo untuk cabang ini.
+                            No promos for this branch.
                         </div>
                     ) : (
                         promos.map((promo) => (
@@ -881,11 +861,11 @@ export default function PromosIndex({
                                             </span>
                                             {promo.is_active ? (
                                                 <span className="rounded-full bg-[#e9f9ef] px-2 py-0.5 text-[11px] font-medium text-[#0d8f4a]">
-                                                    Aktif
+                                                    Active
                                                 </span>
                                             ) : (
                                                 <span className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-neutral-600">
-                                                    Nonaktif
+                                                    Inactive
                                                 </span>
                                             )}
                                         </div>
@@ -897,16 +877,16 @@ export default function PromosIndex({
                                         <div className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-3">
                                             <div className="flex items-center gap-2">
                                                 <TicketPercent className="size-4 text-[#b11226]" />
-                                                <p className="text-sm font-semibold text-[#1d1d1d]">Aturan promo</p>
+                                                <p className="text-sm font-semibold text-[#1d1d1d]">Promo rules</p>
                                             </div>
                                             <p className="mt-2 text-sm text-neutral-700">
                                                 {promo.campaign_type === 'voucher'
-                                                    ? `Kode ${promo.code} dengan diskon ${promo.type === 'nominal' ? currencyFormatter.format(promo.discount_value) : `${promo.discount_value}%`}`
+                                                    ? `Code ${promo.code} with ${promo.type === 'nominal' ? currencyFormatter.format(promo.discount_value) : `${promo.discount_value}%`} discount`
                                                     : promo.campaign_type === 'bundle_price'
-                                                        ? `Paket hemat dengan harga final ${currencyFormatter.format(promo.bundle_price)}`
+                                                        ? `Bundle with final price ${currencyFormatter.format(promo.bundle_price)}`
                                                         : promo.campaign_type === 'buy_x_get_y'
-                                                            ? `Bonus item otomatis untuk kombinasi menu tertentu`
-                                                            : `Promo repeat order berdasarkan riwayat transaksi customer`}
+                                                            ? `Automatic bonus item for selected menu combinations`
+                                                            : `Repeat order promo based on customer transaction history`}
                                             </p>
                                             <div className="mt-2 flex flex-wrap gap-2">
                                                 {promo.channel_scopes.map((scope) => (
@@ -919,10 +899,10 @@ export default function PromosIndex({
 
                                         <div className="mt-3 grid gap-2 text-sm text-neutral-600 md:grid-cols-2 xl:grid-cols-4">
                                             <p>Min. order: {currencyFormatter.format(promo.min_order_amount)}</p>
-                                            <p>Dipakai: {promo.usage_count}{promo.usage_limit ? ` / ${promo.usage_limit}` : ''}</p>
-                                            <p>Prioritas: {promo.priority}</p>
+                                            <p>Used: {promo.usage_count}{promo.usage_limit ? ` / ${promo.usage_limit}` : ''}</p>
+                                            <p>Priority: {promo.priority}</p>
                                             <p>
-                                                Berlaku: {promo.valid_from ? new Date(promo.valid_from).toLocaleDateString('id-ID') : '-'} - {promo.valid_until ? new Date(promo.valid_until).toLocaleDateString('id-ID') : '-'}
+                                                Valid: {promo.valid_from ? new Date(promo.valid_from).toLocaleDateString('id-ID') : '-'} - {promo.valid_until ? new Date(promo.valid_until).toLocaleDateString('id-ID') : '-'}
                                             </p>
                                         </div>
                                     </div>
@@ -935,12 +915,12 @@ export default function PromosIndex({
                                             variant="destructive"
                                             size="sm"
                                             onClick={() => {
-                                                if (window.confirm('Yakin hapus promo ini?')) {
+                                                if (window.confirm('Delete this promo?')) {
                                                     form.delete(destroy(promo.id).url, { preserveScroll: true });
                                                 }
                                             }}
                                         >
-                                            Hapus
+                                            Delete
                                         </Button>
                                     </div>
                                 </div>

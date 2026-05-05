@@ -18,13 +18,13 @@ enum StockTransactionType: string
     public function label(): string
     {
         return match ($this) {
-            self::PurchaseIn => 'Barang Masuk',
-            self::OrderDeduction => 'Pengurangan Order',
-            self::ManualAdjust => 'Penyesuaian Manual',
+            self::PurchaseIn => 'Purchase In',
+            self::OrderDeduction => 'Order Deduction',
+            self::ManualAdjust => 'Manual Adjustment',
             self::Waste => 'Waste',
             self::StockOpname => 'Stock Opname',
-            self::TransferIn => 'Transfer Masuk',
-            self::TransferOut => 'Transfer Keluar',
+            self::TransferIn => 'Transfer In',
+            self::TransferOut => 'Transfer Out',
         };
     }
 }

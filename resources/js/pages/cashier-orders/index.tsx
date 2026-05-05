@@ -1,5 +1,5 @@
-import { Form, Head, useForm } from '@inertiajs/react';
-import { Minus, Plus, ShoppingCart, TicketPercent } from 'lucide-react';
+import { Head, useForm } from '@inertiajs/react';
+import { ImageIcon, Minus, Plus, ShoppingCart, TicketPercent } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import Heading from '@/components/heading';
@@ -29,6 +29,7 @@ type MenuItemOption = {
     name: string;
     category_name: string | null;
     price: number;
+    image_url: string | null;
     track_inventory: boolean;
     stock_quantity: number | null;
     customization_options: Array<{
@@ -88,10 +89,10 @@ const currencyFormatter = new Intl.NumberFormat('id-ID', {
 });
 
 const tableStatusLabels: Record<TableOption['status'], string> = {
-    available: 'Tersedia',
-    occupied: 'Terisi',
-    reserved: 'Dipesan',
-    maintenance: 'Perawatan',
+    available: 'Available',
+    occupied: 'Occupied',
+    reserved: 'Reserved',
+    maintenance: 'Maintenance',
 };
 
 const getDefaultSelectedOptions = (menuItem: MenuItemOption): Record<string, string> =>
@@ -103,7 +104,7 @@ const getDefaultSelectedOptions = (menuItem: MenuItemOption): Record<string, str
 
 const serializeSelectedOptions = (selectedOptions: Record<string, string>): string =>
     Object.entries(selectedOptions)
-        .sort(([leftLabel], [rightLabel]) => leftLabel.localeCompare(rightLabel, 'id-ID'))
+        .sort(([leftLabel], [rightLabel]) => leftLabel.localeCompare(rightLabel, 'en'))
         .map(([label, value]) => `${label}=${value}`)
         .join('|');
 
@@ -127,12 +128,50 @@ const formatLineNotes = (lineItem: CartLine): string | null => {
     return noteParts.join(' | ').slice(0, 500);
 };
 
+type AudioWindow = Window & {
+    webkitAudioContext?: typeof AudioContext;
+};
+
+const playCashierTing = (): void => {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const AudioContextConstructor =
+        window.AudioContext ??
+        (window as AudioWindow).webkitAudioContext;
+
+    if (!AudioContextConstructor) {
+        return;
+    }
+
+    const audioContext = new AudioContextConstructor();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(1046.5, now);
+    oscillator.frequency.exponentialRampToValueAtTime(1568, now + 0.08);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.2);
+    oscillator.addEventListener('ended', () => {
+        void audioContext.close();
+    });
+};
+
 export default function CashierOrdersIndex(props: Props) {
     return <CashierOrdersContent key={props.selectedBranchId ?? 'no-branch'} {...props} />;
 }
 
 function CashierOrdersContent({
-    branches,
     selectedBranchId,
     menuItems,
     tables,
@@ -313,6 +352,45 @@ function CashierOrdersContent({
         setActiveItemSelectedOptions({});
     };
 
+    const menuItemHasOptions = (menuItem: MenuItemOption): boolean =>
+        menuItem.customization_options.some((option) => option.values.length > 0);
+
+    const getMenuItemRemainingStock = (menuItem: MenuItemOption): number | null => {
+        if (!menuItem.track_inventory) {
+            return null;
+        }
+
+        return Math.max(0, (menuItem.stock_quantity ?? 0) - (itemQuantities[menuItem.id] ?? 0));
+    };
+
+    const addMenuItemDirectly = (menuItem: MenuItemOption): void => {
+        const remainingStock = getMenuItemRemainingStock(menuItem);
+
+        if (remainingStock !== null && remainingStock <= 0) {
+            toast.error(`${menuItem.name} is out of stock.`);
+
+            return;
+        }
+
+        if (menuItemHasOptions(menuItem)) {
+            openItemDetail(menuItem);
+
+            return;
+        }
+
+        const selectedOptions = getDefaultSelectedOptions(menuItem);
+        const cartKey = buildCartKey(menuItem.id, selectedOptions);
+        const existingLine = cart[cartKey];
+
+        upsertCartLine(
+            menuItem,
+            (existingLine?.quantity ?? 0) + 1,
+            selectedOptions,
+            existingLine?.notes ?? '',
+        );
+        playCashierTing();
+    };
+
     const commitActiveItemToCart = (): void => {
         if (!activeItem) {
             return;
@@ -324,7 +402,7 @@ function CashierOrdersContent({
         const existingQuantity = itemQuantities[activeItem.id] ?? 0;
 
         if (stockLimit !== null && (existingQuantity + activeItemQuantity) > stockLimit) {
-            toast.error(`Stok ${activeItem.name} tidak mencukupi.`);
+            toast.error(`${activeItem.name} does not have enough stock.`);
 
             return;
         }
@@ -342,6 +420,7 @@ function CashierOrdersContent({
             mergedNotes,
         );
 
+        playCashierTing();
         closeItemDetail();
     };
 
@@ -349,19 +428,19 @@ function CashierOrdersContent({
         event.preventDefault();
 
         if (!canCreateCashierOrders) {
-            toast.error('Anda tidak memiliki izin membuat pesanan kasir.');
+            toast.error('You do not have permission to create cashier orders.');
 
             return;
         }
 
         if (cartItems.length === 0) {
-            toast.error('Pilih minimal satu item untuk membuat pesanan.');
+            toast.error('Choose at least one item before creating the order.');
 
             return;
         }
 
         if (isDineInOrder && form.data.dining_table_id === '') {
-            toast.error('Pilih meja pelanggan untuk pesanan makan di tempat.');
+            toast.error('Choose a customer table for dine-in orders.');
 
             return;
         }
@@ -382,31 +461,31 @@ function CashierOrdersContent({
         form.post(cashierOrdersStore.url(), {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success('Pesanan kasir berhasil dibuat.');
+                toast.success('Cashier order created.');
                 setCart({});
                 form.reset('dining_table_id', 'customer_name', 'customer_phone', 'notes', 'promo_code');
             },
             onError: (errors: Record<string, string>) => {
-                toast.error((Object.values(errors)[0] as string) ?? 'Gagal membuat pesanan kasir.');
+                toast.error((Object.values(errors)[0] as string) ?? 'Failed to create cashier order.');
             },
         });
     };
 
     return (
         <>
-            <Head title="Pesanan Kasir" />
+            <Head title="Cashier Orders" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
                     <Heading
                         variant="small"
-                        title="Pesanan Kasir"
-                        description="Input pesanan makan di tempat, take away, Gojek, atau Grab tanpa scan QR supaya operasional dan laporan tetap rapi."
+                        title="Cashier Orders"
+                        description="Create dine-in, takeaway, Gojek, or Grab orders without QR scanning while keeping operations and reporting tidy."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
-                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Varian Di Keranjang</p>
+                            <p className="text-xs uppercase tracking-[0.12em] text-neutral-500">Cart Variants</p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">{cartItems.length}</p>
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
@@ -416,89 +495,95 @@ function CashierOrdersContent({
                     </div>
                 </section>
 
-                {branches.length > 1 ? (
-                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Cabang</h2>
-
-                            <Form {...cashierOrdersIndex.form()} className="w-full sm:w-auto">
-                                <select
-                                    id="branch_id"
-                                    name="branch_id"
-                                    defaultValue={selectedBranchId ?? ''}
-                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                    className="h-10 w-full min-w-[240px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                >
-                                    {branches.map((branch) => (
-                                        <option key={branch.id} value={branch.id}>
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </Form>
-                        </div>
-                    </section>
-                ) : null}
-
                 <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-3">
                     <section className="space-y-4 rounded-2xl border border-[#efd3d8] bg-white p-5 lg:col-span-2 md:p-6">
                         <div className="flex items-center justify-between gap-3">
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Pilih Menu</h2>
-                            <Badge className="bg-[#fdeef1] text-[#b11226]">{visibleMenuItems.length} item</Badge>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Choose Menu</h2>
+                            <Badge className="bg-[#fdeef1] text-[#b11226]">
+                                {visibleMenuItems.length} {visibleMenuItems.length === 1 ? 'item' : 'items'}
+                            </Badge>
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="menu_search">Cari menu</Label>
+                            <Label htmlFor="menu_search">Search menu</Label>
                             <Input
                                 id="menu_search"
                                 value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                placeholder="Cari nama menu atau kategori..."
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder="Search menu name or category..."
                             />
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                             {visibleMenuItems.map((menuItem) => {
                                 const quantity = itemQuantities[menuItem.id] ?? 0;
                                 const inventoryLimit = menuItem.track_inventory
                                     ? Math.max(0, menuItem.stock_quantity ?? 0)
                                     : null;
+                                const remainingStock = getMenuItemRemainingStock(menuItem);
+                                const isOutOfStock = remainingStock !== null && remainingStock <= 0;
 
                                 return (
                                     <article
                                         key={menuItem.id}
-                                        className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3"
+                                        className="overflow-hidden rounded-xl border border-[#f0dde1] bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-[#e6bfc7] hover:shadow-md"
                                     >
-                                        <div className="flex items-start justify-between gap-3">
+                                        <div className="relative aspect-[4/3] bg-[#f8eef1]">
+                                            {menuItem.image_url ? (
+                                                <img
+                                                    src={menuItem.image_url}
+                                                    alt={menuItem.name}
+                                                    className="h-full w-full object-cover"
+                                                    loading="lazy"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full flex-col items-center justify-center gap-2 text-neutral-400">
+                                                    <ImageIcon className="size-8" />
+                                                    <span className="text-xs font-medium">No image</span>
+                                                </div>
+                                            )}
+
+                                            <Button
+                                                type="button"
+                                                size="icon"
+                                                className="absolute top-3 right-3 h-10 w-10 rounded-full bg-[#b11226] text-white shadow-lg hover:bg-[#920f1f]"
+                                                onClick={() => addMenuItemDirectly(menuItem)}
+                                                disabled={isOutOfStock}
+                                                aria-label={`Add ${menuItem.name}`}
+                                            >
+                                                <Plus className="size-5" />
+                                            </Button>
+
+                                            {quantity > 0 ? (
+                                                <span className="absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#8f1020] shadow-sm">
+                                                    {quantity} in cart
+                                                </span>
+                                            ) : null}
+                                        </div>
+
+                                        <div className="space-y-2 p-3">
                                             <div className="min-w-0">
-                                                <p className="truncate font-medium text-[#1d1d1d]">{menuItem.name}</p>
-                                                <p className="text-xs text-neutral-500">{menuItem.category_name ?? '-'}</p>
-                                                <p className="mt-1 text-sm font-semibold text-[#b11226]">
-                                                    {currencyFormatter.format(menuItem.price)}
-                                                </p>
-                                                {menuItem.track_inventory ? (
-                                                    <p className="text-xs text-neutral-500">
-                                                        Stok: {inventoryLimit}
-                                                    </p>
-                                                ) : null}
+                                                <p className="line-clamp-2 min-h-10 font-medium text-[#1d1d1d]">{menuItem.name}</p>
+                                                <p className="truncate text-xs text-neutral-500">{menuItem.category_name ?? 'Uncategorized'}</p>
                                             </div>
 
-                                            <div className="flex flex-col items-end gap-2">
-                                                {quantity > 0 ? (
-                                                    <p className="text-xs font-medium text-neutral-500">
-                                                        {quantity} di keranjang
+                                            <div className="flex items-end justify-between gap-2">
+                                                <div>
+                                                    <p className="text-sm font-semibold text-[#b11226]">
+                                                        {currencyFormatter.format(menuItem.price)}
                                                     </p>
-                                                ) : null}
+                                                    {menuItem.track_inventory ? (
+                                                        <p className="text-xs text-neutral-500">
+                                                            Stock: {inventoryLimit}
+                                                        </p>
+                                                    ) : null}
+                                                </div>
 
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() => openItemDetail(menuItem)}
-                                                >
-                                                    <Plus className="size-4" />
-                                                    Tambah
-                                                </Button>
+                                                {isOutOfStock ? (
+                                                    <Badge variant="outline" className="border-neutral-200 text-neutral-500">
+                                                        Out
+                                                    </Badge>
+                                                ) : null}
                                             </div>
                                         </div>
                                     </article>
@@ -506,8 +591,8 @@ function CashierOrdersContent({
                             })}
 
                             {visibleMenuItems.length === 0 ? (
-                                <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                                    Tidak ada menu yang cocok dengan kata kunci pencarian.
+                                <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600 sm:col-span-2 xl:col-span-3">
+                                    No menu items match your search.
                                 </p>
                             ) : null}
                         </div>
@@ -516,11 +601,11 @@ function CashierOrdersContent({
                     <section className="space-y-4 rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center gap-2">
                             <ShoppingCart className="size-5 text-[#b11226]" />
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Detail Pesanan</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Order Details</h2>
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_order_source">Sumber pesanan</Label>
+                            <Label htmlFor="cashier_order_source">Order source</Label>
                             <select
                                 id="cashier_order_source"
                                 value={form.data.order_source}
@@ -542,19 +627,19 @@ function CashierOrdersContent({
                                 ))}
                             </select>
                             <p className="text-xs text-neutral-500">
-                                Pilih asal pesanan supaya laporan penjualan lebih akurat.
+                                Select where the order came from so sales reports stay accurate.
                             </p>
                             <InputError message={form.errors.order_source} />
                         </div>
 
                         <div className="grid gap-2">
                             <Label htmlFor="cashier_table">
-                                Meja pelanggan
+                                Customer table
                                 {isDineInOrder ? <span className="ml-1 text-[#b11226]">*</span> : null}
                             </Label>
                             {isDineInOrder ? (
                                 <div className="rounded-xl border border-[#f2d5da] bg-[#fff7f8] px-3 py-2 text-xs text-[#8f1e31]">
-                                    Pilih meja saat kasir membantu tamu makan di tempat, supaya dapur dan pembayaran tidak tertukar.
+                                    Choose a table for dine-in orders so kitchen and payment queues stay matched.
                                 </div>
                             ) : null}
                             <select
@@ -566,36 +651,36 @@ function CashierOrdersContent({
                             >
                                 <option value="">
                                     {isDineInOrder
-                                        ? 'Pilih meja pelanggan'
-                                        : 'Tidak pakai meja'}
+                                        ? 'Choose customer table'
+                                        : 'No table needed'}
                                 </option>
                                 {tables.map((table) => (
                                     <option key={table.id} value={table.id}>
-                                        Meja {table.code} • {tableStatusLabels[table.status]}
+                                        Table {table.code} - {tableStatusLabels[table.status]}
                                     </option>
                                 ))}
                             </select>
                             <p className="text-xs text-neutral-500">
                                 {isDineInOrder
-                                    ? 'Wajib dipilih untuk pesanan makan di tempat.'
-                                    : 'Take away dan marketplace otomatis disimpan tanpa meja.'}
+                                    ? 'Required for dine-in orders.'
+                                    : 'Takeaway and marketplace orders are saved without a table.'}
                             </p>
                             <InputError message={form.errors.dining_table_id} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_customer_name">Nama pelanggan (opsional)</Label>
+                            <Label htmlFor="cashier_customer_name">Customer name (optional)</Label>
                             <Input
                                 id="cashier_customer_name"
                                 value={form.data.customer_name}
                                 onChange={(event) => form.setData('customer_name', event.target.value)}
-                                placeholder="Contoh: Bapak Andi"
+                                placeholder="Example: Andi"
                             />
                             <InputError message={form.errors.customer_name} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_customer_phone">No. HP (opsional)</Label>
+                            <Label htmlFor="cashier_customer_phone">Phone number (optional)</Label>
                             <Input
                                 id="cashier_customer_phone"
                                 value={form.data.customer_phone}
@@ -606,28 +691,28 @@ function CashierOrdersContent({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_notes">Catatan order (opsional)</Label>
+                            <Label htmlFor="cashier_notes">Order notes (optional)</Label>
                             <textarea
                                 id="cashier_notes"
                                 value={form.data.notes}
                                 onChange={(event) => form.setData('notes', event.target.value)}
                                 rows={3}
                                 className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                placeholder="Catatan umum untuk dapur"
+                                placeholder="General notes for the kitchen"
                             />
                             <InputError message={form.errors.notes} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="cashier_promo_code">Kode promo (opsional)</Label>
+                            <Label htmlFor="cashier_promo_code">Promo code (optional)</Label>
                             <Input
                                 id="cashier_promo_code"
                                 value={form.data.promo_code}
                                 onChange={(event) => form.setData('promo_code', event.target.value.toUpperCase())}
-                                placeholder="Contoh: PROMO10"
+                                placeholder="Example: PROMO10"
                             />
                             <p className="text-xs text-neutral-500">
-                                Jika kosong, sistem akan memilih promo otomatis terbaik bila ada paket atau bonus yang cocok.
+                                Leave this empty to let the system choose the best automatic promo when a bundle or bonus matches.
                             </p>
                             <InputError message={form.errors.promo_code} />
                         </div>
@@ -636,7 +721,7 @@ function CashierOrdersContent({
                             <div className="rounded-xl border border-[#f0dde1] bg-white p-3">
                                 <div className="flex items-center gap-2">
                                     <TicketPercent className="size-4 text-[#b11226]" />
-                                    <p className="text-sm font-semibold text-[#1d1d1d]">Promo aktif cabang ini</p>
+                                    <p className="text-sm font-semibold text-[#1d1d1d]">Active promos for this branch</p>
                                 </div>
                                 <div className="mt-3 space-y-2">
                                     {activePromos.map((promo) => (
@@ -655,7 +740,7 @@ function CashierOrdersContent({
                         ) : null}
 
                         <div className="rounded-xl border border-[#f0dde1] bg-[#fffafb] p-3">
-                            <p className="text-sm font-semibold text-[#1d1d1d]">Ringkasan Item</p>
+                            <p className="text-sm font-semibold text-[#1d1d1d]">Item Summary</p>
                             <div className="mt-2 space-y-2">
                                 {cartItems.length > 0 ? (
                                     cartItems.map((item) => {
@@ -681,7 +766,7 @@ function CashierOrdersContent({
                                                         ) : null}
                                                         {item.notes.trim() !== '' ? (
                                                             <p className="text-xs text-neutral-500">
-                                                                Catatan: {item.notes}
+                                                                Notes: {item.notes}
                                                             </p>
                                                         ) : null}
                                                     </div>
@@ -693,7 +778,7 @@ function CashierOrdersContent({
                                                         className="h-7 px-2 text-xs text-neutral-500"
                                                         onClick={() => setCartLineQuantity(item, 0)}
                                                     >
-                                                        Hapus
+                                                        Remove
                                                     </Button>
                                                 </div>
 
@@ -731,7 +816,7 @@ function CashierOrdersContent({
                                         );
                                     })
                                 ) : (
-                                    <p className="text-sm text-neutral-500">Belum ada item dipilih.</p>
+                                    <p className="text-sm text-neutral-500">No items selected yet.</p>
                                 )}
                             </div>
                             <hr className="my-3 border-[#efdde1]" />
@@ -742,13 +827,13 @@ function CashierOrdersContent({
                             {automaticPromoPreview ? (
                                 <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
                                     <p className="text-xs font-semibold text-[#0d8f4a]">
-                                        Promo otomatis aktif: {automaticPromoPreview.name}
+                                        Automatic active promo: {automaticPromoPreview.name}
                                     </p>
                                     <p className="mt-1 text-xs text-neutral-600">
                                         {automaticPromoPreview.summary}
                                     </p>
                                     <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
-                                        Hemat {currencyFormatter.format(automaticPromoPreview.discount_amount)}
+                                        Save {currencyFormatter.format(automaticPromoPreview.discount_amount)}
                                     </p>
                                     {automaticPromoPreview.bonus_items.length > 0 ? (
                                         <p className="mt-1 text-xs text-neutral-600">
@@ -766,7 +851,7 @@ function CashierOrdersContent({
                             className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                             disabled={form.processing || !canCreateCashierOrders}
                         >
-                            {form.processing ? 'Menyimpan...' : 'Buat Pesanan Kasir'}
+                            {form.processing ? 'Saving...' : 'Create Cashier Order'}
                         </Button>
                     </section>
                 </form>
@@ -787,7 +872,7 @@ function CashierOrdersContent({
 
                             {activeItem.track_inventory ? (
                                 <p className="text-xs text-neutral-500">
-                                    Stok tersedia: {activeItem.stock_quantity ?? 0}
+                                    Available stock: {activeItem.stock_quantity ?? 0}
                                 </p>
                             ) : null}
 
@@ -796,7 +881,7 @@ function CashierOrdersContent({
                                     type="button"
                                     onClick={() => setActiveItemQuantity((previous) => Math.max(1, previous - 1))}
                                     className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                    aria-label={`Kurangi ${activeItem.name}`}
+                                    aria-label={`Decrease ${activeItem.name}`}
                                 >
                                     <Minus className="size-4" />
                                 </button>
@@ -813,7 +898,7 @@ function CashierOrdersContent({
                                         });
                                     }}
                                     className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                    aria-label={`Tambah ${activeItem.name}`}
+                                    aria-label={`Increase ${activeItem.name}`}
                                     disabled={activeItemRemainingStock !== null && activeItemRemainingStock <= 0}
                                 >
                                     <Plus className="size-4" />
@@ -847,12 +932,12 @@ function CashierOrdersContent({
                                     ))}
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="cashier_item_note">Catatan item</Label>
+                                    <Label htmlFor="cashier_item_note">Item notes</Label>
                                     <Input
                                         id="cashier_item_note"
                                         value={activeItemNotes}
                                         onChange={(event) => setActiveItemNotes(event.target.value)}
-                                        placeholder="Contoh: tanpa daun bawang"
+                                        placeholder="Example: no scallions"
                                     />
                                 </div>
                             </div>
@@ -863,7 +948,7 @@ function CashierOrdersContent({
                                 onClick={commitActiveItemToCart}
                                 disabled={activeItemRemainingStock !== null && activeItemRemainingStock <= 0}
                             >
-                                Tambah ke Keranjang
+                                Add to Cart
                             </Button>
 
                             <Button
@@ -872,7 +957,7 @@ function CashierOrdersContent({
                                 className="w-full"
                                 onClick={closeItemDetail}
                             >
-                                Tutup
+                                Close
                             </Button>
                         </>
                     ) : null}
@@ -885,7 +970,7 @@ function CashierOrdersContent({
 CashierOrdersIndex.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Pesanan Kasir',
+            title: 'Cashier Orders',
             href: cashierOrdersIndex(),
         },
     ],

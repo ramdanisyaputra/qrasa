@@ -103,7 +103,7 @@ class TaxServiceChargeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Pengaturan pajak & service charge berhasil diperbarui.',
+            'message' => 'Tax and service charge settings updated.',
         ]);
 
         return to_route('tax-service-charge.index', ['branch' => $branch->slug]);

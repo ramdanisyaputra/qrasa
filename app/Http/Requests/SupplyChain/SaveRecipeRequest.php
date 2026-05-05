@@ -61,7 +61,7 @@ class SaveRecipeRequest extends FormRequest
                 ->values();
 
             if ($ingredientIds->duplicates()->isNotEmpty()) {
-                $validator->errors()->add('ingredients', 'Setiap bahan baku hanya boleh dipakai satu kali dalam satu resep.');
+                $validator->errors()->add('ingredients', 'Each ingredient can only be used once in a recipe.');
             }
 
             if ($ingredientIds->isEmpty()) {
@@ -74,7 +74,7 @@ class SaveRecipeRequest extends FormRequest
 
             foreach ($ingredientIds as $ingredientId) {
                 if ((int) $branchIdsByIngredient->get($ingredientId) !== (int) $menuItem->branch_id) {
-                    $validator->errors()->add('ingredients', 'Semua bahan baku harus berasal dari cabang yang sama dengan menu.');
+                    $validator->errors()->add('ingredients', 'All ingredients must belong to the same branch as the menu item.');
 
                     return;
                 }

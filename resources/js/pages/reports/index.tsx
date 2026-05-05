@@ -173,7 +173,6 @@ const chartColors = [
 ];
 
 export default function ReportsIndex({
-    branches,
     selectedBranch,
     filters,
     period_label,
@@ -206,7 +205,7 @@ export default function ReportsIndex({
 
     return (
         <>
-            <Head title="Laporan" />
+            <Head title="Reports" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -214,8 +213,8 @@ export default function ReportsIndex({
                         <div>
                             <Heading
                                 variant="small"
-                                title="Laporan"
-                                description="Pantau performa cabang, pola pembayaran, dan komposisi penjualan dalam tampilan yang lebih siap dibawa ke owner."
+                                title="Reports"
+                                description="Monitor branch performance, payment patterns, and sales composition in an owner-ready view."
                             />
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <Badge className="border border-[#f1c8cf] bg-white text-[#8f1020]">
@@ -242,35 +241,16 @@ export default function ReportsIndex({
                     <Form
                         action={reportsIndex.url()}
                         method="get"
-                        className="mt-5 grid gap-3 lg:grid-cols-[1.25fr_1fr_1fr_auto]"
+                        className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr_auto]"
                     >
-                        <div className="grid gap-2">
-                            <label
-                                htmlFor="branch_id"
-                                className="text-sm font-medium text-[#1d1d1d]"
-                            >
-                                Cabang
-                            </label>
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={filters.branch_id ?? ''}
-                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        <input type="hidden" name="branch_id" value={filters.branch_id ?? ''} />
 
                         <div className="grid gap-2">
                             <label
                                 htmlFor="date_from"
                                 className="text-sm font-medium text-[#1d1d1d]"
                             >
-                                Dari tanggal
+                                From date
                             </label>
                             <input
                                 id="date_from"
@@ -286,7 +266,7 @@ export default function ReportsIndex({
                                 htmlFor="date_to"
                                 className="text-sm font-medium text-[#1d1d1d]"
                             >
-                                Sampai tanggal
+                                To date
                             </label>
                             <input
                                 id="date_to"
@@ -302,7 +282,7 @@ export default function ReportsIndex({
                                 type="submit"
                                 className="w-full bg-[#b11226] text-white hover:bg-[#920f1f] lg:w-auto"
                             >
-                                Terapkan Filter
+                                Apply Filter
                             </Button>
                         </div>
                     </Form>
@@ -312,42 +292,42 @@ export default function ReportsIndex({
                     <MetricCard
                         icon={<DollarSign className="size-4" />}
                         accentClassName="bg-[#fdeef1] text-[#b11226]"
-                        badgeLabel="Terbayar"
+                        badgeLabel="Paid"
                         badgeClassName="border-emerald-200 bg-emerald-50 text-emerald-700"
-                        label="Pendapatan terbayar"
+                        label="Paid revenue"
                         value={currencyFormatter.format(summary.gross_revenue)}
-                        helper={`Nilai order ${currencyFormatter.format(summary.placed_order_value)} • belum lunas ${currencyFormatter.format(summary.unpaid_order_value)}`}
+                        helper={`Order value ${currencyFormatter.format(summary.placed_order_value)} • unpaid ${currencyFormatter.format(summary.unpaid_order_value)}`}
                     />
                     <MetricCard
                         icon={<ShoppingBag className="size-4" />}
                         accentClassName="bg-[#eef5ff] text-[#2754c5]"
                         badgeLabel="Order"
                         badgeClassName="border-sky-200 bg-sky-50 text-sky-700"
-                        label="Pesanan aktif"
+                        label="Active orders"
                         value={numberFormatter.format(summary.total_orders)}
-                        helper={`${numberFormatter.format(summary.paid_orders)} order sudah lunas`}
+                        helper={`${numberFormatter.format(summary.paid_orders)} orders already paid`}
                     />
                     <MetricCard
                         icon={<CreditCard className="size-4" />}
                         accentClassName="bg-[#ecfaf2] text-[#0d8f4a]"
-                        badgeLabel="Transaksi"
+                        badgeLabel="Transactions"
                         badgeClassName="border-emerald-200 bg-emerald-50 text-emerald-700"
-                        label="Pembayaran tercatat"
+                        label="Payments recorded"
                         value={numberFormatter.format(
                             summary.total_transactions,
                         )}
-                        helper={`Rata-rata ${currencyFormatter.format(summary.average_order_value)}`}
+                        helper={`Average ${currencyFormatter.format(summary.average_order_value)}`}
                     />
                     <MetricCard
                         icon={<Percent className="size-4" />}
                         accentClassName="bg-[#fff6e8] text-[#c97a13]"
-                        badgeLabel="Pajak"
+                        badgeLabel="Tax"
                         badgeClassName="border-amber-200 bg-amber-50 text-amber-700"
-                        label="Pajak & service"
+                        label="Tax & service"
                         value={currencyFormatter.format(
                             summary.tax_collected + summary.service_collected,
                         )}
-                        helper={`Pajak ${currencyFormatter.format(summary.tax_collected)}`}
+                        helper={`Tax ${currencyFormatter.format(summary.tax_collected)}`}
                     />
                     <MetricCard
                         icon={<Wallet className="size-4" />}
@@ -356,61 +336,61 @@ export default function ReportsIndex({
                         badgeClassName="border-emerald-200 bg-emerald-50 text-emerald-700"
                         label="Payment rate"
                         value={`${summary.payment_rate.toFixed(1)}%`}
-                        helper="Order periode ini yang sudah dibayar"
+                        helper="Orders in this period that are already paid"
                     />
                     <MetricCard
                         icon={<FileText className="size-4" />}
                         accentClassName="bg-[#fff3f5] text-[#8f1e31]"
-                        badgeLabel="Batal"
+                        badgeLabel="Cancel"
                         badgeClassName="border-rose-200 bg-rose-50 text-rose-700"
-                        label="Order dibatalkan"
+                        label="Cancelled orders"
                         value={numberFormatter.format(summary.cancelled_orders)}
                     />
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     <InsightCard
-                        title="Channel Dominan"
-                        value={insights.top_channel?.label ?? 'Belum ada data'}
+                        title="Dominant Channel"
+                        value={insights.top_channel?.label ?? 'No data'}
                         description={
                             insights.top_channel
-                                ? `${insights.top_channel.share_percent?.toFixed(1) ?? '0'}% order • nilai order ${currencyFormatter.format(insights.top_channel.gross_revenue ?? 0)}`
-                                : 'Filter ini belum memiliki channel penjualan dominan.'
+                                ? `${insights.top_channel.share_percent?.toFixed(1) ?? '0'}% order • order value ${currencyFormatter.format(insights.top_channel.gross_revenue ?? 0)}`
+                                : 'This filter does not have a dominant sales channel yet.'
                         }
                     />
                     <InsightCard
-                        title="Sumber Pesanan Utama"
+                        title="Main Order Source"
                         value={
-                            insights.top_order_source?.label ?? 'Belum ada data'
+                            insights.top_order_source?.label ?? 'No data'
                         }
                         description={
                             insights.top_order_source
-                                ? `${insights.top_order_source.share_percent?.toFixed(1) ?? '0'}% order • nilai order ${currencyFormatter.format(insights.top_order_source.gross_revenue ?? 0)}`
-                                : 'Belum ada sumber pesanan dominan pada periode ini.'
+                                ? `${insights.top_order_source.share_percent?.toFixed(1) ?? '0'}% order • order value ${currencyFormatter.format(insights.top_order_source.gross_revenue ?? 0)}`
+                                : 'No dominant order source in this period.'
                         }
                     />
                     <InsightCard
-                        title="Metode Bayar Utama"
+                        title="Main Payment Method"
                         value={
                             insights.top_payment_method?.label ??
-                            'Belum ada data'
+                            'No data'
                         }
                         description={
                             insights.top_payment_method
-                                ? `${insights.top_payment_method.share_percent?.toFixed(1) ?? '0'}% nominal • ${currencyFormatter.format(insights.top_payment_method.total_amount ?? 0)}`
-                                : 'Belum ada pembayaran pada periode ini.'
+                                ? `${insights.top_payment_method.share_percent?.toFixed(1) ?? '0'}% amount • ${currencyFormatter.format(insights.top_payment_method.total_amount ?? 0)}`
+                                : 'No payments in this period.'
                         }
                     />
                     <InsightCard
-                        title="Menu Terlaris"
+                        title="Best-Selling Menu"
                         value={
                             insights.best_selling_item?.item_name ??
-                            'Belum ada data'
+                            'No data'
                         }
                         description={
                             insights.best_selling_item
-                                ? `${numberFormatter.format(insights.best_selling_item.total_quantity ?? 0)} porsi • ${currencyFormatter.format(insights.best_selling_item.total_revenue ?? 0)}`
-                                : 'Belum ada menu dominan pada periode ini.'
+                                ? `${numberFormatter.format(insights.best_selling_item.total_quantity ?? 0)} servings • ${currencyFormatter.format(insights.best_selling_item.total_revenue ?? 0)}`
+                                : 'No dominant menu in this period.'
                         }
                     />
                 </section>
@@ -418,8 +398,8 @@ export default function ReportsIndex({
                 <section className="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
                     <ChartCard
                         icon={<BarChart3 className="size-4 text-[#b11226]" />}
-                        title="Tren pendapatan terbayar harian"
-                        description={`Pembayaran lunas harian untuk ${selectedBranch.name}. Nilai order yang belum lunas tetap tampil di kartu ringkasan.`}
+                        title="Daily Paid Revenue Trend"
+                        description={`Daily paid payments for ${selectedBranch.name}. Unpaid order value still appears in the summary cards.`}
                     >
                         {trend.some((point) => point.gross_revenue > 0) ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -459,7 +439,7 @@ export default function ReportsIndex({
                                             currencyFormatter.format(
                                                 Number(value),
                                             ),
-                                            'Pendapatan terbayar',
+                                            'Paid revenue',
                                         ]}
                                         labelFormatter={(_, payload) =>
                                             payload?.[0]?.payload?.date ?? ''
@@ -473,7 +453,7 @@ export default function ReportsIndex({
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada pembayaran lunas pada rentang tanggal ini." />
+                            <ChartEmptyState message="No paid payments in this date range." />
                         )}
                     </ChartCard>
 
@@ -481,8 +461,8 @@ export default function ReportsIndex({
                         icon={
                             <PieChartIcon className="size-4 text-[#2754c5]" />
                         }
-                        title="Komposisi channel"
-                        description="Perbandingan channel berdasarkan jumlah order, bukan pembayaran lunas."
+                        title="Channel Mix"
+                        description="Channel comparison by order count, not paid payments."
                     >
                         {channelBreakdown.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -513,8 +493,8 @@ export default function ReportsIndex({
                                     </Pie>
                                     <Tooltip
                                         formatter={(value) => [
-                                            `${numberFormatter.format(Number(value))} order`,
-                                            'Jumlah',
+                                            `${numberFormatter.format(Number(value))} orders`,
+                                            'Count',
                                         ]}
                                     />
                                     <Legend
@@ -524,7 +504,7 @@ export default function ReportsIndex({
                                 </PieChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada data channel di rentang ini." />
+                            <ChartEmptyState message="No channel data in this range." />
                         )}
                     </ChartCard>
                 </section>
@@ -534,8 +514,8 @@ export default function ReportsIndex({
                         icon={
                             <PieChartIcon className="size-4 text-[#8f1e31]" />
                         }
-                        title="Sumber pesanan"
-                        description="Membedakan order dari QR Menu, makan di tempat, take away, Gojek, dan Grab."
+                        title="Order Sources"
+                        description="Compare orders from QR Menu, dine-in, takeaway, Gojek, and Grab."
                     >
                         {orderSourceBreakdown.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -566,8 +546,8 @@ export default function ReportsIndex({
                                     </Pie>
                                     <Tooltip
                                         formatter={(value) => [
-                                            `${numberFormatter.format(Number(value))} order`,
-                                            'Jumlah',
+                                            `${numberFormatter.format(Number(value))} orders`,
+                                            'Count',
                                         ]}
                                     />
                                     <Legend
@@ -577,14 +557,14 @@ export default function ReportsIndex({
                                 </PieChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada sumber pesanan pada periode ini." />
+                            <ChartEmptyState message="No order sources in this period." />
                         )}
                     </ChartCard>
 
                     <ChartCard
                         icon={<CreditCard className="size-4 text-[#0d8f4a]" />}
-                        title="Komposisi metode pembayaran"
-                        description="Share nominal pembayaran lunas per metode."
+                        title="Payment method mix"
+                        description="Paid payment amount share by method."
                     >
                         {paymentMethods.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -616,7 +596,7 @@ export default function ReportsIndex({
                                             currencyFormatter.format(
                                                 Number(value),
                                             ),
-                                            'Nominal',
+                                            'Amount',
                                         ]}
                                     />
                                     <Legend
@@ -626,14 +606,14 @@ export default function ReportsIndex({
                                 </PieChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada pembayaran lunas pada periode ini." />
+                            <ChartEmptyState message="No paid payments in this period." />
                         )}
                     </ChartCard>
 
                     <ChartCard
                         icon={<TrendingUp className="size-4 text-[#c97a13]" />}
-                        title="Menu terlaris"
-                        description="Menu dengan kontribusi nilai order tertinggi pada filter aktif."
+                        title="Best-Selling Menu"
+                        description="Menu items with the highest order value contribution for the active filter."
                     >
                         {topItemsChart.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -676,7 +656,7 @@ export default function ReportsIndex({
                                             currencyFormatter.format(
                                                 Number(value),
                                             ),
-                                            'Nilai item',
+                                            'Item value',
                                         ]}
                                     />
                                     <Bar
@@ -687,7 +667,7 @@ export default function ReportsIndex({
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada item terjual pada periode ini." />
+                            <ChartEmptyState message="No items sold in this period." />
                         )}
                     </ChartCard>
                 </section>
@@ -695,8 +675,8 @@ export default function ReportsIndex({
                 <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
                     <ChartCard
                         icon={<ShoppingBag className="size-4 text-[#8f1e31]" />}
-                        title="Status order"
-                        description="Distribusi semua order yang dibuat pada periode ini, termasuk yang dibatalkan."
+                        title="Order Status"
+                        description="Distribution of all orders created in this period, including cancelled orders."
                     >
                         {statusBreakdown.length > 0 ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -731,8 +711,8 @@ export default function ReportsIndex({
                                     />
                                     <Tooltip
                                         formatter={(value) => [
-                                            `${numberFormatter.format(Number(value))} order`,
-                                            'Jumlah',
+                                            `${numberFormatter.format(Number(value))} orders`,
+                                            'Count',
                                         ]}
                                     />
                                     <Bar
@@ -743,7 +723,7 @@ export default function ReportsIndex({
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada status order pada periode ini." />
+                            <ChartEmptyState message="No order statuses in this period." />
                         )}
                     </ChartCard>
 
@@ -751,18 +731,17 @@ export default function ReportsIndex({
                         <div className="flex items-center gap-2">
                             <Percent className="size-4 text-[#0d8f4a]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Pajak & service charge
+                                Tax & service charge
                             </h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Tarif saat ini hanya berlaku untuk order baru
-                            setelah disimpan. Histori order lama tetap aman.
+                            Current rates only apply to new orders after they are saved. Historical orders remain unchanged.
                         </p>
 
                         <div className="mt-4 grid gap-3">
                             <div className="rounded-xl border border-[#efd3d8] bg-[#fffafb] p-4">
                                 <p className="text-sm text-neutral-500">
-                                    Pajak aktif
+                                    Active tax
                                 </p>
                                 <p className="mt-1 font-semibold text-[#1d1d1d]">
                                     {taxConfiguration.tax_label}
@@ -785,14 +764,13 @@ export default function ReportsIndex({
                                 className="mt-4 w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                             >
                                 <Link href={taxConfiguration.settings_url}>
-                                    Atur Pajak Cabang
+                                    Manage Branch Tax
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </Button>
                         ) : (
                             <p className="mt-4 text-sm text-neutral-500">
-                                Hanya owner atau user dengan akses pengaturan
-                                pajak yang bisa mengubah tarif ini.
+                                Only owners or users with tax settings access can update these rates.
                             </p>
                         )}
                     </article>
@@ -803,7 +781,7 @@ export default function ReportsIndex({
                         <div className="flex items-center gap-2">
                             <CreditCard className="size-4 text-[#2754c5]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Rangkuman pembayaran
+                                Payment summary
                             </h2>
                         </div>
 
@@ -822,7 +800,7 @@ export default function ReportsIndex({
                                                 {numberFormatter.format(
                                                     method.transactions_count,
                                                 )}{' '}
-                                                transaksi •{' '}
+                                                transactions •{' '}
                                                 {method.share_percent.toFixed(
                                                     1,
                                                 )}
@@ -839,7 +817,7 @@ export default function ReportsIndex({
                             </div>
                         ) : (
                             <p className="mt-4 text-sm text-neutral-500">
-                                Belum ada pembayaran lunas pada periode ini.
+                                No paid payments in this period.
                             </p>
                         )}
                     </article>
@@ -848,7 +826,7 @@ export default function ReportsIndex({
                         <div className="flex items-center gap-2">
                             <FileText className="size-4 text-[#c97a13]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Daftar menu unggulan
+                                Top Menu Items
                             </h2>
                         </div>
 
@@ -867,7 +845,7 @@ export default function ReportsIndex({
                                                 {numberFormatter.format(
                                                     item.total_quantity,
                                                 )}{' '}
-                                                porsi terjual
+                                                servings sold
                                             </p>
                                         </div>
                                         <p className="shrink-0 text-sm font-semibold text-[#1d1d1d]">
@@ -880,7 +858,7 @@ export default function ReportsIndex({
                             </div>
                         ) : (
                             <p className="mt-4 text-sm text-neutral-500">
-                                Belum ada item terjual pada periode ini.
+                                No items sold in this period.
                             </p>
                         )}
                     </article>
@@ -984,7 +962,7 @@ function ChartEmptyState({ message }: { message: string }) {
 ReportsIndex.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Laporan',
+            title: 'Reports',
             href: reportsIndex(),
         },
     ],

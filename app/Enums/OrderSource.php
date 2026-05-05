@@ -17,7 +17,7 @@ enum OrderSource: string
     {
         return match ($this) {
             self::QrMenu => 'QR Menu',
-            self::Manual => 'Makan di Tempat',
+            self::Manual => 'Dine In',
             self::TakeAway => 'Take Away',
             self::Gojek => 'Gojek',
             self::Grab => 'Grab',

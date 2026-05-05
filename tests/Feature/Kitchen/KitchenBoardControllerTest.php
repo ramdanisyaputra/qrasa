@@ -27,6 +27,6 @@ test('kitchen board surfaces new qr orders before cashier confirmation', functio
             ->where('metrics.incoming_count', 2)
             ->where('metrics.needs_confirmation_count', 1)
             ->has('sections.incoming.orders', 2)
-            ->where('sections.incoming.label', 'Perlu Konfirmasi')
+            ->where('sections.incoming.label', 'Needs Confirmation')
         );
 });

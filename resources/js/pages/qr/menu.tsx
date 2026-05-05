@@ -345,7 +345,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
         const trimmedPhone = welcomePhone.trim();
 
         if (trimmedName === '' || trimmedPhone === '') {
-            setWelcomeError('Nama dan nomor telepon wajib diisi dulu sebelum mulai order.');
+            setWelcomeError('Name and phone number are required before starting an order.');
 
             return;
         }
@@ -377,36 +377,36 @@ export default function QrMenu({ table, branch, categories }: Props) {
                         {branch.name}
                     </h1>
                     <p className="mt-1 text-sm text-white/85">
-                        Meja {table.code}
+                        Table {table.code}
                         {branch.address ? ` • ${branch.address}` : ''}
                     </p>
                 </section>
 
                 {!hasEnteredGuestInfo ? (
                     <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
-                        <h2 className="text-xl font-semibold text-[#1d1d1d]">Selamat datang</h2>
+                        <h2 className="text-xl font-semibold text-[#1d1d1d]">Welcome</h2>
                         <p className="mt-1 text-sm text-neutral-600">
-                            Isi nama dan nomor telepon dulu supaya kasir mudah mengidentifikasi pesanan Anda.
+                            Enter your name and phone number so the cashier can identify your order.
                         </p>
 
                         <div className="mt-4 grid gap-3">
                             <div className="grid gap-2">
-                                <Label htmlFor="welcome_name">Nama</Label>
+                                <Label htmlFor="welcome_name">Name</Label>
                                 <Input
                                     id="welcome_name"
                                     value={welcomeName}
                                     onChange={(event) => setWelcomeName(event.target.value)}
-                                    placeholder="Contoh: Budi"
+                                    placeholder="Example: Budi"
                                 />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="welcome_phone">Nomor telepon</Label>
+                                <Label htmlFor="welcome_phone">Phone number</Label>
                                 <Input
                                     id="welcome_phone"
                                     value={welcomePhone}
                                     onChange={(event) => setWelcomePhone(event.target.value)}
-                                    placeholder="Contoh: 081234567890"
+                                    placeholder="Example: 081234567890"
                                 />
                             </div>
 
@@ -417,7 +417,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                 className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                                 onClick={submitGuestIdentity}
                             >
-                                Mulai Order
+                                Start Order
                             </Button>
                         </div>
                     </section>
@@ -428,7 +428,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                         <section className="space-y-4">
                             {categories.length === 0 ? (
                                 <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-4 py-6 text-sm text-neutral-600">
-                                    Menu belum tersedia untuk meja ini.
+                                    Menu is not available for this table yet.
                                 </p>
                             ) : null}
 
@@ -436,12 +436,12 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                 <>
                                     <div className="rounded-2xl border border-[#efd3d8] bg-white p-4">
                                         <div className="grid gap-2">
-                                            <Label htmlFor="menu_search">Cari menu</Label>
+                                            <Label htmlFor="menu_search">Search menu</Label>
                                             <Input
                                                 id="menu_search"
                                                 value={search}
                                                 onChange={(event) => setSearch(event.target.value)}
-                                                placeholder="Cari nama menu, kategori, atau deskripsi..."
+                                                placeholder="Search menu name, category, or description..."
                                             />
                                         </div>
 
@@ -456,7 +456,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                                             : 'border-[#e7c3ca] bg-white text-[#8f1e31]'
                                                     }`}
                                                 >
-                                                    Semua
+                                                    All
                                                 </button>
 
                                                 {categories.map((category) => (
@@ -479,7 +479,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
 
                                     {visibleMenuItems.length === 0 ? (
                                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-4 py-6 text-sm text-neutral-600">
-                                            Tidak ada menu yang cocok dengan filter.
+                                            No menu items match this filter.
                                         </p>
                                     ) : (
                                         <div className="grid gap-3 sm:grid-cols-2">
@@ -526,7 +526,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                                                 <div className="flex items-center justify-between gap-2">
                                                                     {quantity > 0 ? (
                                                                         <p className="text-xs font-medium text-neutral-500">
-                                                                            {quantity} di keranjang
+                                                                            {quantity} in cart
                                                                         </p>
                                                                     ) : (
                                                                         <span />
@@ -539,7 +539,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                                                         onClick={() => openItemDetail(item)}
                                                                     >
                                                                         <Plus className="size-4" />
-                                                                        Tambah
+                                                                        Add
                                                                     </Button>
                                                                 </div>
                                                             </div>
@@ -556,16 +556,16 @@ export default function QrMenu({ table, branch, categories }: Props) {
                         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#efd3d8] bg-white/95 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
                             <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-xs text-neutral-500">Keranjang Anda</p>
+                                    <p className="text-xs text-neutral-500">Your cart</p>
                                     <p className="text-sm font-semibold text-[#1d1d1d]">
-                                        {cartItems.length} varian • {currencyFormatter.format(subtotal)}
+                                        {cartItems.length} variants • {currencyFormatter.format(subtotal)}
                                     </p>
                                 </div>
                                 <Link
                                     href={showQrCart.url(table.qr_token)}
                                     className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-[#b11226] px-4 text-sm font-medium whitespace-nowrap text-white transition-colors hover:bg-[#920f1f]"
                                 >
-                                    Kelola Keranjang
+                                    Manage Cart
                                 </Link>
                             </div>
                         </div>
@@ -619,7 +619,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                         type="button"
                                         onClick={() => setActiveItemQuantity((previous) => Math.max(1, previous - 1))}
                                         className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                        aria-label={`Kurangi ${activeItem.name}`}
+                                        aria-label={`Decrease ${activeItem.name}`}
                                     >
                                         <Minus className="size-4" />
                                     </button>
@@ -630,7 +630,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                         type="button"
                                         onClick={() => setActiveItemQuantity((previous) => previous + 1)}
                                         className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
-                                        aria-label={`Tambah ${activeItem.name}`}
+                                        aria-label={`Add ${activeItem.name}`}
                                     >
                                         <Plus className="size-4" />
                                     </button>
@@ -663,12 +663,12 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                         ))}
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="qr_item_note">Catatan item</Label>
+                                        <Label htmlFor="qr_item_note">Item notes</Label>
                                         <Input
                                             id="qr_item_note"
                                             value={activeItemNotes}
                                             onChange={(event) => setActiveItemNotes(event.target.value)}
-                                            placeholder="Contoh: tanpa daun bawang"
+                                            placeholder="Example: no scallions"
                                         />
                                     </div>
                                 </div>
@@ -678,7 +678,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                     className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                                     onClick={commitActiveItemToCart}
                                 >
-                                    Tambah ke Keranjang
+                                    Add to Cart
                                 </Button>
 
                                 <Button
@@ -687,7 +687,7 @@ export default function QrMenu({ table, branch, categories }: Props) {
                                     className="w-full"
                                     onClick={() => setActiveItemId(null)}
                                 >
-                                    Tutup
+                                    Close
                                 </Button>
                             </>
                         ) : null}

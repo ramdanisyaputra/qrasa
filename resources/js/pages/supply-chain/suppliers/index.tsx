@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     destroy as destroySupplier,
-    index as suppliersIndex,
     store as storeSupplier,
     update as updateSupplier,
 } from '@/routes/supply-chain/suppliers';
@@ -146,7 +145,7 @@ export default function SuppliersIndex({
 
     return (
         <>
-            <Head title="Supplier" />
+            <Head title="Suppliers" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -154,57 +153,33 @@ export default function SuppliersIndex({
                         <div>
                             <Heading
                                 variant="small"
-                                title="Supplier"
-                                description="Simpan daftar pemasok per cabang supaya pengadaan bahan baku lebih rapi dan mudah dihubungi saat stok mulai menipis."
+                                title="Suppliers"
+                                description="Keep branch supplier contacts organized so ingredient purchasing is easier when stock starts running low."
                             />
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <Badge className="border border-[#f1c8cf] bg-white text-[#8f1020]">
-                                    {branches.find((branch) => branch.id === selectedBranchId)?.name ?? 'Cabang aktif'}
+                                    {branches.find((branch) => branch.id === selectedBranchId)?.name ?? 'Active branch'}
                                 </Badge>
                                 <Badge className="border border-[#d7e4ff] bg-[#eef5ff] text-[#2754c5]">
-                                    {metrics.total} supplier terdaftar
+                                    {metrics.total} suppliers listed
                                 </Badge>
                             </div>
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="supplier_branch">Cabang</Label>
-                            <select
-                                id="supplier_branch"
-                                value={selectedBranchId}
-                                onChange={(event) => {
-                                    router.visit(suppliersIndex.url({
-                                        query: {
-                                            branch_id: Number(event.target.value),
-                                        },
-                                    }), {
-                                        preserveScroll: true,
-                                        preserveState: false,
-                                    });
-                                }}
-                                className="h-10 min-w-52 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
                     </div>
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-3">
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Total supplier</p>
+                        <p className="text-sm text-neutral-500">Total suppliers</p>
                         <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">{metrics.total}</p>
                     </article>
                     <article className="rounded-2xl border border-[#d9efe0] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Masih aktif</p>
+                        <p className="text-sm text-neutral-500">Active</p>
                         <p className="mt-2 text-2xl font-semibold text-[#0d8f4a]">{metrics.active}</p>
                     </article>
                     <article className="rounded-2xl border border-[#efe4d5] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Nonaktif</p>
+                        <p className="text-sm text-neutral-500">Inactive</p>
                         <p className="mt-2 text-2xl font-semibold text-[#c97a13]">{metrics.inactive}</p>
                     </article>
                 </section>
@@ -213,16 +188,16 @@ export default function SuppliersIndex({
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center gap-2">
                             <Truck className="size-4 text-[#b11226]" />
-                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Daftar supplier cabang</h2>
+                            <h2 className="text-lg font-semibold text-[#1d1d1d]">Branch Suppliers</h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Fokuskan ke supplier yang paling sering dipakai dulu, lalu nonaktifkan yang sudah tidak relevan.
+                            Keep the most used suppliers active and deactivate vendors that are no longer relevant.
                         </p>
 
                         <div className="mt-5 space-y-3">
                             {suppliers.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-[#efd3d8] bg-[#fffafb] p-6 text-sm text-neutral-500">
-                                    Belum ada supplier untuk cabang ini. Tambahkan supplier pertama dari panel kanan.
+                                    No suppliers for this branch. Add one from the panel on the right.
                                 </div>
                             ) : suppliers.map((supplier) => (
                                 <div
@@ -238,7 +213,7 @@ export default function SuppliersIndex({
                                                         ? 'border border-[#d9efe0] bg-[#edf9f1] text-[#0d8f4a]'
                                                         : 'border border-[#efe4d5] bg-[#fff6eb] text-[#c97a13]'}
                                                 >
-                                                    {supplier.is_active ? 'Aktif' : 'Nonaktif'}
+                                                    {supplier.is_active ? 'Active' : 'Inactive'}
                                                 </Badge>
                                                 {supplier.payment_terms ? (
                                                     <Badge className="border border-[#d7e4ff] bg-[#eef5ff] text-[#2754c5]">
@@ -247,13 +222,13 @@ export default function SuppliersIndex({
                                                 ) : null}
                                             </div>
                                             <div className="grid gap-1 text-sm text-neutral-600">
-                                                <p>Kontak: {supplier.contact_person ?? '-'}</p>
-                                                <p>Telepon: {supplier.phone ?? '-'}</p>
+                                                <p>Contact: {supplier.contact_person ?? '-'}</p>
+                                                <p>Phone: {supplier.phone ?? '-'}</p>
                                                 <p>Email: {supplier.email ?? '-'}</p>
-                                                <p>Alamat: {supplier.address ?? '-'}</p>
-                                                <p>Catatan: {supplier.notes ?? '-'}</p>
+                                                <p>Address: {supplier.address ?? '-'}</p>
+                                                <p>Notes: {supplier.notes ?? '-'}</p>
                                                 <p>
-                                                    Dibuat:{' '}
+                                                    Created:{' '}
                                                     {supplier.created_at
                                                         ? dateFormatter.format(new Date(supplier.created_at))
                                                         : '-'}
@@ -277,7 +252,7 @@ export default function SuppliersIndex({
                                                 size="sm"
                                                 className="border-[#f5c8ce] text-[#b11226] hover:bg-[#fff1f3]"
                                                 onClick={() => {
-                                                    if (!window.confirm(`Hapus supplier ${supplier.name}?`)) {
+                                                    if (!window.confirm(`Delete supplier ${supplier.name}?`)) {
                                                         return;
                                                     }
 
@@ -287,7 +262,7 @@ export default function SuppliersIndex({
                                                 }}
                                             >
                                                 <Trash2 className="size-4" />
-                                                Hapus
+                                                Delete
                                             </Button>
                                         </div>
                                     </div>
@@ -300,28 +275,28 @@ export default function SuppliersIndex({
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                    {editingSupplier ? 'Edit supplier' : 'Tambah supplier'}
+                                    {editingSupplier ? 'Edit Supplier' : 'Add Supplier'}
                                 </h2>
                                 <p className="mt-1 text-sm text-neutral-500">
-                                    Simpan detail kontak yang paling sering dihubungi agar tim lebih cepat reorder.
+                                    Save the contact details your team uses most often so reordering is faster.
                                 </p>
                             </div>
 
                             {editingSupplier ? (
                                 <Button type="button" variant="outline" size="sm" onClick={resetForm}>
-                                    Batal
+                                    Cancel
                                 </Button>
                             ) : null}
                         </div>
 
                         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="supplier_name">Nama supplier</Label>
+                                <Label htmlFor="supplier_name">Supplier name</Label>
                                 <Input
                                     id="supplier_name"
                                     value={form.data.name}
                                     onChange={(event) => form.setData('name', event.target.value)}
-                                    placeholder="Contoh: PT Sumber Ayam Nusantara"
+                                    placeholder="Example: PT Sumber Ayam Nusantara"
                                 />
                                 <InputError message={form.errors.name} />
                             </div>
@@ -333,13 +308,13 @@ export default function SuppliersIndex({
                                         id="supplier_contact_person"
                                         value={form.data.contact_person}
                                         onChange={(event) => form.setData('contact_person', event.target.value)}
-                                        placeholder="Nama kontak"
+                                        placeholder="Contact name"
                                     />
                                     <InputError message={form.errors.contact_person} />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="supplier_phone">Telepon</Label>
+                                    <Label htmlFor="supplier_phone">Phone</Label>
                                     <Input
                                         id="supplier_phone"
                                         value={form.data.phone}
@@ -364,7 +339,7 @@ export default function SuppliersIndex({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="supplier_payment_terms">Pembayaran</Label>
+                                    <Label htmlFor="supplier_payment_terms">Payment terms</Label>
                                     <select
                                         id="supplier_payment_terms"
                                         value={form.data.payment_terms}
@@ -382,27 +357,27 @@ export default function SuppliersIndex({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="supplier_address">Alamat</Label>
+                                <Label htmlFor="supplier_address">Address</Label>
                                 <textarea
                                     id="supplier_address"
                                     value={form.data.address}
                                     onChange={(event) => form.setData('address', event.target.value)}
                                     rows={3}
                                     className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                    placeholder="Alamat supplier"
+                                    placeholder="Supplier address"
                                 />
                                 <InputError message={form.errors.address} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="supplier_notes">Catatan</Label>
+                                <Label htmlFor="supplier_notes">Notes</Label>
                                 <textarea
                                     id="supplier_notes"
                                     value={form.data.notes}
                                     onChange={(event) => form.setData('notes', event.target.value)}
                                     rows={3}
                                     className="rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                    placeholder="Contoh: kirim paling cepat pagi hari"
+                                    placeholder="Example: fastest delivery is in the morning"
                                 />
                                 <InputError message={form.errors.notes} />
                             </div>
@@ -414,7 +389,7 @@ export default function SuppliersIndex({
                                     onChange={(event) => form.setData('is_active', event.target.checked)}
                                     className="size-4 accent-[#b11226]"
                                 />
-                                <span className="text-sm font-medium text-[#1d1d1d]">Supplier masih aktif dipakai</span>
+                                <span className="text-sm font-medium text-[#1d1d1d]">Supplier is still active</span>
                             </label>
                             <InputError message={form.errors.is_active} />
 
@@ -426,12 +401,12 @@ export default function SuppliersIndex({
                                 {editingSupplier ? (
                                     <>
                                         <Pencil className="size-4" />
-                                        Simpan Perubahan
+                                        Save Changes
                                     </>
                                 ) : (
                                     <>
                                         <Plus className="size-4" />
-                                        Tambah Supplier
+                                        Add Supplier
                                     </>
                                 )}
                             </Button>

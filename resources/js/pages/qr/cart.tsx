@@ -332,12 +332,12 @@ export default function QrCart({
         }
 
         const result = await Swal.fire({
-            title: 'Pesanan sudah sesuai?',
-            text: 'Pastikan jumlah dan catatan item sudah benar sebelum dikirim.',
+            title: 'Is the order correct?',
+            text: 'Make sure the item quantities and notes are correct before sending.',
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Sudah sesuai, kirim',
-            cancelButtonText: 'Belum, cek lagi',
+            confirmButtonText: 'Yes, send order',
+            cancelButtonText: 'Not yet',
             confirmButtonColor: '#b11226',
             cancelButtonColor: '#6b7280',
         });
@@ -351,7 +351,7 @@ export default function QrCart({
 
     return (
         <>
-            <Head title={`Kelola Keranjang • ${branch.name}`} />
+            <Head title={`Manage Cart • ${branch.name}`} />
 
             <main className="mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-10 md:p-6">
                 <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
@@ -359,10 +359,10 @@ export default function QrCart({
                         QR Ordering
                     </p>
                     <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[1.9rem]">
-                        Kelola Keranjang
+                        Manage Cart
                     </h1>
                     <p className="mt-1 text-sm text-white/85">
-                        {branch.name} • Meja {table.code}
+                        {branch.name} • Table {table.code}
                     </p>
                 </section>
 
@@ -384,8 +384,7 @@ export default function QrCart({
                             <section className="space-y-2 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 {cartItems.length === 0 ? (
                                     <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fffafb] px-4 py-5 text-sm text-neutral-600">
-                                        Keranjang masih kosong. Tambahkan menu
-                                        dulu dari halaman menu.
+                                        Your cart is still empty. Add menu items from the menu page first.
                                     </p>
                                 ) : (
                                     cartItems.map((item) => (
@@ -409,7 +408,7 @@ export default function QrCart({
                                                     ) : null}
                                                     {item.notes.trim() ? (
                                                         <p className="text-xs text-neutral-500">
-                                                            Catatan:{' '}
+                                                            Notes:{' '}
                                                             {item.notes}
                                                         </p>
                                                     ) : null}
@@ -423,7 +422,7 @@ export default function QrCart({
                                                         )
                                                     }
                                                 >
-                                                    Hapus
+                                                    Delete
                                                 </button>
                                             </div>
 
@@ -474,7 +473,7 @@ export default function QrCart({
                             <section className="space-y-4 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="customer_name">
-                                        Nama customer
+                                        Customer name
                                     </Label>
                                     <Input
                                         id="customer_name"
@@ -483,7 +482,7 @@ export default function QrCart({
                                         onChange={(event) =>
                                             setCustomerName(event.target.value)
                                         }
-                                        placeholder="Wajib"
+                                        placeholder="Required"
                                     />
                                     <InputError
                                         message={errors.customer_name}
@@ -492,7 +491,7 @@ export default function QrCart({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="customer_phone">
-                                        Nomor telepon
+                                        Phone number
                                     </Label>
                                     <Input
                                         id="customer_phone"
@@ -501,7 +500,7 @@ export default function QrCart({
                                         onChange={(event) =>
                                             setCustomerPhone(event.target.value)
                                         }
-                                        placeholder="Wajib"
+                                        placeholder="Required"
                                     />
                                     <InputError
                                         message={errors.customer_phone}
@@ -510,7 +509,7 @@ export default function QrCart({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="notes">
-                                        Catatan pesanan
+                                        Order notes
                                     </Label>
                                     <textarea
                                         id="notes"
@@ -521,14 +520,14 @@ export default function QrCart({
                                         }
                                         rows={3}
                                         className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] transition outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                        placeholder="Opsional"
+                                        placeholder="Optional"
                                     />
                                     <InputError message={errors.notes} />
                                 </div>
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="promo_code">
-                                        Kode promo (opsional)
+                                        Promo code (optional)
                                     </Label>
                                     <Input
                                         id="promo_code"
@@ -539,13 +538,10 @@ export default function QrCart({
                                                 event.target.value.toUpperCase(),
                                             )
                                         }
-                                        placeholder="Contoh: PROMO10"
+                                        placeholder="Example: PROMO10"
                                     />
                                     <p className="text-xs text-neutral-500">
-                                        Jika diisi, kode promo akan
-                                        diprioritaskan. Jika kosong, promo
-                                        otomatis terbaik akan dipakai bila
-                                        memenuhi syarat.
+                                        If entered, this promo code is prioritized. If left empty, the best matching automatic promo will be used.
                                     </p>
                                     <InputError message={errors.promo_code} />
                                 </div>
@@ -578,7 +574,7 @@ export default function QrCart({
                                     <div className="flex items-center gap-2">
                                         <TicketPercent className="size-4 text-[#b11226]" />
                                         <p className="text-sm font-semibold text-[#1d1d1d]">
-                                            Promo aktif
+                                            Promo active
                                         </p>
                                     </div>
                                     <div className="mt-3 space-y-2">
@@ -608,7 +604,7 @@ export default function QrCart({
                                 <div className="space-y-2 text-sm">
                                     <div className="flex items-center justify-between gap-3 text-neutral-600">
                                         <span>
-                                            {cartItems.length} item dipilih
+                                            {cartItems.length} selected items
                                         </span>
                                         <span>
                                             {currencyFormatter.format(subtotal)}
@@ -616,7 +612,7 @@ export default function QrCart({
                                     </div>
                                     {automaticDiscountAmount > 0 ? (
                                         <div className="flex items-center justify-between gap-3 text-[#0d8f4a]">
-                                            <span>Diskon promo otomatis</span>
+                                            <span>Automatic promo discount</span>
                                             <span>
                                                 -
                                                 {currencyFormatter.format(
@@ -627,7 +623,7 @@ export default function QrCart({
                                     ) : null}
                                     {estimatedTaxAmount > 0 ? (
                                         <div className="flex items-center justify-between gap-3 text-neutral-600">
-                                            <span>Pajak</span>
+                                            <span>Tax</span>
                                             <span>
                                                 {currencyFormatter.format(
                                                     estimatedTaxAmount,
@@ -648,7 +644,7 @@ export default function QrCart({
                                     <div className="border-t border-[#f0dde1] pt-2">
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="font-medium text-[#1d1d1d]">
-                                                Estimasi total
+                                                Estimated total
                                             </span>
                                             <span className="text-lg font-semibold text-[#1d1d1d]">
                                                 {currencyFormatter.format(
@@ -658,8 +654,7 @@ export default function QrCart({
                                         </div>
                                         {promoCode.trim() !== '' ? (
                                             <p className="mt-1 text-xs text-neutral-500">
-                                                Kode promo manual akan
-                                                divalidasi saat pesanan dikirim.
+                                                Manual promo codes are validated when the order is sent.
                                             </p>
                                         ) : null}
                                     </div>
@@ -667,14 +662,14 @@ export default function QrCart({
                                 {automaticPromoPreview ? (
                                     <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
                                         <p className="text-xs font-semibold text-[#0d8f4a]">
-                                            Promo otomatis aktif:{' '}
+                                            Promo automatically active:{' '}
                                             {automaticPromoPreview.name}
                                         </p>
                                         <p className="mt-1 text-xs text-neutral-600">
                                             {automaticPromoPreview.summary}
                                         </p>
                                         <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
-                                            Hemat{' '}
+                                            Save{' '}
                                             {currencyFormatter.format(
                                                 automaticPromoPreview.discount_amount,
                                             )}
@@ -700,7 +695,7 @@ export default function QrCart({
                                     href={showQrMenu.url(table.qr_token)}
                                     className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-[#1d1d1d] transition-colors hover:bg-accent"
                                 >
-                                    Kembali ke Menu
+                                    Back to Menu
                                 </Link>
 
                                 <Button
@@ -715,8 +710,8 @@ export default function QrCart({
                                     }
                                 >
                                     {processing
-                                        ? 'Mengirim pesanan...'
-                                        : 'Kirim Pesanan'}
+                                        ? 'Sending order...'
+                                        : 'Send Order'}
                                 </Button>
                             </div>
 

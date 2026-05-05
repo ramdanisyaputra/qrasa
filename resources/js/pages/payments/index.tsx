@@ -101,10 +101,7 @@ const paymentStatusClasses: Record<string, string> = {
     refunded: 'bg-indigo-600 text-white',
 };
 
-const ALL_BRANCHES = 'all';
-
 export default function PaymentsIndex({
-    branches,
     ordersAwaitingPayment,
     paymentHistory,
     filters,
@@ -254,7 +251,7 @@ export default function PaymentsIndex({
         }
 
         receiptWindow.opener = null;
-        receiptWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8" /><title>Menyiapkan Struk</title></head><body style="margin:0;display:grid;min-height:100vh;place-items:center;background:#fff7f8;color:#7d1120;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"><div style="text-align:center;padding:24px;"><p style="margin:0 0 8px;font-size:18px;font-weight:700;">Menyiapkan struk pembayaran...</p><p style="margin:0;font-size:14px;color:#6b7280;">Tab ini akan otomatis menampilkan struk setelah pembayaran tersimpan.</p></div></body></html>`);
+        receiptWindow.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Preparing Receipt</title></head><body style="margin:0;display:grid;min-height:100vh;place-items:center;background:#fff7f8;color:#7d1120;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"><div style="text-align:center;padding:24px;"><p style="margin:0 0 8px;font-size:18px;font-weight:700;">Preparing payment receipt...</p><p style="margin:0;font-size:14px;color:#6b7280;">This tab will automatically show the receipt after payment is saved.</p></div></body></html>`);
         receiptWindow.document.close();
         pendingReceiptWindowRef.current = receiptWindow;
     };
@@ -286,7 +283,7 @@ export default function PaymentsIndex({
                     <Heading
                         variant="small"
                         title="Payment Operations"
-                        description="Catat pelunasan order, pantau status transaksi, dan cek performa pembayaran harian."
+                        description="Record order payments, monitor transaction status, and review daily payment performance."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -327,29 +324,17 @@ export default function PaymentsIndex({
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Pembayaran</h2>
+                        <h2 className="text-base font-semibold text-[#1d1d1d]">Filter Payments</h2>
 
                         <Form
                             {...paymentsIndex.form()}
-                            className={`grid w-full gap-2 sm:w-auto ${branches.length > 1 ? 'sm:grid-cols-2' : 'sm:grid-cols-1'}`}
+                            className="grid w-full gap-2 sm:w-auto sm:grid-cols-1"
                         >
-                            {branches.length > 1 ? (
-                                <select
-                                    id="branch_id"
-                                    name="branch_id"
-                                    defaultValue={filters.show_all_branches ? ALL_BRANCHES : (filters.branch_id ?? '')}
-                                    onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                >
-                                    <option value={ALL_BRANCHES}>Semua cabang</option>
-                                    {branches.map((branch) => (
-                                        <option key={branch.id} value={branch.id}>
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : null}
-
+                            <input
+                                type="hidden"
+                                name="branch_id"
+                                value={filters.show_all_branches ? 'all' : (filters.branch_id ?? '')}
+                            />
                             <select
                                 id="payment_status"
                                 name="payment_status"
@@ -357,7 +342,7 @@ export default function PaymentsIndex({
                                 onChange={(event) => event.currentTarget.form?.requestSubmit()}
                                 className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
-                                <option value="">Semua status</option>
+                                <option value="">All status</option>
                                 {statusOptions.map((statusOption) => (
                                     <option
                                         key={statusOption.value}
@@ -381,12 +366,12 @@ export default function PaymentsIndex({
 
                     <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="awaiting_search">Cari</Label>
+                            <Label htmlFor="awaiting_search">Search</Label>
                             <Input
                                 id="awaiting_search"
                                 value={awaitingSearch}
                                 onChange={(event) => setAwaitingSearch(event.target.value)}
-                                placeholder="Cari no order, cabang, meja..."
+                                placeholder="Search no order, branch, table..."
                                 className="w-full"
                             />
                         </div>
@@ -401,16 +386,16 @@ export default function PaymentsIndex({
                                 }
                                 className="h-10 w-full rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20 md:min-w-[220px]"
                             >
-                                <option value="due_desc">Sisa terbesar</option>
-                                <option value="due_asc">Sisa terkecil</option>
-                                <option value="latest">Terbaru</option>
+                                <option value="due_desc">Largest balance</option>
+                                <option value="due_asc">Smallest balance</option>
+                                <option value="latest">Latest</option>
                             </select>
                         </div>
                     </div>
 
                     {visibleAwaiting.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-4 py-6 text-sm text-neutral-600">
-                            Semua order sudah dilunasi untuk filter saat ini.
+                            All orders are already paid for the current filter.
                         </p>
                     ) : (
                         <>
@@ -423,18 +408,18 @@ export default function PaymentsIndex({
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
                                                 <p className="font-semibold text-[#1d1d1d]">{order.order_number}</p>
-                                                <p className="text-xs text-neutral-500">{order.branch_name ?? 'Unknown branch'} • Meja {order.table_code ?? '-'}</p>
+                                                <p className="text-xs text-neutral-500">{order.branch_name ?? 'Unknown branch'} • Table {order.table_code ?? '-'}</p>
                                             </div>
                                             <Badge className="bg-[#b11226] text-white">Due</Badge>
                                         </div>
 
                                         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-600">
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Tagihan</p>
+                                                <p className="text-neutral-500">Bill</p>
                                                 <p className="font-medium text-[#1d1d1d]">{currencyFormatter.format(order.total_amount)}</p>
                                             </div>
                                             <div className="rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2">
-                                                <p className="text-neutral-500">Sisa</p>
+                                                <p className="text-neutral-500">Balance</p>
                                                 <p className="font-medium text-[#b11226]">{currencyFormatter.format(order.amount_due)}</p>
                                             </div>
                                         </div>
@@ -453,7 +438,7 @@ export default function PaymentsIndex({
                                                     <DropdownMenuContent align="end">
                                                         <DropdownMenuItem onClick={() => setPayingOrder(order)}>
                                                             <CreditCard className="size-4" />
-                                                            Catat Pembayaran
+                                                            Record Payment
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
@@ -468,10 +453,10 @@ export default function PaymentsIndex({
                                 <thead className="bg-[#fff6f8]">
                                     <tr className="border-b border-[#efd3d8] text-left text-xs uppercase tracking-[0.08em] text-neutral-500">
                                         <th className="px-3 py-2">Order</th>
-                                        <th className="px-3 py-2">Cabang/Meja</th>
-                                        <th className="px-3 py-2">Tagihan</th>
-                                        <th className="px-3 py-2">Sisa</th>
-                                        <th className="px-3 py-2">Aksi</th>
+                                        <th className="px-3 py-2">Branch/Table</th>
+                                        <th className="px-3 py-2">Bill</th>
+                                        <th className="px-3 py-2">Balance</th>
+                                        <th className="px-3 py-2">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -480,7 +465,7 @@ export default function PaymentsIndex({
                                             <td className="px-3 py-3 font-medium text-[#1d1d1d]">{order.order_number}</td>
                                             <td className="px-3 py-3 text-neutral-700">
                                                 {order.branch_name ?? 'Unknown branch'}
-                                                <div className="text-xs text-neutral-500">Meja {order.table_code ?? '-'}</div>
+                                                <div className="text-xs text-neutral-500">Table {order.table_code ?? '-'}</div>
                                             </td>
                                             <td className="px-3 py-3 text-neutral-700">
                                                 <div>Total: {currencyFormatter.format(order.total_amount)}</div>
@@ -499,7 +484,7 @@ export default function PaymentsIndex({
                                                         <DropdownMenuContent align="end">
                                                             <DropdownMenuItem onClick={() => setPayingOrder(order)}>
                                                                 <CreditCard className="size-4" />
-                                                                Catat Pembayaran
+                                                                Record Payment
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
@@ -522,8 +507,8 @@ export default function PaymentsIndex({
                                 onClick={() => setShowAllAwaitingMobileRows((previous) => !previous)}
                             >
                                 {showAllAwaitingMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${visibleAwaiting.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${visibleAwaiting.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -539,7 +524,7 @@ export default function PaymentsIndex({
 
                     <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                         <div className="grid w-full flex-1 gap-2">
-                            <Label htmlFor="history_search">Cari</Label>
+                            <Label htmlFor="history_search">Search</Label>
                             <Input
                                 id="history_search"
                                 value={historySearch}
@@ -548,13 +533,13 @@ export default function PaymentsIndex({
                                     setHistoryPage(1);
                                     setShowAllHistoryMobileRows(false);
                                 }}
-                                placeholder="Cari order, cabang, method..."
+                                placeholder="Search order, branch, method..."
                                 className="w-full"
                             />
                         </div>
 
                         <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
-                            <Label htmlFor="history_rows">Tampil</Label>
+                            <Label htmlFor="history_rows">Show</Label>
                             <select
                                 id="history_rows"
                                 value={historyRowsPerPage}
@@ -573,12 +558,12 @@ export default function PaymentsIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedHistory.length} dari {sortedHistory.length} data.
+                        Showing {paginatedHistory.length} of {sortedHistory.length} records.
                     </p>
 
                     {sortedHistory.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada histori pembayaran untuk filter ini.
+                            No payment history for this filter.
                         </p>
                     ) : (
                         <>
@@ -653,7 +638,7 @@ export default function PaymentsIndex({
                                                     <ArrowUpDown className="size-3.5" />
                                                 </button>
                                             </th>
-                                            <th className="px-3 py-2">Cabang</th>
+                                            <th className="px-3 py-2">Branch</th>
                                             <th className="px-3 py-2">Method</th>
                                             <th className="px-3 py-2">
                                                 <button
@@ -755,8 +740,8 @@ export default function PaymentsIndex({
                                 onClick={() => setShowAllHistoryMobileRows((previous) => !previous)}
                             >
                                 {showAllHistoryMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedHistory.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedHistory.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -764,7 +749,7 @@ export default function PaymentsIndex({
                     {sortedHistory.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentHistoryPage} dari {totalHistoryPages}
+                                Page {currentHistoryPage} from {totalHistoryPages}
                             </p>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -806,11 +791,11 @@ export default function PaymentsIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                         <DialogHeader>
-                            <DialogTitle>Catat Pembayaran</DialogTitle>
+                            <DialogTitle>Record Payment</DialogTitle>
                             <DialogDescription>
                                 {payingOrder
-                                    ? `Order ${payingOrder.order_number} - sisa ${currencyFormatter.format(payingOrder.amount_due)}`
-                                    : 'Catat pembayaran order.'}
+                                    ? `Order ${payingOrder.order_number} - balance ${currencyFormatter.format(payingOrder.amount_due)}`
+                                    : 'Record an order payment.'}
                             </DialogDescription>
                         </DialogHeader>
 
@@ -866,7 +851,7 @@ export default function PaymentsIndex({
                                         <input type="hidden" name="order_id" value={payingOrder.id} />
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="pay_method">Metode</Label>
+                                            <Label htmlFor="pay_method">Method</Label>
                                             <select
                                                 id="pay_method"
                                                 name="method"
@@ -883,7 +868,7 @@ export default function PaymentsIndex({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="pay_status">Status transaksi</Label>
+                                            <Label htmlFor="pay_status">Transaction status</Label>
                                             <select
                                                 id="pay_status"
                                                 name="status"
@@ -900,7 +885,7 @@ export default function PaymentsIndex({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="pay_amount">Nominal</Label>
+                                            <Label htmlFor="pay_amount">Amount</Label>
                                             <Input
                                                 id="pay_amount"
                                                 name="amount"
@@ -913,20 +898,20 @@ export default function PaymentsIndex({
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="pay_reference">Reference (opsional)</Label>
+                                            <Label htmlFor="pay_reference">Reference (optional)</Label>
                                             <Input id="pay_reference" name="reference" placeholder="TRX-..." />
                                             <InputError message={errors.reference} />
                                         </div>
 
                                         <div className="grid gap-2 md:col-span-2">
-                                            <Label htmlFor="pay_provider">Provider (opsional)</Label>
+                                            <Label htmlFor="pay_provider">Provider (optional)</Label>
                                             <Input id="pay_provider" name="provider" placeholder="Midtrans / Xendit / Manual" />
                                             <InputError message={errors.provider} />
                                         </div>
 
                                         <div className="md:col-span-2 flex justify-end gap-2">
                                             <Button type="button" variant="outline" onClick={() => setPayingOrder(null)}>
-                                                Batal
+                                                Cancel
                                             </Button>
                                             <Button
                                                 type="submit"
@@ -934,7 +919,7 @@ export default function PaymentsIndex({
                                                 disabled={processing}
                                             >
                                                 <CreditCard className="size-4" />
-                                                {processing ? 'Mencatat...' : 'Catat Pembayaran'}
+                                                {processing ? 'Recording...' : 'Record Payment'}
                                             </Button>
                                         </div>
                                     </>

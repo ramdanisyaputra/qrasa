@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     destroy as destroyRecipe,
-    index as recipesIndex,
     upsert as upsertRecipe,
 } from '@/routes/supply-chain/recipes';
 
@@ -280,7 +279,7 @@ export default function RecipesIndex({
 
     return (
         <>
-            <Head title="Resep" />
+            <Head title="Recipes" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
@@ -288,71 +287,41 @@ export default function RecipesIndex({
                         <div>
                             <Heading
                                 variant="small"
-                                title="Resep"
-                                description="Hubungkan menu dengan bahan baku agar stok terpotong otomatis saat order selesai dan owner bisa mulai hitung biaya bahan per porsi."
+                                title="Recipes"
+                                description="Connect menu items to ingredients so stock is deducted automatically when orders are completed and owners can track ingredient cost per serving."
                             />
                             <div className="mt-3 flex flex-wrap gap-2">
                                 <Badge className="border border-[#f1c8cf] bg-white text-[#8f1020]">
                                     {branches.find(
                                         (branch) =>
                                             branch.id === selectedBranchId,
-                                    )?.name ?? 'Cabang aktif'}
+                                    )?.name ?? 'Active branch'}
                                 </Badge>
                                 <Badge className="border border-[#d7e4ff] bg-[#eef5ff] text-[#2754c5]">
-                                    {metrics.configured_recipes} resep sudah
-                                    aktif
+                                    {metrics.configured_recipes} active recipes
                                 </Badge>
                             </div>
                         </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="recipe_branch">Cabang</Label>
-                            <select
-                                id="recipe_branch"
-                                value={selectedBranchId}
-                                onChange={(event) => {
-                                    router.visit(
-                                        recipesIndex.url({
-                                            query: {
-                                                branch_id: Number(
-                                                    event.target.value,
-                                                ),
-                                            },
-                                        }),
-                                        {
-                                            preserveScroll: true,
-                                            preserveState: false,
-                                        },
-                                    );
-                                }}
-                                className="h-10 min-w-52 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
                     </div>
                 </section>
 
                 <section className="grid gap-4 md:grid-cols-3">
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Total menu</p>
+                        <p className="text-sm text-neutral-500">Total menu items</p>
                         <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
                             {metrics.menu_items}
                         </p>
                     </article>
                     <article className="rounded-2xl border border-[#d9efe0] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Resep aktif</p>
+                        <p className="text-sm text-neutral-500">Active recipes</p>
                         <p className="mt-2 text-2xl font-semibold text-[#0d8f4a]">
                             {metrics.configured_recipes}
                         </p>
                     </article>
                     <article className="rounded-2xl border border-[#d7e4ff] bg-white p-5">
                         <p className="text-sm text-neutral-500">
-                            Bahan tersedia
+                            Available ingredients
                         </p>
                         <p className="mt-2 text-2xl font-semibold text-[#2754c5]">
                             {metrics.active_ingredients}
@@ -365,19 +334,17 @@ export default function RecipesIndex({
                         <div className="flex items-center gap-2">
                             <ChefHat className="size-4 text-[#b11226]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Pilih menu
+                                Choose Menu
                             </h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Mulai dari menu terlaris dulu supaya pengurangan
-                            stok cepat terasa manfaatnya.
+                            Start with your best-selling menu items so stock deductions become useful quickly.
                         </p>
 
                         <div className="mt-5 space-y-3">
                             {menuItems.length === 0 ? (
                                 <div className="rounded-2xl border border-dashed border-[#efd3d8] bg-[#fffafb] p-6 text-sm text-neutral-500">
-                                    Belum ada menu di cabang ini. Tambahkan menu
-                                    lebih dulu sebelum membuat resep.
+                                    No menu items in this branch. Add menu items before creating recipes.
                                 </div>
                             ) : (
                                 menuItems.map((menuItem) => (
@@ -399,27 +366,27 @@ export default function RecipesIndex({
                                             </p>
                                             {menuItem.recipe ? (
                                                 <Badge className="border border-[#d9efe0] bg-[#edf9f1] text-[#0d8f4a]">
-                                                    Resep aktif
+                                                    Recipe active
                                                 </Badge>
                                             ) : (
                                                 <Badge className="border border-[#efe4d5] bg-[#fff6eb] text-[#c97a13]">
-                                                    Belum ada resep
+                                                    No recipe
                                                 </Badge>
                                             )}
                                         </div>
                                         <div className="mt-2 grid gap-1 text-sm text-neutral-600">
                                             <p>
-                                                Kategori:{' '}
+                                                Category:{' '}
                                                 {menuItem.category_name ?? '-'}
                                             </p>
                                             <p>
-                                                Harga jual:{' '}
+                                                Selling price:{' '}
                                                 {currencyFormatter.format(
                                                     menuItem.price,
                                                 )}
                                             </p>
                                             <p>
-                                                Estimasi biaya bahan:{' '}
+                                                Estimated ingredient cost:{' '}
                                                 {menuItem.recipe
                                                     ? currencyFormatter.format(
                                                           menuItem.recipe
@@ -437,7 +404,7 @@ export default function RecipesIndex({
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         {selectedMenuItem === null ? (
                             <div className="rounded-2xl border border-dashed border-[#efd3d8] bg-[#fffafb] p-6 text-sm text-neutral-500">
-                                Pilih menu dulu untuk mulai menyusun resep.
+                                Choose a menu item before building a recipe.
                             </div>
                         ) : (
                             <>
@@ -448,20 +415,20 @@ export default function RecipesIndex({
                                         </h2>
                                         <p className="mt-1 text-sm text-neutral-500">
                                             {selectedMenuItem.category_name ??
-                                                'Tanpa kategori'}{' '}
-                                            • Harga jual{' '}
+                                                'Uncategorized'}{' '}
+                                            • Selling price{' '}
                                             {currencyFormatter.format(
                                                 selectedMenuItem.price,
                                             )}
                                         </p>
                                         {selectedMenuItem.recipe ? (
                                             <p className="mt-2 text-sm text-[#2754c5]">
-                                                Estimasi biaya bahan tersimpan:{' '}
+                                                Saved estimated ingredient cost:{' '}
                                                 {currencyFormatter.format(
                                                     selectedMenuItem.recipe
                                                         .estimated_cost_per_serving,
                                                 )}{' '}
-                                                per porsi.
+                                                per serving.
                                             </p>
                                         ) : null}
                                     </div>
@@ -475,7 +442,7 @@ export default function RecipesIndex({
                                             onClick={() => {
                                                 if (
                                                     !window.confirm(
-                                                        `Hapus resep untuk menu ${selectedMenuItem.name}?`,
+                                                        `Delete recipe for menu ${selectedMenuItem.name}?`,
                                                     )
                                                 ) {
                                                     return;
@@ -492,7 +459,7 @@ export default function RecipesIndex({
                                             }}
                                         >
                                             <Trash2 className="size-4" />
-                                            Hapus Resep
+                                            Delete Recipe
                                         </Button>
                                     ) : null}
                                 </div>
@@ -504,7 +471,7 @@ export default function RecipesIndex({
                                     <div className="grid gap-4 md:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="yield_quantity">
-                                                Yield per resep
+                                                Yield per recipe
                                             </Label>
                                             <Input
                                                 id="yield_quantity"
@@ -528,7 +495,7 @@ export default function RecipesIndex({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="recipe_notes">
-                                                Catatan resep
+                                                Recipe notes
                                             </Label>
                                             <Input
                                                 id="recipe_notes"
@@ -539,7 +506,7 @@ export default function RecipesIndex({
                                                         event.target.value,
                                                     )
                                                 }
-                                                placeholder="Contoh: 1 batch untuk 4 porsi"
+                                                placeholder="Example: 1 batch for 4 servings"
                                             />
                                             <InputError
                                                 message={form.errors.notes}
@@ -551,15 +518,10 @@ export default function RecipesIndex({
                                         <div className="flex items-center justify-between gap-3">
                                             <div>
                                                 <h3 className="font-semibold text-[#1d1d1d]">
-                                                    Komposisi bahan
+                                                    Ingredient Composition
                                                 </h3>
                                                 <p className="text-sm text-neutral-500">
-                                                    Isi satuan resep sesuai cara
-                                                    tim dapur menimbang bahan.
-                                                    Kalau satuannya beda dengan
-                                                    satuan stok, pakai faktor
-                                                    konversi supaya pengurangan
-                                                    stok tetap akurat.
+                                                    Use the same units your kitchen team uses when weighing ingredients. If recipe units differ from stock units, set a conversion factor so stock deductions stay accurate.
                                                 </p>
                                             </div>
 
@@ -570,7 +532,7 @@ export default function RecipesIndex({
                                                 onClick={addLine}
                                             >
                                                 <Plus className="size-4" />
-                                                Tambah Baris
+                                                Add Line
                                             </Button>
                                         </div>
 
@@ -583,7 +545,7 @@ export default function RecipesIndex({
                                                     <div className="grid gap-4 lg:grid-cols-2">
                                                         <div className="grid gap-2 lg:col-span-2">
                                                             <Label>
-                                                                Bahan baku
+                                                                Ingredient
                                                             </Label>
                                                             <select
                                                                 value={
@@ -603,8 +565,7 @@ export default function RecipesIndex({
                                                                 className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                                             >
                                                                 <option value="">
-                                                                    Pilih bahan
-                                                                    baku
+                                                                    Choose ingredient
                                                                 </option>
                                                                 {ingredients.map(
                                                                     (
@@ -622,7 +583,7 @@ export default function RecipesIndex({
                                                                                 ingredient.name
                                                                             }{' '}
                                                                             •
-                                                                            stok{' '}
+                                                                            stock{' '}
                                                                             {numberFormatter.format(
                                                                                 ingredient.stock_quantity,
                                                                             )}{' '}
@@ -637,7 +598,7 @@ export default function RecipesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label>
-                                                                Jumlah per resep
+                                                                Quantity per recipe
                                                             </Label>
                                                             <Input
                                                                 value={
@@ -662,7 +623,7 @@ export default function RecipesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label>
-                                                                Satuan resep
+                                                                Recipe unit
                                                             </Label>
                                                             <Input
                                                                 value={
@@ -685,7 +646,7 @@ export default function RecipesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label>
-                                                                Faktor konversi
+                                                                Conversion factor
                                                             </Label>
                                                             <Input
                                                                 value={
@@ -707,18 +668,11 @@ export default function RecipesIndex({
                                                                 }
                                                             />
                                                             <p className="text-xs text-neutral-500">
-                                                                Isi{' '}
+                                                                Enter{' '}
                                                                 <span className="font-medium">
                                                                     1
                                                                 </span>{' '}
-                                                                jika satuan
-                                                                resep sama
-                                                                dengan satuan
-                                                                stok. Contoh:
-                                                                resep pakai
-                                                                gram, stok pakai
-                                                                kg, maka 1 gram
-                                                                ={' '}
+                                                                when the recipe unit matches the stock unit. Example: if the recipe uses grams and stock uses kg, then 1 gram ={' '}
                                                                 <span className="font-medium">
                                                                     0,001
                                                                 </span>
@@ -728,7 +682,7 @@ export default function RecipesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label>
-                                                                Faktor susut
+                                                                Waste factor
                                                             </Label>
                                                             <Input
                                                                 value={
@@ -750,20 +704,15 @@ export default function RecipesIndex({
                                                                 }
                                                             />
                                                             <p className="text-xs text-neutral-500">
-                                                                Untuk antisipasi
-                                                                bahan terbuang
-                                                                saat prep.
-                                                                Contoh: isi{' '}
+                                                                Use this for expected ingredient waste during prep. Example: enter{' '}
                                                                 <span className="font-medium">
                                                                     0,1
                                                                 </span>{' '}
-                                                                untuk susut 10%,
-                                                                atau{' '}
+                                                                for 10% waste, or{' '}
                                                                 <span className="font-medium">
                                                                     0
                                                                 </span>{' '}
-                                                                jika tidak ada
-                                                                susut.
+                                                                when there is no waste.
                                                             </p>
                                                         </div>
                                                     </div>
@@ -781,7 +730,7 @@ export default function RecipesIndex({
                                                             }
                                                         >
                                                             <Trash2 className="size-4" />
-                                                            Hapus Baris
+                                                            Delete Line
                                                         </Button>
                                                     </div>
                                                 </div>
@@ -797,7 +746,7 @@ export default function RecipesIndex({
                                         disabled={form.processing}
                                         className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
                                     >
-                                        Simpan Resep
+                                        Save Recipe
                                     </Button>
                                 </form>
                             </>

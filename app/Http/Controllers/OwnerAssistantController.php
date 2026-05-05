@@ -6,6 +6,8 @@ use App\Ai\Agents\OwnerAssistant;
 use App\Events\OwnerAssistantResponseReady;
 use App\Http\Requests\OwnerAssistantPromptRequest;
 use App\Models\User;
+use App\Services\OwnerAssistant\BulkDiningTablePromptParser;
+use App\Services\OwnerAssistant\QrasaCrudOperator;
 use App\Services\OwnerAssistantChatHistory;
 use App\Support\OwnerAssistantContextBuilder;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +25,7 @@ class OwnerAssistantController extends Controller
      */
     public function __invoke(
         OwnerAssistantPromptRequest $request,
+        BulkDiningTablePromptParser $bulkDiningTablePromptParser,
         OwnerAssistantContextBuilder $contextBuilder,
         OwnerAssistantChatHistory $chatHistory,
     ): JsonResponse|StreamedResponse {
@@ -36,13 +39,42 @@ class OwnerAssistantController extends Controller
             branchId: isset($payload['branch_id']) ? (int) $payload['branch_id'] : null,
             includeAllBranches: (bool) ($payload['include_all_branches'] ?? false),
         );
+        $requestId = $payload['request_id'] ?? (string) Str::uuid();
+        $conversationId = $payload['conversation_id'] ?? (string) Str::uuid();
+        $fastCrudPayload = $bulkDiningTablePromptParser->parse(
+            prompt: (string) $payload['prompt'],
+            branchId: $includeAllBranches ? null : $branchId,
+        );
+
+        if ($fastCrudPayload !== null) {
+            $result = (new QrasaCrudOperator($user))->handle($fastCrudPayload);
+            $message = $this->toolResultMessage($result);
+
+            $chatHistory->storeExchange(
+                user: $user,
+                conversationId: $conversationId,
+                requestId: $requestId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                period: $payload['period'] ?? '7d',
+                prompt: (string) $payload['prompt'],
+                response: $message,
+            );
+
+            return response()->json([
+                'message' => $message,
+                'conversation_id' => $conversationId,
+                'request_id' => $requestId,
+                'tool_result' => $result,
+            ]);
+        }
+
         $context = $contextBuilder->build(
             user: $user,
             period: $payload['period'] ?? '7d',
             branchId: $branchId,
             includeAllBranches: $includeAllBranches,
         );
-        $requestId = $payload['request_id'] ?? (string) Str::uuid();
 
         $agent = OwnerAssistant::make(user: $user);
 
@@ -103,7 +135,7 @@ class OwnerAssistantController extends Controller
             report($exception);
 
             return response()->json([
-                'message' => 'AI assistant belum bisa dipakai sekarang. Pastikan konfigurasi provider sudah benar.',
+                'message' => 'AI assistant is not available right now. Make sure the provider configuration is correct.',
             ], 503);
         }
     }
@@ -248,7 +280,7 @@ class OwnerAssistantController extends Controller
 
                 $send('error', [
                     'request_id' => $requestId,
-                    'message' => 'AI assistant belum bisa dipakai sekarang. Pastikan konfigurasi provider sudah benar.',
+                    'message' => 'AI assistant is not available right now. Make sure the provider configuration is correct.',
                 ]);
             }
         }, 200, [
@@ -285,6 +317,24 @@ class OwnerAssistantController extends Controller
     }
 
     /**
+     * @param  array<string, mixed>  $result
+     */
+    private function toolResultMessage(array $result): string
+    {
+        $message = (string) ($result['message'] ?? 'The request was handled.');
+
+        if (($result['ok'] ?? false) !== true) {
+            return $message;
+        }
+
+        if (($result['resource'] ?? null) !== 'dining_table') {
+            return $message;
+        }
+
+        return $message."\n\nAction plan:\n1. Review the Tables page for the new QR codes.\n2. Print or download the QR codes when the tables are ready.";
+    }
+
+    /**
      * Compose owner prompt with user-scoped context.
      *
      * @param  array<string, mixed>  $context
@@ -294,18 +344,18 @@ class OwnerAssistantController extends Controller
         $contextJson = json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
         return <<<PROMPT
-Gunakan JSON berikut sebagai satu-satunya sumber kebenaran.
-- `feature_catalog` berisi fitur QRasa yang benar-benar tersedia saat ini.
-- `scope` berisi cabang aktif atau semua cabang yang sedang dipilih user di dashboard.
-- Jika user meminta aksi create/update cabang, meja, menu, atau promo, gunakan tool yang tersedia dan jangan mengaku berhasil sebelum tool mengembalikan sukses.
-- Untuk delete/hapus, jangan eksekusi langsung; minta konfirmasi/manual action sesuai hasil tool.
-- Jawab dengan bahasa owner restoran yang praktis. Jangan sebut nama field JSON mentah kecuali user meminta detail teknis.
-- Bedakan pendapatan yang sudah terbayar dari nilai order yang masih belum dibayar.
+Use the JSON below as the only source of truth.
+- `feature_catalog` contains the QRasa features that are actually available right now.
+- `scope` contains the active branch or all branches currently selected by the user in the dashboard.
+- If the user asks to create/update branches, tables, menu, or promos, use the available tool and do not claim success until the tool returns success.
+- For delete requests, do not execute directly; ask for confirmation/manual action according to the tool result.
+- Reply in practical restaurant-owner language. Do not mention raw JSON field names unless the user asks for technical detail.
+- Distinguish paid revenue from unpaid order value.
 
-Konteks operasional QRasa (JSON):
+QRasa operational context (JSON):
 {$contextJson}
 
-Pertanyaan user:
+User question:
 {$question}
 PROMPT;
     }

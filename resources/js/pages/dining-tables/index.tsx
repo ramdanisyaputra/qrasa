@@ -86,19 +86,19 @@ const tableStatusMeta: Record<
     { label: string; className: string }
 > = {
     available: {
-        label: 'Tersedia',
+        label: 'Available',
         className: 'border border-emerald-200 bg-emerald-50 text-emerald-700',
     },
     occupied: {
-        label: 'Terisi',
+        label: 'Occupied',
         className: 'border border-rose-200 bg-rose-50 text-rose-700',
     },
     reserved: {
-        label: 'Dipesan',
+        label: 'Reserved',
         className: 'border border-amber-200 bg-amber-50 text-amber-700',
     },
     maintenance: {
-        label: 'Perawatan',
+        label: 'Maintenance',
         className: 'border border-slate-200 bg-slate-100 text-slate-700',
     },
 };
@@ -260,16 +260,16 @@ export default function DiningTablesIndex({
         const guestUrl = getTableGuestUrl(table);
 
         if (!navigator.clipboard) {
-            toast.error('Clipboard tidak tersedia di browser ini.');
+            toast.error('Clipboard not available at browser ini.');
 
             return;
         }
 
         try {
             await navigator.clipboard.writeText(guestUrl);
-            toast.success(`URL QR ${table.code} berhasil disalin.`);
+            toast.success(`URL QR ${table.code} successfully disalin.`);
         } catch {
-            toast.error('Gagal menyalin URL QR.');
+            toast.error('Failed menyalin URL QR.');
         }
     };
 
@@ -293,7 +293,7 @@ export default function DiningTablesIndex({
             .map((item) => {
                 return `
                     <article class="card">
-                        <h2 class="table-title">Meja ${escaped(item.code)}</h2>
+                        <h2 class="table-title">Table ${escaped(item.code)}</h2>
                         <p class="branch">${escaped(item.branch_name ?? '-')}</p>
                         <div class="qr">${item.qr_svg}</div>
                     </article>
@@ -347,7 +347,7 @@ export default function DiningTablesIndex({
 
         if (!frameWindow || !frameDoc) {
             frame.remove();
-            toast.error('Tidak dapat menyiapkan dokumen print.');
+            toast.error('No dapat menyiapkan dokumen print.');
 
             return;
         }
@@ -379,13 +379,13 @@ export default function DiningTablesIndex({
         const tableQr = qrByTableId.get(table.id);
 
         if (!tableQr) {
-            toast.error('QR meja belum tersedia. Coba refresh halaman.');
+            toast.error('QR table not yet available. Try refreshing the page.');
 
             return;
         }
 
         const html = buildQrPrintHtml(
-            `QR Meja ${tableQr.code}`,
+            `QR Table ${tableQr.code}`,
             [tableQr],
             true,
         );
@@ -395,32 +395,32 @@ export default function DiningTablesIndex({
 
     const printAllTableQrs = (): void => {
         if (printableTableQrs.length === 0) {
-            toast.error('Belum ada QR meja untuk dicetak.');
+            toast.error('No QR table for dicetak.');
 
             return;
         }
 
-        const html = buildQrPrintHtml('QR Semua Meja', printableTableQrs, true);
+        const html = buildQrPrintHtml('QR All Table', printableTableQrs, true);
 
         printHtml(html);
     };
 
     return (
         <>
-            <Head title="Daftar Meja" />
+            <Head title="Tables" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
                     <Heading
                         variant="small"
-                        title="Daftar Meja"
-                        description="Kelola meja restoran per cabang untuk alur QR ordering yang rapi dan cepat."
+                        title="Tables"
+                        description="Manage restaurant tables per branch for a fast, tidy QR ordering flow."
                     />
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
                             <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
-                                Total Meja
+                                Total Tables
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#1d1d1d]">
                                 {metrics.total}
@@ -428,7 +428,7 @@ export default function DiningTablesIndex({
                         </article>
                         <article className="rounded-xl border border-[#efd3d8] bg-white px-4 py-3">
                             <p className="text-xs tracking-[0.12em] text-neutral-500 uppercase">
-                                Meja Tersedia
+                                Available Tables
                             </p>
                             <p className="mt-1 text-2xl font-semibold text-[#0d8f4a]">
                                 {metrics.available}
@@ -436,40 +436,6 @@ export default function DiningTablesIndex({
                         </article>
                     </div>
                 </section>
-
-                {branches.length > 1 ? (
-                    <section className="rounded-2xl border border-[#efd3d8] bg-white p-4 md:p-5">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                            <h2 className="text-base font-semibold text-[#1d1d1d]">
-                                Filter Cabang
-                            </h2>
-
-                            <Form
-                                {...diningTablesIndex.form()}
-                                className="w-full sm:w-auto"
-                            >
-                                <select
-                                    id="branch_id"
-                                    name="branch_id"
-                                    defaultValue={selectedBranchId ?? ''}
-                                    onChange={(event) =>
-                                        event.currentTarget.form?.requestSubmit()
-                                    }
-                                    className="h-10 w-full min-w-[220px] rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                                >
-                                    {branches.map((branch) => (
-                                        <option
-                                            key={branch.id}
-                                            value={branch.id}
-                                        >
-                                            {branch.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </Form>
-                        </div>
-                    </section>
-                ) : null}
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="mb-4 space-y-4">
@@ -479,7 +445,7 @@ export default function DiningTablesIndex({
                                     <Table2 className="size-4" />
                                 </div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                    Daftar Meja
+                                    Table List
                                 </h2>
                             </div>
                             <div className="flex items-center gap-2">
@@ -490,7 +456,7 @@ export default function DiningTablesIndex({
                                         onClick={printAllTableQrs}
                                     >
                                         <Printer className="size-4" />
-                                        Cetak Semua QR
+                                        Print All QR
                                     </Button>
                                 ) : null}
 
@@ -499,18 +465,16 @@ export default function DiningTablesIndex({
                                         <DialogTrigger asChild>
                                             <Button className="bg-[#b11226] text-white hover:bg-[#920f1f]">
                                                 <Plus className="size-4" />
-                                                Tambah Meja
+                                                Add Table
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                                             <DialogHeader>
                                                 <DialogTitle>
-                                                    Tambah Meja
+                                                    Add Table
                                                 </DialogTitle>
                                                 <DialogDescription>
-                                                    Meja baru otomatis dibuat
-                                                    untuk cabang yang sedang
-                                                    dipilih.
+                                                    The new table will be created for the active branch.
                                                 </DialogDescription>
                                             </DialogHeader>
 
@@ -531,7 +495,7 @@ export default function DiningTablesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label htmlFor="code">
-                                                                Kode meja
+                                                                Table code
                                                             </Label>
                                                             <Input
                                                                 id="code"
@@ -548,7 +512,7 @@ export default function DiningTablesIndex({
 
                                                         <div className="grid gap-2">
                                                             <Label htmlFor="seats">
-                                                                Kapasitas kursi
+                                                                Seat capacity
                                                             </Label>
                                                             <Input
                                                                 id="seats"
@@ -568,7 +532,7 @@ export default function DiningTablesIndex({
 
                                                         <div className="grid gap-2 md:col-span-2">
                                                             <Label htmlFor="status">
-                                                                Status awal
+                                                                Initial status
                                                             </Label>
                                                             <select
                                                                 id="status"
@@ -621,8 +585,8 @@ export default function DiningTablesIndex({
                                                                 }
                                                             >
                                                                 {processing
-                                                                    ? 'Menyimpan...'
-                                                                    : 'Simpan meja'}
+                                                                    ? 'Saving...'
+                                                                    : 'Save Table'}
                                                             </Button>
                                                         </div>
                                                     </>
@@ -636,7 +600,7 @@ export default function DiningTablesIndex({
                         <hr></hr>
                         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                             <div className="grid w-full flex-1 gap-2">
-                                <Label htmlFor="table_search">Cari</Label>
+                                <Label htmlFor="table_search">Search</Label>
                                 <Input
                                     id="table_search"
                                     value={tableSearch}
@@ -644,12 +608,12 @@ export default function DiningTablesIndex({
                                         setTableSearch(event.target.value);
                                         setTablePage(1);
                                     }}
-                                    placeholder="Cari kode meja, status, cabang..."
+                                    placeholder="Search table code, status, or branch..."
                                     className="w-full"
                                 />
                             </div>
                             <div className="grid w-full gap-2 md:ml-auto md:w-auto md:shrink-0">
-                                <Label htmlFor="table_rows">Tampil</Label>
+                                <Label htmlFor="table_rows">Show</Label>
                                 <select
                                     id="table_rows"
                                     value={tableRowsPerPage}
@@ -673,13 +637,13 @@ export default function DiningTablesIndex({
                     </div>
 
                     <p className="mb-3 text-xs text-neutral-500">
-                        Menampilkan {paginatedTables.length} dari{' '}
-                        {visibleTables.length} data.
+                        Showing {paginatedTables.length} of{' '}
+                        {visibleTables.length} records.
                     </p>
 
                     {visibleTables.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fff8f9] px-4 py-6 text-sm text-neutral-600">
-                            Belum ada meja untuk cabang ini.
+                            No tables for this branch.
                         </p>
                     ) : (
                         <>
@@ -703,7 +667,7 @@ export default function DiningTablesIndex({
                                                 <p className="text-xs text-neutral-500">
                                                     {branchNamesById.get(
                                                         table.branch_id,
-                                                    ) ?? 'Cabang'}
+                                                    ) ?? 'Branch'}
                                                 </p>
                                             </div>
                                             <Badge
@@ -719,7 +683,7 @@ export default function DiningTablesIndex({
 
                                         <div className="mt-3 rounded-lg border border-[#f1d9dd] bg-white px-2.5 py-2 text-xs text-neutral-600">
                                             <p className="text-neutral-500">
-                                                Kursi
+                                                Seats
                                             </p>
                                             <p className="font-medium text-[#1d1d1d]">
                                                 {table.seats}
@@ -735,7 +699,7 @@ export default function DiningTablesIndex({
                                                         size="sm"
                                                         className="w-full justify-between"
                                                     >
-                                                        Aksi
+                                                        Actions
                                                         <ChevronDown className="size-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
@@ -748,7 +712,7 @@ export default function DiningTablesIndex({
                                                         }
                                                     >
                                                         <ExternalLink className="size-4" />
-                                                        Lihat halaman pelanggan
+                                                        View customer page
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         onClick={() =>
@@ -758,7 +722,7 @@ export default function DiningTablesIndex({
                                                         }
                                                     >
                                                         <Copy className="size-4" />
-                                                        Salin URL QR
+                                                        Copy QR URL
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem
                                                         onClick={() =>
@@ -766,7 +730,7 @@ export default function DiningTablesIndex({
                                                         }
                                                     >
                                                         <Printer className="size-4" />
-                                                        Cetak QR
+                                                        Print QR
                                                     </DropdownMenuItem>
                                                     {canManageDiningTables ? (
                                                         <>
@@ -778,7 +742,7 @@ export default function DiningTablesIndex({
                                                                     )
                                                                 }
                                                             >
-                                                                Edit meja
+                                                                Edit table
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem
                                                                 onClick={() =>
@@ -788,7 +752,7 @@ export default function DiningTablesIndex({
                                                                 }
                                                                 className="text-rose-700 focus:text-rose-800"
                                                             >
-                                                                Hapus meja
+                                                                Delete table
                                                             </DropdownMenuItem>
                                                         </>
                                                     ) : null}
@@ -811,7 +775,7 @@ export default function DiningTablesIndex({
                                                     }
                                                     className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
                                                 >
-                                                    Meja
+                                                    Table
                                                     <ArrowUpDown className="size-3.5" />
                                                 </button>
                                             </th>
@@ -825,7 +789,7 @@ export default function DiningTablesIndex({
                                                     }
                                                     className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
                                                 >
-                                                    Cabang
+                                                    Branch
                                                     <ArrowUpDown className="size-3.5" />
                                                 </button>
                                             </th>
@@ -837,7 +801,7 @@ export default function DiningTablesIndex({
                                                     }
                                                     className="inline-flex items-center gap-1 text-left hover:text-[#b11226]"
                                                 >
-                                                    Kursi
+                                                    Seats
                                                     <ArrowUpDown className="size-3.5" />
                                                 </button>
                                             </th>
@@ -855,7 +819,7 @@ export default function DiningTablesIndex({
                                                     <ArrowUpDown className="size-3.5" />
                                                 </button>
                                             </th>
-                                            <th className="px-3 py-2">Aksi</th>
+                                                    <th className="px-3 py-2">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -870,7 +834,7 @@ export default function DiningTablesIndex({
                                                 <td className="px-3 py-3 text-neutral-700">
                                                     {branchNamesById.get(
                                                         table.branch_id,
-                                                    ) ?? 'Cabang'}
+                                                    ) ?? 'Branch'}
                                                 </td>
                                                 <td className="px-3 py-3 text-neutral-700">
                                                     {table.seats}
@@ -896,7 +860,7 @@ export default function DiningTablesIndex({
                                                                 variant="outline"
                                                                 size="sm"
                                                             >
-                                                                Aksi
+                                                                Actions
                                                                 <ChevronDown className="size-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
@@ -909,8 +873,7 @@ export default function DiningTablesIndex({
                                                                 }
                                                             >
                                                                 <ExternalLink className="size-4" />
-                                                                Lihat halaman
-                                                                pelanggan
+                                                                View customer page
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem
                                                                 onClick={() =>
@@ -920,7 +883,7 @@ export default function DiningTablesIndex({
                                                                 }
                                                             >
                                                                 <Copy className="size-4" />
-                                                                Salin URL QR
+                                                                Copy QR URL
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem
                                                                 onClick={() =>
@@ -930,7 +893,7 @@ export default function DiningTablesIndex({
                                                                 }
                                                             >
                                                                 <Printer className="size-4" />
-                                                                Cetak QR
+                                                                Print QR
                                                             </DropdownMenuItem>
                                                             {canManageDiningTables ? (
                                                                 <>
@@ -943,7 +906,7 @@ export default function DiningTablesIndex({
                                                                         }
                                                                     >
                                                                         Edit
-                                                                        meja
+                                                                        table
                                                                     </DropdownMenuItem>
                                                                     <DropdownMenuItem
                                                                         onClick={() =>
@@ -953,8 +916,8 @@ export default function DiningTablesIndex({
                                                                         }
                                                                         className="text-rose-700 focus:text-rose-800"
                                                                     >
-                                                                        Hapus
-                                                                        meja
+                                                                        Delete
+                                                                        table
                                                                     </DropdownMenuItem>
                                                                 </>
                                                             ) : null}
@@ -983,8 +946,8 @@ export default function DiningTablesIndex({
                                 }
                             >
                                 {showAllMobileRows
-                                    ? 'Tutup daftar'
-                                    : `Lihat ${paginatedTables.length - mobileRowPreviewLimit} data lainnya`}
+                                    ? 'Close list'
+                                    : `Show ${paginatedTables.length - mobileRowPreviewLimit} more records`}
                             </Button>
                         </div>
                     ) : null}
@@ -992,7 +955,7 @@ export default function DiningTablesIndex({
                     {visibleTables.length > 0 ? (
                         <div className="mt-4 flex items-center justify-between gap-3">
                             <p className="text-xs text-neutral-500">
-                                Halaman {currentTablePage} dari{' '}
+                                Page {currentTablePage} of{' '}
                                 {tableTotalPages}
                             </p>
                             <div className="flex items-center gap-2">
@@ -1007,7 +970,7 @@ export default function DiningTablesIndex({
                                         )
                                     }
                                 >
-                                    Sebelumnya
+                                    Previous
                                 </Button>
                                 <Button
                                     type="button"
@@ -1025,7 +988,7 @@ export default function DiningTablesIndex({
                                         )
                                     }
                                 >
-                                    Selanjutnya
+                                    Next
                                 </Button>
                             </div>
                         </div>
@@ -1042,9 +1005,9 @@ export default function DiningTablesIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
                         <DialogHeader>
-                            <DialogTitle>Edit Meja</DialogTitle>
+                            <DialogTitle>Edit Table</DialogTitle>
                             <DialogDescription>
-                                Update data meja dari popup.
+                                Update data table from popup.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -1064,7 +1027,7 @@ export default function DiningTablesIndex({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="edit_table_code">
-                                                Kode meja
+                                            Table code
                                             </Label>
                                             <Input
                                                 id="edit_table_code"
@@ -1077,7 +1040,7 @@ export default function DiningTablesIndex({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="edit_table_seats">
-                                                Kapasitas kursi
+                                                Seat capacity
                                             </Label>
                                             <Input
                                                 id="edit_table_seats"
@@ -1135,7 +1098,7 @@ export default function DiningTablesIndex({
                                                     setEditingTable(null)
                                                 }
                                             >
-                                                Batal
+                                                Cancel
                                             </Button>
                                             <Button
                                                 type="submit"
@@ -1143,8 +1106,8 @@ export default function DiningTablesIndex({
                                                 disabled={processing}
                                             >
                                                 {processing
-                                                    ? 'Menyimpan...'
-                                                    : 'Simpan perubahan'}
+                                                    ? 'Saving...'
+                                                    : 'Save Changes'}
                                             </Button>
                                         </div>
                                     </>
@@ -1164,11 +1127,11 @@ export default function DiningTablesIndex({
                 >
                     <DialogContent className="border-[#efd3d8] bg-white sm:max-w-md">
                         <DialogHeader>
-                            <DialogTitle>Hapus Meja</DialogTitle>
+                            <DialogTitle>Delete Table</DialogTitle>
                             <DialogDescription>
                                 {deletingTable
-                                    ? `Yakin ingin menghapus meja ${deletingTable.code}?`
-                                    : 'Yakin ingin menghapus meja ini?'}
+                                    ? `Delete table ${deletingTable.code}?`
+                                    : 'Delete this table?'}
                             </DialogDescription>
                         </DialogHeader>
 
@@ -1187,7 +1150,7 @@ export default function DiningTablesIndex({
                                                 setDeletingTable(null)
                                             }
                                         >
-                                            Batal
+                                            Cancel
                                         </Button>
                                         <Button
                                             type="submit"
@@ -1196,8 +1159,8 @@ export default function DiningTablesIndex({
                                         >
                                             <Trash2 className="size-4" />
                                             {processing
-                                                ? 'Menghapus...'
-                                                : 'Hapus'}
+                                                ? 'Deleting...'
+                                                : 'Delete'}
                                         </Button>
                                     </>
                                 )}
@@ -1213,7 +1176,7 @@ export default function DiningTablesIndex({
 DiningTablesIndex.layout = () => ({
     breadcrumbs: [
         {
-            title: 'Daftar Meja',
+            title: 'Tables',
             href: diningTablesIndex(),
         },
     ],

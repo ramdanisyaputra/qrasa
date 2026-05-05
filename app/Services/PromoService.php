@@ -160,7 +160,7 @@ class PromoService
 
         if (! $promo instanceof PromoVoucher) {
             throw ValidationException::withMessages([
-                'promo_code' => 'Kode promo tidak ditemukan untuk cabang ini.',
+                'promo_code' => 'Promo code was not found for this branch.',
             ]);
         }
 
@@ -174,7 +174,7 @@ class PromoService
 
         if ($result === null) {
             throw ValidationException::withMessages([
-                'promo_code' => 'Promo belum memenuhi syarat atau sudah tidak berlaku.',
+                'promo_code' => 'This promo does not meet the requirements or is no longer valid.',
             ]);
         }
 
@@ -437,7 +437,7 @@ class PromoService
             $promo,
             $discountAmount,
             [],
-            sprintf('Repeat order setelah %s transaksi', $requiredCompletedOrders),
+            sprintf('Repeat order after %s transactions', $requiredCompletedOrders),
         );
     }
 
@@ -563,7 +563,7 @@ class PromoService
 
         return match ($campaignType) {
             PromoCampaignType::Voucher => sprintf(
-                'Kode %s. Diskon %s%s',
+                'Code %s. Discount %s%s',
                 $promo->code,
                 $promo->type === 'nominal'
                     ? 'Rp '.number_format((float) $promo->discount_value, 0, ',', '.')
@@ -584,7 +584,7 @@ class PromoService
                 $menuItems->get((int) data_get($promo->reward_config, 'reward_menu_item_id'))?->name ?? 'Menu bonus',
             ),
             PromoCampaignType::RepeatVisit => sprintf(
-                'Setelah %s transaksi lunas, dapat diskon %s',
+                'After %s paid transactions, get %s off',
                 (int) data_get($promo->trigger_config, 'required_completed_orders', 0),
                 $promo->type === 'nominal'
                     ? 'Rp '.number_format((float) $promo->discount_value, 0, ',', '.')

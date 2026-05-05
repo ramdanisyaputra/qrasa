@@ -312,9 +312,9 @@ class BranchReportService
             'taxConfiguration' => [
                 'tax_label' => $taxConfiguration->is_tax_active
                     ? ($taxConfiguration->tax_type === 'percent'
-                        ? sprintf('Pajak %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->tax_rate, 2, '.', ''), '0'), '.'))
-                        : 'Pajak nominal Rp'.number_format((float) $taxConfiguration->tax_rate, 0, ',', '.'))
-                    : 'Pajak nonaktif',
+                        ? sprintf('Tax %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->tax_rate, 2, '.', ''), '0'), '.'))
+                        : 'Fixed tax Rp'.number_format((float) $taxConfiguration->tax_rate, 0, ',', '.'))
+                    : 'Tax inactive',
                 'service_label' => $taxConfiguration->is_service_charge_active
                     ? ($taxConfiguration->service_charge_type === 'percent'
                         ? sprintf('Service %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->service_charge_rate, 2, '.', ''), '0'), '.'))

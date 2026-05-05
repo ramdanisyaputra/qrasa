@@ -87,18 +87,18 @@ export default function QrOrderStatus({
 
     return (
         <>
-            <Head title={`Status Order • ${order.order_number}`} />
+            <Head title={`Order Status • ${order.order_number}`} />
 
             <main className="mx-auto min-h-screen w-full max-w-3xl space-y-5 bg-[#fff9fa] p-4 pb-24 md:p-6">
                 <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
                     <p className="font-sans text-xs font-medium tracking-[0.16em] text-white/80 uppercase">
-                        Pesanan Terkirim
+                        Order Sent
                     </p>
                     <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[2.1rem]">
                         {order.order_number}
                     </h1>
                     <p className="mt-1 text-sm text-white/90">
-                        {branch.name ?? 'Branch'} • Meja {table.code}
+                        {branch.name ?? 'Branch'} • Table {table.code}
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -118,7 +118,7 @@ export default function QrOrderStatus({
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
                     <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                        Rincian Pesanan
+                        Order Details
                     </h2>
 
                     <div className="mt-3 space-y-2">
@@ -140,7 +140,7 @@ export default function QrOrderStatus({
                                         </p>
                                         {item.notes ? (
                                             <p className="mt-1 text-xs text-neutral-500">
-                                                Catatan: {item.notes}
+                                                Notes: {item.notes}
                                             </p>
                                         ) : null}
                                     </div>
@@ -156,7 +156,7 @@ export default function QrOrderStatus({
 
                     {order.notes ? (
                         <p className="mt-3 rounded-xl border border-[#f0dde1] bg-[#fffafb] px-3 py-2 text-sm text-neutral-700">
-                            Catatan pesanan: {order.notes}
+                            Order notes: {order.notes}
                         </p>
                     ) : null}
 
@@ -169,7 +169,7 @@ export default function QrOrderStatus({
                         </div>
                         {order.discount_amount > 0 ? (
                             <div className="mt-2 flex items-center justify-between text-sm text-[#0d8f4a]">
-                                <span>Diskon Promo</span>
+                                <span>Promo Discount</span>
                                 <span>
                                     -
                                     {currencyFormatter.format(
@@ -180,7 +180,7 @@ export default function QrOrderStatus({
                         ) : null}
                         {order.tax_amount > 0 ? (
                             <div className="mt-2 flex items-center justify-between text-sm text-neutral-600">
-                                <span>Pajak</span>
+                                <span>Tax</span>
                                 <span>
                                     {currencyFormatter.format(order.tax_amount)}
                                 </span>
@@ -199,7 +199,7 @@ export default function QrOrderStatus({
                         {order.applied_promo_name ? (
                             <div className="mt-2 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
                                 <p className="text-xs font-semibold text-[#0d8f4a]">
-                                    Promo terpasang: {order.applied_promo_name}
+                                    Applied promo: {order.applied_promo_name}
                                 </p>
                                 {order.applied_promo_summary ? (
                                     <p className="mt-1 text-xs text-neutral-600">
@@ -214,8 +214,7 @@ export default function QrOrderStatus({
                                 {currencyFormatter.format(order.total_amount)}
                             </p>
                             <p className="mt-1 text-xs text-neutral-500">
-                                Bayar di kasir setelah pesanan selesai atau saat
-                                staff meminta pembayaran.
+                                Pay at the cashier after the order is complete or when staff requests payment.
                             </p>
                         </div>
                     </div>
@@ -223,7 +222,7 @@ export default function QrOrderStatus({
 
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5">
                     <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                        Progress Status
+                        Status Progress
                     </h2>
 
                     <div className="mt-3 space-y-3">
@@ -258,15 +257,14 @@ export default function QrOrderStatus({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 text-center">
                     <p className="mb-3 inline-flex items-center gap-1 text-sm text-neutral-600">
                         <UtensilsCrossed className="size-4" />
-                        Ingin menambah pesanan baru di meja ini? Pesanan baru
-                        akan masuk sebagai order tambahan untuk meja yang sama.
+                        Want to add another order at this table? New orders will be added for the same table.
                     </p>
                     <br />
                     <Link
                         href={showQrMenu(table.qr_token)}
                         className="inline-flex rounded-xl bg-[#b11226] px-4 py-2 text-sm font-semibold text-white hover:bg-[#920f1f]"
                     >
-                        Pesan Lagi
+                        Order Again
                     </Link>
                 </section>
             </main>

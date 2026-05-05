@@ -64,7 +64,6 @@ const dateFormatter = new Intl.DateTimeFormat('id-ID', {
 });
 
 export default function StockTransactionsIndex({
-    branches,
     selectedBranchId,
     selectedIngredientId,
     ingredients,
@@ -73,38 +72,22 @@ export default function StockTransactionsIndex({
 }: Props) {
     return (
         <>
-            <Head title="Mutasi Stok" />
+            <Head title="Stock Moves" />
 
             <div className="space-y-6 p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efd3d8] bg-[linear-gradient(140deg,#ffffff_0%,#fff6f8_100%)] p-6">
                     <Heading
                         variant="small"
-                        title="Mutasi Stok"
-                        description="Seluruh penambahan dan pengurangan stok bahan baku dicatat di sini agar tim mudah audit, telusuri, dan cek sumber perubahan."
+                        title="Stock Moves"
+                        description="Every ingredient stock increase and deduction is recorded here so the team can audit changes and trace their source."
                     />
 
-                    <Form action={stockTransactionsIndex.url()} method="get" className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr_auto]">
-                        <div className="grid gap-2">
-                            <label htmlFor="branch_id" className="text-sm font-medium text-[#1d1d1d]">
-                                Cabang
-                            </label>
-                            <select
-                                id="branch_id"
-                                name="branch_id"
-                                defaultValue={selectedBranchId}
-                                className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
-                            >
-                                {branches.map((branch) => (
-                                    <option key={branch.id} value={branch.id}>
-                                        {branch.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                    <Form action={stockTransactionsIndex.url()} method="get" className="mt-5 grid gap-3 lg:grid-cols-[1fr_auto]">
+                        <input type="hidden" name="branch_id" value={selectedBranchId} />
 
                         <div className="grid gap-2">
                             <label htmlFor="ingredient_id" className="text-sm font-medium text-[#1d1d1d]">
-                                Bahan baku
+                                Ingredient
                             </label>
                             <select
                                 id="ingredient_id"
@@ -112,7 +95,7 @@ export default function StockTransactionsIndex({
                                 defaultValue={selectedIngredientId ?? ''}
                                 className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                             >
-                                <option value="">Semua bahan baku</option>
+                                <option value="">All ingredients</option>
                                 {ingredients.map((ingredient) => (
                                     <option key={ingredient.id} value={ingredient.id}>
                                         {ingredient.name}
@@ -123,7 +106,7 @@ export default function StockTransactionsIndex({
 
                         <div className="flex items-end">
                             <Button type="submit" className="w-full bg-[#b11226] text-white hover:bg-[#920f1f] lg:w-auto">
-                                Terapkan Filter
+                                Apply Filter
                             </Button>
                         </div>
                     </Form>
@@ -131,15 +114,15 @@ export default function StockTransactionsIndex({
 
                 <section className="grid gap-4 md:grid-cols-3">
                     <article className="rounded-2xl border border-[#efd3d8] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Baris mutasi tampil</p>
+                        <p className="text-sm text-neutral-500">Visible movements</p>
                         <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">{metrics.total}</p>
                     </article>
                     <article className="rounded-2xl border border-[#d7e4ff] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Penyesuaian manual</p>
+                        <p className="text-sm text-neutral-500">Manual adjustments</p>
                         <p className="mt-2 text-2xl font-semibold text-[#2754c5]">{metrics.manual_adjustments}</p>
                     </article>
                     <article className="rounded-2xl border border-[#efe4d5] bg-white p-5">
-                        <p className="text-sm text-neutral-500">Pengurangan order</p>
+                        <p className="text-sm text-neutral-500">Order deductions</p>
                         <p className="mt-2 text-2xl font-semibold text-[#c97a13]">{metrics.order_deductions}</p>
                     </article>
                 </section>
@@ -147,31 +130,31 @@ export default function StockTransactionsIndex({
                 <section className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                     <div className="flex items-center gap-2">
                         <ArrowLeftRight className="size-4 text-[#b11226]" />
-                        <h2 className="text-lg font-semibold text-[#1d1d1d]">Riwayat ledger stok</h2>
+                        <h2 className="text-lg font-semibold text-[#1d1d1d]">Stock Ledger History</h2>
                     </div>
                     <p className="mt-1 text-sm text-neutral-500">
-                        Nilai positif berarti stok bertambah, nilai negatif berarti stok keluar.
+                        Positive values increase stock, while negative values decrease stock.
                     </p>
 
                     <div className="mt-5 overflow-x-auto">
                         <table className="min-w-full divide-y divide-[#f2dfe2] text-sm">
                             <thead>
                                 <tr className="text-left text-neutral-500">
-                                    <th className="px-3 py-3 font-medium">Bahan</th>
-                                    <th className="px-3 py-3 font-medium">Tipe</th>
-                                    <th className="px-3 py-3 font-medium">Sebelum</th>
-                                    <th className="px-3 py-3 font-medium">Perubahan</th>
-                                    <th className="px-3 py-3 font-medium">Sesudah</th>
-                                    <th className="px-3 py-3 font-medium">Referensi</th>
-                                    <th className="px-3 py-3 font-medium">Catatan</th>
-                                    <th className="px-3 py-3 font-medium">Waktu</th>
+                                    <th className="px-3 py-3 font-medium">Ingredient</th>
+                                    <th className="px-3 py-3 font-medium">Type</th>
+                                    <th className="px-3 py-3 font-medium">Before</th>
+                                    <th className="px-3 py-3 font-medium">Change</th>
+                                    <th className="px-3 py-3 font-medium">After</th>
+                                    <th className="px-3 py-3 font-medium">Reference</th>
+                                    <th className="px-3 py-3 font-medium">Notes</th>
+                                    <th className="px-3 py-3 font-medium">Time</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#f7ebed]">
                                 {transactions.length === 0 ? (
                                     <tr>
                                         <td colSpan={8} className="px-3 py-8 text-center text-neutral-500">
-                                            Belum ada mutasi stok untuk filter ini.
+                                            No stock movements for this filter.
                                         </td>
                                     </tr>
                                 ) : transactions.map((transaction) => (
@@ -209,7 +192,7 @@ export default function StockTransactionsIndex({
                                             {transaction.notes ?? '-'}
                                             {transaction.created_by ? (
                                                 <div className="text-xs text-neutral-500">
-                                                    Oleh {transaction.created_by}
+                                                    By {transaction.created_by}
                                                 </div>
                                             ) : null}
                                         </td>

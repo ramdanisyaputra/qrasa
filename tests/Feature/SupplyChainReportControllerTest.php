@@ -214,7 +214,7 @@ test('owner can export supply chain report workbook', function () {
         ]));
 
     $response->assertOk();
-    $response->assertDownload('laporan-supply-chain-qrasa-export-supply-'.now()->subDays(2)->toDateString().'-sampai-'.now()->toDateString().'.xlsx');
+    $response->assertDownload('supply-chain-report-qrasa-export-supply-'.now()->subDays(2)->toDateString().'-to-'.now()->toDateString().'.xlsx');
 
     $binaryResponse = $response->baseResponse;
     expect($binaryResponse)->toBeInstanceOf(BinaryFileResponse::class);

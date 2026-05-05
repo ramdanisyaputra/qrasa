@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\OwnerAssistant\QrasaCrudOperator;
 use App\Services\OwnerAssistant\QrasaSupplyChainOperator;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
+use Illuminate\Support\Str;
 use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
@@ -253,6 +254,43 @@ test('owner assistant can create supported operational data with tenant permissi
         'branch_id' => $branch->id,
         'code' => 'AI10',
     ]);
+});
+
+test('owner assistant creates dining table ranges through the fast path without timing out', function () {
+    $owner = User::factory()->create();
+    $branch = $owner->branches()->firstOrFail();
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'tambah meja A1 sampe A10 untuk 4 orang, lalu A11 sampai A20 untuk meja 2 orang',
+            'branch_id' => $branch->id,
+            'request_id' => (string) Str::uuid(),
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', true)
+        ->assertJsonPath('tool_result.resource', 'dining_table')
+        ->assertJsonPath('tool_result.details.created_count', 20);
+
+    foreach (range(1, 10) as $number) {
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $branch->id,
+            'code' => 'A'.$number,
+            'seats' => 4,
+            'status' => 'available',
+        ]);
+    }
+
+    foreach (range(11, 20) as $number) {
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $branch->id,
+            'code' => 'A'.$number,
+            'seats' => 2,
+            'status' => 'available',
+        ]);
+    }
 });
 
 test('owner assistant refuses destructive deletes and does not remove data', function () {

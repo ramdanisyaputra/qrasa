@@ -233,7 +233,7 @@ test('owner can export owner-ready report workbook', function () {
         ]));
 
     $response->assertOk();
-    $response->assertDownload('laporan-owner-qrasa-export-2026-04-24-sampai-2026-04-26.xlsx');
+    $response->assertDownload('owner-report-qrasa-export-2026-04-24-to-2026-04-26.xlsx');
 
     $binaryResponse = $response->baseResponse;
     expect($binaryResponse)->toBeInstanceOf(BinaryFileResponse::class);

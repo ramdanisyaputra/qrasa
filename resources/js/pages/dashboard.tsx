@@ -1,4 +1,4 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     BarChart3,
     Building2,
@@ -129,8 +129,6 @@ type OperationsUpdatedPayload = {
     reason: string;
     updated_at: string;
 };
-
-const ALL_BRANCHES = 'all';
 
 const chartColors = [
     '#b11226',
@@ -295,20 +293,20 @@ export default function DashboardPage() {
 
     const activeScopeLabel = useMemo(() => {
         if (filters.show_all_branches) {
-            return 'Semua cabang';
+            return 'All branches';
         }
 
-        return selectedBranch?.name ?? branches[0]?.name ?? 'Cabang aktif';
+        return selectedBranch?.name ?? branches[0]?.name ?? 'Active branch';
     }, [branches, filters.show_all_branches, selectedBranch]);
 
     const incomingDeltaText = useMemo(() => {
         if (metrics.incoming_delta_percent === null) {
-            return 'Belum ada pembanding kemarin';
+            return 'No comparison with yesterday yet';
         }
 
         const prefix = metrics.incoming_delta_percent > 0 ? '+' : '';
 
-        return `${prefix}${metrics.incoming_delta_percent}% dibanding kemarin`;
+        return `${prefix}${metrics.incoming_delta_percent}% vs yesterday`;
     }, [metrics.incoming_delta_percent]);
 
     const topChannel = useMemo(
@@ -331,12 +329,6 @@ export default function DashboardPage() {
         [statusProgress],
     );
 
-    const branchFilterValue = filters.show_all_branches
-        ? ALL_BRANCHES
-        : filters.branch_id
-          ? String(filters.branch_id)
-          : '';
-
     const showBranchComparison =
         filters.show_all_branches && branchPerformance.length > 1;
     const hasOverviewTrend = overviewTrend.some(
@@ -354,22 +346,22 @@ export default function DashboardPage() {
 
     return (
         <>
-            <Head title="Dashboard Operasional" />
+            <Head title="Operations Dashboard" />
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto rounded-xl p-4 md:p-6">
                 <section className="rounded-2xl border border-[#efc8cf] bg-[linear-gradient(140deg,#ffffff_0%,#fff5f7_68%,#fce7ea_100%)] p-5 md:p-7">
                     <div className="grid gap-6 xl:grid-cols-[1.35fr_0.95fr]">
                         <div>
                             <p className="text-xs tracking-[0.16em] text-[#8f1e31] uppercase">
-                                Overview Operasional
+                                Operational Overview
                             </p>
                             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#151515] md:text-3xl">
-                                Dashboard Operasional Restoran
+                                Restaurant Operations Dashboard
                             </h1>
                             <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">
-                                Pantau order masuk, penjualan, performa cabang,
-                                dan kondisi dapur dalam satu tampilan yang
-                                ringkas.
+                                Monitor incoming orders, sales, branch
+                                performance, and kitchen flow in one concise
+                                view.
                             </p>
 
                             <div className="mt-4 flex flex-wrap gap-2">
@@ -377,62 +369,22 @@ export default function DashboardPage() {
                                     {activeScopeLabel}
                                 </span>
                                 <span className="rounded-full border border-[#f0d3d8] bg-white px-3 py-1 text-xs font-medium text-neutral-600">
-                                    Realtime operasional
+                                    Real-time operations
                                 </span>
                                 <span className="rounded-full border border-[#f0d3d8] bg-white px-3 py-1 text-xs font-medium text-neutral-600">
-                                    Ringkasan 7 hari + 12 jam terakhir
+                                    7-day summary + last 12 hours
                                 </span>
                             </div>
 
-                            {branches.length > 1 ? (
-                                <Form
-                                    {...dashboard.form()}
-                                    className="mt-5 max-w-sm"
-                                >
-                                    <label
-                                        htmlFor="branch_id"
-                                        className="mb-2 block text-sm font-medium text-[#1d1d1d]"
-                                    >
-                                        Filter cabang
-                                    </label>
-                                    <select
-                                        id="branch_id"
-                                        name="branch_id"
-                                        defaultValue={branchFilterValue}
-                                        onChange={(event) =>
-                                            event.currentTarget.form?.requestSubmit()
-                                        }
-                                        className="h-11 w-full rounded-xl border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/15"
-                                    >
-                                        <option value={ALL_BRANCHES}>
-                                            Semua cabang
-                                        </option>
-                                        {branches.map((branch) => (
-                                            <option
-                                                key={branch.id}
-                                                value={branch.id}
-                                            >
-                                                {branch.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <p className="mt-2 text-xs text-neutral-500">
-                                        Pilihan cabang ini akan diingat sebagai
-                                        cabang default Anda.
-                                    </p>
-                                </Form>
-                            ) : (
-                                <p className="mt-5 text-sm text-neutral-500">
-                                    Dashboard ini sedang menampilkan data untuk{' '}
-                                    {activeScopeLabel}.
-                                </p>
-                            )}
+                            <p className="mt-5 text-sm text-neutral-500">
+                                Dashboard data is scoped to {activeScopeLabel}.
+                            </p>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
                                 <p className="text-xs text-neutral-500">
-                                    Pendapatan terbayar hari ini
+                                    Paid revenue today
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
                                     {currencyFormatter.format(
@@ -440,11 +392,11 @@ export default function DashboardPage() {
                                     )}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
-                                    Nilai order hari ini{' '}
+                                    Order value today{' '}
                                     {currencyFormatter.format(
                                         metrics.order_value_today,
                                     )}{' '}
-                                    • belum lunas{' '}
+                                    • unpaid{' '}
                                     {currencyFormatter.format(
                                         metrics.unpaid_order_value_today,
                                     )}
@@ -453,7 +405,7 @@ export default function DashboardPage() {
 
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
                                 <p className="text-xs text-neutral-500">
-                                    SLA pesanan
+                                    SLA orders
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-[#b11226]">
                                     {metrics.order_sla_percent !== null
@@ -461,14 +413,14 @@ export default function DashboardPage() {
                                         : '-'}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
-                                    Target selesai di bawah{' '}
-                                    {metrics.sla_target_minutes} menit
+                                    Target completion under{' '}
+                                    {metrics.sla_target_minutes} minutes
                                 </p>
                             </div>
 
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
                                 <p className="text-xs text-neutral-500">
-                                    Traffic 12 jam
+                                    12-hour traffic
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
                                     {numberFormatter.format(
@@ -476,29 +428,29 @@ export default function DashboardPage() {
                                     )}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
-                                    Total order tercatat dalam 12 jam terakhir
+                                    Total orders recorded in the last 12 hours
                                 </p>
                             </div>
 
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
                                 <p className="text-xs text-neutral-500">
                                     {showBranchComparison
-                                        ? 'Cabang terdepan'
-                                        : 'Channel utama'}
+                                        ? 'Leading branch'
+                                        : 'Top channel'}
                                 </p>
                                 <p className="mt-2 text-lg font-semibold text-[#1d1d1d]">
                                     {showBranchComparison
                                         ? (topBranch?.branch_name ??
-                                          'Belum ada data')
+                                          'No data')
                                         : (topChannel?.label ??
-                                          'Belum ada data')}
+                                          'No data')}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
                                     {showBranchComparison && topBranch
-                                        ? `${currencyFormatter.format(topBranch.gross_revenue)} dalam 7 hari`
+                                        ? `${currencyFormatter.format(topBranch.gross_revenue)} in 7 days`
                                         : topChannel
-                                          ? `${numberFormatter.format(topChannel.orders_count)} order • nilai ${currencyFormatter.format(topChannel.gross_revenue)} dalam 7 hari`
-                                          : 'Belum ada transaksi dominan'}
+                                          ? `${numberFormatter.format(topChannel.orders_count)} orders • value ${currencyFormatter.format(topChannel.gross_revenue)} in 7 days`
+                                          : 'No dominant transactions'}
                                 </p>
                             </div>
                         </div>
@@ -508,34 +460,34 @@ export default function DashboardPage() {
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <MetricCard
                         icon={<ReceiptText className="size-5" />}
-                        title="Order Masuk"
+                        title="Order In"
                         value={numberFormatter.format(metrics.incoming_orders)}
                         caption={incomingDeltaText}
                     />
                     <MetricCard
                         icon={<BarChart3 className="size-5" />}
-                        title="Antrian Dapur"
+                        title="Kitchen Queue"
                         value={numberFormatter.format(metrics.kitchen_queue)}
-                        caption={`${numberFormatter.format(metrics.critical_ready_orders)} order siap diantar`}
+                        caption={`${numberFormatter.format(metrics.critical_ready_orders)} orders ready to serve`}
                     />
                     <MetricCard
                         icon={<Table2 className="size-5" />}
-                        title="Meja Aktif"
+                        title="Active Tables"
                         value={`${numberFormatter.format(metrics.active_tables)} / ${numberFormatter.format(metrics.total_tables)}`}
-                        caption={`${occupancyPercent}% okupansi meja`}
+                        caption={`${occupancyPercent}% table occupancy`}
                     />
                     <MetricCard
                         icon={<Timer className="size-5" />}
-                        title="Status Aktif"
+                        title="Active Statuses"
                         value={numberFormatter.format(totalActiveOrders)}
-                        caption="Total order yang masih berjalan saat ini"
+                        caption="Total orders still in progress"
                     />
                 </section>
 
                 <section className="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
                     <ChartCard
-                        title="Tren pendapatan terbayar dan order 7 hari terakhir"
-                        description={`Bar menunjukkan pembayaran yang sudah lunas, garis menunjukkan order masuk untuk ${activeScopeLabel.toLowerCase()}.`}
+                        title="Paid Revenue and Orders Over the Last 7 Days"
+                        description={`Bar shows payments that already paid, line shows incoming orders for ${activeScopeLabel.toLowerCase()}.`}
                     >
                         {hasOverviewTrend ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -581,7 +533,7 @@ export default function DashboardPage() {
                                     <Tooltip
                                         formatter={(value, name) => {
                                             if (
-                                                name === 'Pendapatan terbayar'
+                                                name === 'Paid revenue'
                                             ) {
                                                 return [
                                                     currencyFormatter.format(
@@ -604,7 +556,7 @@ export default function DashboardPage() {
                                     <Bar
                                         yAxisId="left"
                                         dataKey="gross_revenue"
-                                        name="Pendapatan terbayar"
+                                        name="Paid revenue"
                                         radius={[10, 10, 0, 0]}
                                         fill="#f1a1ad"
                                     />
@@ -612,7 +564,7 @@ export default function DashboardPage() {
                                         yAxisId="right"
                                         type="monotone"
                                         dataKey="orders_count"
-                                        name="Jumlah Order"
+                                        name="Order count"
                                         stroke="#b11226"
                                         strokeWidth={3}
                                         dot={{ r: 4, fill: '#b11226' }}
@@ -621,13 +573,13 @@ export default function DashboardPage() {
                                 </ComposedChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada order atau pembayaran terbayar pada 7 hari terakhir." />
+                            <ChartEmptyState message="No orders or paid payments in the last 7 days." />
                         )}
                     </ChartCard>
 
                     <ChartCard
-                        title="Komposisi channel order"
-                        description="Lihat apakah penjualan lebih dominan dari QR Menu atau input kasir."
+                        title="Order Channel Mix"
+                        description="See whether sales are driven more by QR Menu or cashier input."
                     >
                         {hasChannelData ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -658,7 +610,7 @@ export default function DashboardPage() {
                                     </Pie>
                                     <Tooltip
                                         formatter={(value, _, payload) => [
-                                            `${numberFormatter.format(Number(value))} order`,
+                                            `${numberFormatter.format(Number(value))} orders`,
                                             (
                                                 payload?.payload as
                                                     | ChannelBreakdownPoint
@@ -673,15 +625,15 @@ export default function DashboardPage() {
                                 </PieChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada distribusi channel yang bisa ditampilkan." />
+                            <ChartEmptyState message="No channel distribution to display." />
                         )}
                     </ChartCard>
                 </section>
 
                 <section className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
                     <ChartCard
-                        title="Traffic order 12 jam terakhir"
-                        description="Membantu melihat jam ramai secara cepat untuk kebutuhan operasional hari ini."
+                        title="Order Traffic Over the Last 12 Hours"
+                        description="Quickly spot busy hours for today's operation needs."
                     >
                         {hasHourlyOrders ? (
                             <ResponsiveContainer width="100%" height={320}>
@@ -714,7 +666,7 @@ export default function DashboardPage() {
                                     />
                                     <Tooltip
                                         formatter={(value) => [
-                                            `${numberFormatter.format(Number(value))} order`,
+                                            `${numberFormatter.format(Number(value))} orders`,
                                             'Traffic',
                                         ]}
                                         labelFormatter={(_, payload) =>
@@ -729,7 +681,7 @@ export default function DashboardPage() {
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <ChartEmptyState message="Belum ada order yang masuk pada 12 jam terakhir." />
+                            <ChartEmptyState message="No incoming orders in the last 12 hours." />
                         )}
                     </ChartCard>
 
@@ -737,11 +689,11 @@ export default function DashboardPage() {
                         <div className="flex items-center gap-2">
                             <TrendingUp className="size-4 text-[#8f1e31]" />
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Status operasional aktif
+                                Active Operation Status
                             </h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Snapshot antrian yang sedang berjalan sekarang.
+                            A snapshot of queues currently in progress.
                         </p>
 
                         <div className="mt-5 space-y-4">
@@ -767,7 +719,7 @@ export default function DashboardPage() {
                                             {numberFormatter.format(
                                                 progress.count,
                                             )}{' '}
-                                            order
+                                            orders
                                         </span>
                                     </div>
                                     <div className="h-2 rounded-full bg-[#f4e4e7]">
@@ -779,16 +731,14 @@ export default function DashboardPage() {
                                         />
                                     </div>
                                     <p className="mt-1 text-[11px] text-neutral-500">
-                                        {progress.percentage}% dari total order
-                                        aktif
+                                        {progress.percentage}% of active orders
                                     </p>
                                 </div>
                             ))}
 
                             {statusProgress.length === 0 ? (
                                 <p className="rounded-xl border border-dashed border-[#efd3d8] bg-[#fff9fa] px-4 py-5 text-sm text-neutral-500">
-                                    Belum ada status order aktif untuk
-                                    ditampilkan.
+                                    No active order statuses to display.
                                 </p>
                             ) : null}
                         </div>
@@ -798,8 +748,8 @@ export default function DashboardPage() {
                 {showBranchComparison ? (
                     <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
                         <ChartCard
-                            title="Performa cabang 7 hari terakhir"
-                            description="Perbandingan cepat antar cabang untuk melihat mana yang paling aktif."
+                            title="Branch Performance Over the Last 7 Days"
+                            description="Quickly compare branches to see which ones are most active."
                         >
                             {hasBranchPerformance ? (
                                 <ResponsiveContainer width="100%" height={320}>
@@ -845,7 +795,7 @@ export default function DashboardPage() {
                                         />
                                         <Tooltip
                                             formatter={(value, name) => {
-                                                if (name === 'Omzet') {
+                                                if (name === 'Revenue') {
                                                     return [
                                                         currencyFormatter.format(
                                                             Number(value),
@@ -863,14 +813,14 @@ export default function DashboardPage() {
                                         <Legend />
                                         <Bar
                                             dataKey="gross_revenue"
-                                            name="Omzet"
+                                            name="Revenue"
                                             radius={[0, 10, 10, 0]}
                                             fill="#b11226"
                                         />
                                     </BarChart>
                                 </ResponsiveContainer>
                             ) : (
-                                <ChartEmptyState message="Belum ada performa cabang yang bisa dibandingkan." />
+                                <ChartEmptyState message="No branch performance to compare." />
                             )}
                         </ChartCard>
 
@@ -878,12 +828,11 @@ export default function DashboardPage() {
                             <div className="flex items-center gap-2">
                                 <Building2 className="size-4 text-[#2754c5]" />
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                    Ringkasan cabang
+                                    Branch Overview
                                 </h2>
                             </div>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Highlight singkat untuk membantu owner
-                                menentukan prioritas.
+                                Short highlights to help owners set priorities.
                             </p>
 
                             <div className="mt-5 space-y-3">
@@ -901,7 +850,7 @@ export default function DashboardPage() {
                                                     {numberFormatter.format(
                                                         branch.orders_count,
                                                     )}{' '}
-                                                    order dalam 7 hari
+                                                    orders in 7 days
                                                 </p>
                                             </div>
                                             <p className="text-sm font-semibold text-[#1d1d1d]">
@@ -921,11 +870,10 @@ export default function DashboardPage() {
                     <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold text-[#1d1d1d]">
-                                Order aktif terbaru
+                                Latest Active Orders
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                Fokus cepat untuk order yang masih bergerak di
-                                lantai operasional.
+                                A quick focus view for orders still moving through operations.
                             </p>
                         </div>
                         <span className="rounded-full border border-[#e9c3cb] px-3 py-1 text-xs font-medium text-neutral-600">
@@ -945,7 +893,7 @@ export default function DashboardPage() {
                                             <p className="text-sm font-semibold text-[#202020]">
                                                 {order.branch_name ??
                                                     activeScopeLabel}{' '}
-                                                • Meja {order.table_code ?? '-'}
+                                                • Table {order.table_code ?? '-'}
                                             </p>
                                             <p className="mt-1 text-xs text-neutral-600">
                                                 {order.items_summary}
@@ -971,7 +919,7 @@ export default function DashboardPage() {
                         </div>
                     ) : (
                         <p className="rounded-xl border border-dashed border-[#efd3d8] bg-[#fff9fa] px-4 py-6 text-sm text-neutral-500">
-                            Belum ada order aktif saat ini.
+                            No active orders right now.
                         </p>
                     )}
                 </section>
