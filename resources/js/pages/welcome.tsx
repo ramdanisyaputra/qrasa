@@ -73,10 +73,12 @@ type FaqItem = {
 const navLinks: NavLink[] = [
     { label: 'How It Works', href: '#cara-kerja' },
     { label: 'Features', href: '#fitur' },
+    { label: 'AI Assistant', href: '#ai-assistant' },
     { label: 'FAQ', href: '#faq' },
 ];
 
 const heroHighlights = [
+    'Built-in AI assistant for owners',
     'No customer app required',
     'Orders arrive in real time at the cashier',
 ];
@@ -91,8 +93,8 @@ const heroStats: HighlightStat[] = [
         label: 'estimated onboarding for outlets with prepared data',
     },
     {
-        value: '3 steps',
-        label: 'scan QR, choose menu, and send orders directly',
+        value: 'AI insights',
+        label: 'ask about sales, best sellers, promos, busy hours, and stock',
     },
 ];
 
@@ -153,7 +155,7 @@ const workflowSteps: WorkflowStep[] = [
     {
         title: 'Easy Management',
         description:
-            'Owners can monitor tables, transactions, stock, and daily performance from one place.',
+            'Owners can monitor tables, transactions, stock, daily performance, and AI recommendations from one place.',
         icon: LayoutDashboard,
     },
 ];
@@ -360,7 +362,8 @@ const faqs: FaqItem[] = [
         answer: 'No. You can start with an existing tablet, laptop, or phone as long as it has a browser and internet connection.',
     },
     {
-        question: 'Is the initial setup difficult or does it need a technician?',
+        question:
+            'Is the initial setup difficult or does it need a technician?',
         answer: 'Setup is designed to be simple. The QRasa team can help with onboarding, initial menu entry, and basic operation adjustments.',
     },
     {
@@ -490,12 +493,12 @@ export default function Welcome({
     const primaryLabel = auth.user
         ? 'Open Dashboard'
         : canRegister
-          ? 'Try Free Now'
+          ? 'Try AI POS Free'
           : 'Log in to Start';
     const finalPrimaryLabel = auth.user
         ? 'Open Dashboard'
         : canRegister
-          ? 'Register Now'
+          ? 'Start AI POS Free'
           : 'Log in Now';
 
     const revealProps = shouldReduceMotion
@@ -513,8 +516,10 @@ export default function Welcome({
 
         let frameId = 0;
         let isMounted = true;
-        let lenis: { destroy: () => void; raf: (teame: number) => void } | null =
-            null;
+        let lenis: {
+            destroy: () => void;
+            raf: (teame: number) => void;
+        } | null = null;
 
         const setupLenis = async () => {
             const { default: Lenis } = await import('lenis');
@@ -554,7 +559,37 @@ export default function Welcome({
 
     return (
         <>
-            <Head title="QRasa | Restaurant Cashier System + QR Menu Ordering">
+            <Head title="QRasa | AI-Powered Restaurant POS + QR Menu Ordering">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="QRasa is an AI-powered restaurant POS and QR menu platform for cashier orders, kitchen display, payments, promos, stock, reports, and owner AI insights."
+                />
+                <meta
+                    head-key="keywords"
+                    name="keywords"
+                    content="QRasa, AI restaurant POS, restaurant berbasis AI, restaurant QR menu, restaurant cashier system, AI restaurant app Indonesia, kitchen display, restaurant reports, owner AI assistant"
+                />
+                <meta
+                    head-key="og-title"
+                    property="og:title"
+                    content="QRasa - AI-Powered Restaurant POS and QR Menu"
+                />
+                <meta
+                    head-key="og-description"
+                    property="og:description"
+                    content="Run QR ordering, cashier, kitchen, payments, promos, stock, reports, and owner AI insights from one restaurant platform."
+                />
+                <meta
+                    head-key="twitter-title"
+                    name="twitter:title"
+                    content="QRasa - AI-Powered Restaurant POS and QR Menu"
+                />
+                <meta
+                    head-key="twitter-description"
+                    name="twitter:description"
+                    content="AI-powered restaurant operations for QR menus, cashier orders, kitchen display, payments, stock, reports, and owner decisions."
+                />
                 <link rel="preconnect" href="https://fonts.bunny.net" />
                 <link
                     href="https://fonts.bunny.net/css?family=plus-jakarta-sans:500,600,700,800|inter:400,500,600,700"
@@ -593,7 +628,7 @@ export default function Welcome({
                                             QRasa
                                         </p>
                                         <p className="hidden truncate text-xs text-[#6b7280] sm:block">
-                                            QR menu ordering + restaurant cashier
+                                            AI-powered QR menu + cashier
                                         </p>
                                     </div>
                                 </a>
@@ -669,9 +704,7 @@ export default function Welcome({
                                             href={primaryHref}
                                             className="inline-flex shrink-0 items-center rounded-full bg-[#b11226] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_16px_34px_-22px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
                                         >
-                                            {auth.user
-                                                ? 'Dashboard'
-                                                : 'Try Free'}
+                                            {auth.user ? 'Dashboard' : 'AI POS'}
                                         </SmartLink>
                                     </motion.div>
 
@@ -775,18 +808,22 @@ export default function Welcome({
                                 <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1.5 text-xs font-semibold text-[#b11226] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.45)]">
                                     <ShieldCheck className="h-4 w-4" />
                                     <span>
-                                        Trusted by 100+ food stalls and restaurants
+                                        AI-powered restaurant platform for
+                                        Indonesia
                                     </span>
                                 </div>
                                 <h1 className="max-w-3xl font-[Plus_Jakarta_Sans] text-[2rem] leading-[1.08] font-extrabold tracking-tight text-[#111827] sm:text-5xl sm:leading-[1.02] lg:text-6xl">
-                                    Manage Restaurant Orders & Cashier,
+                                    AI-Powered Restaurant POS, QR Menu,
                                     <span className="text-[#b11226]">
                                         {' '}
-                                        Much Faster
+                                        and Cashier
                                     </span>
                                 </h1>
                                 <p className="max-w-2xl text-sm leading-relaxed text-[#4b5563] sm:text-lg">
-                                    Customers simply scan the QR and send orders directly to the cashier and kitchen. QRasa helps you serve faster without adding staff.
+                                    QRasa helps restaurants take orders, serve
+                                    tables, manage payments, watch stock, and
+                                    ask AI about sales, best sellers, busy
+                                    hours, and restock decisions.
                                 </p>
                             </div>
 
@@ -813,6 +850,26 @@ export default function Welcome({
                                         <span>{primaryLabel}</span>
                                         <ArrowRight className="h-4 w-4" />
                                     </SmartLink>
+                                </motion.div>
+                                <motion.div
+                                    whileHover={
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { scale: 1.02, y: -1 }
+                                    }
+                                    whileTap={
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { scale: 0.98 }
+                                    }
+                                >
+                                    <a
+                                        href="#ai-assistant"
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-[#ead8dc] bg-white px-6 py-3.5 text-sm font-semibold text-[#111827] transition hover:border-[#b11226] hover:text-[#b11226] sm:w-auto"
+                                    >
+                                        <span>See QRasa AI</span>
+                                        <Sparkles className="h-4 w-4" />
+                                    </a>
                                 </motion.div>
                             </motion.div>
 
@@ -886,7 +943,8 @@ export default function Welcome({
                                                         Warung Nusantara
                                                     </p>
                                                     <p className="mt-1 text-xs text-white/85">
-                                                        Table 07 • Opens directly from QR
+                                                        Table 07 • Opens
+                                                        directly from QR
                                                     </p>
                                                 </div>
                                                 <div className="rounded-2xl bg-white/12 p-2.5">
@@ -897,7 +955,8 @@ export default function Welcome({
 
                                         <div className="space-y-3 p-3">
                                             <div className="rounded-2xl border border-[#efd3d8] bg-white px-3.5 py-2.5 text-sm text-[#9ca3af]">
-                                                Search menu, drinks, or promos...
+                                                Search menu, drinks, or
+                                                promos...
                                             </div>
 
                                             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -1059,7 +1118,8 @@ export default function Welcome({
                                 Trusted by 100+ food stalls and restaurants
                             </p>
                             <p className="mx-auto max-w-2xl text-sm text-[#6b7280] sm:text-base">
-                                Small brands and growing outlets use QRasa to serve faster and keep transactions organized.
+                                Small brands and growing outlets use QRasa to
+                                serve faster and keep transactions organized.
                             </p>
                         </div>
 
@@ -1220,7 +1280,7 @@ export default function Welcome({
                         <motion.div variants={itemVariants}>
                             <SectionHeading
                                 eyebrow="Advanced Features"
-                                title="Features that help outlets grow without adding operational complexity"
+                                title="AI-powered features that help outlets grow without operational complexity"
                                 description="Promos, supply chain, owner reports, and the AI assistant connect so daily decisions happen faster."
                             />
                         </motion.div>
@@ -1296,10 +1356,14 @@ export default function Welcome({
                                         </div>
                                         <div className="space-y-2">
                                             <h3 className="font-[Plus_Jakarta_Sans] text-xl font-bold tracking-tight text-[#111827] sm:text-[2rem]">
-                                                Promos that are easy for cashiers, owners, and customers.
+                                                Promos that are easy for
+                                                cashiers, owners, and customers.
                                             </h3>
                                             <p className="max-w-xl text-sm leading-relaxed text-[#6b7280] sm:text-base">
-                                                Manage bundles, bonus items, vouchers, and repeat-order promos from one place without manual calculations.
+                                                Manage bundles, bonus items,
+                                                vouchers, and repeat-order
+                                                promos from one place without
+                                                manual calculations.
                                             </p>
                                         </div>
                                     </div>
@@ -1389,8 +1453,8 @@ export default function Welcome({
                                         <div className="mt-4 flex flex-wrap gap-2">
                                             {[
                                                 'QR Menu',
-                                        'Cashier',
-                                        'Takeaway',
+                                                'Cashier',
+                                                'Takeaway',
                                             ].map((channel) => (
                                                 <span
                                                     key={channel}
@@ -1465,7 +1529,9 @@ export default function Welcome({
                                                 Reports that are easy to read.
                                             </h3>
                                             <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                Owners can see revenue, busy hours, and order sources without opening manual spreadsheets.
+                                                Owners can see revenue, busy
+                                                hours, and order sources without
+                                                opening manual spreadsheets.
                                             </p>
                                         </div>
                                     </div>
@@ -1529,7 +1595,10 @@ export default function Welcome({
                                                 Ingredient stock is clearer.
                                             </h3>
                                             <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
-                                                Incoming orders, recipe usage, and critical stock are visible without checking everything manually.
+                                                Incoming orders, recipe usage,
+                                                and critical stock are visible
+                                                without checking everything
+                                                manually.
                                             </p>
                                         </div>
                                     </div>
@@ -1572,7 +1641,9 @@ export default function Welcome({
                                                 1 kg chicken = 20 servings
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Ingredient usage is easier for non-technical teams to understand.
+                                                Ingredient usage is easier for
+                                                non-technical teams to
+                                                understand.
                                             </p>
                                         </div>
                                         <div className="rounded-2xl border border-[#edf1f5] bg-white p-4">
@@ -1583,7 +1654,8 @@ export default function Welcome({
                                                 PT Segar Jaya
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
-                                                Chicken and chili restock is scheduled tomorrow at 08.00.
+                                                Chicken and chili restock is
+                                                scheduled tomorrow at 08.00.
                                             </p>
                                         </div>
                                     </div>
@@ -1592,6 +1664,7 @@ export default function Welcome({
                         </motion.div>
 
                         <motion.div
+                            id="ai-assistant"
                             variants={itemVariants}
                             className="overflow-hidden rounded-[2rem] border border-[#16233a] bg-[linear-gradient(135deg,#0b1020_0%,#0f172a_56%,#2a1018_100%)] p-4 text-white shadow-[0_36px_80px_-46px_rgba(15,23,42,0.85)] sm:p-8"
                         >
@@ -1603,13 +1676,18 @@ export default function Welcome({
                                     </div>
                                     <div className="space-y-4">
                                         <h3 className="max-w-xl font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                                            An AI assistant that
+                                            Restaurant operations, now
                                             <span className="block text-[#d5d9e6]">
-                                                understands restaurant operations.
+                                                easier to ask with AI.
                                             </span>
                                         </h3>
                                         <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-lg">
-                                            Chat with the AI assistant to ask about sales, best-selling menus, busy hours, and stock recommendations without opening multiple reports.
+                                            Chat with the QRasa AI assistant to
+                                            ask about sales, best-selling menus,
+                                            busy hours, promo performance,
+                                            branch reports, and stock
+                                            recommendations without opening
+                                            multiple reports.
                                         </p>
                                     </div>
 
@@ -1695,7 +1773,8 @@ export default function Welcome({
                                             }}
                                         >
                                             <p className="text-sm leading-relaxed font-medium text-white sm:text-base">
-                                                In the last 7 days, your outlet performed best on:
+                                                In the last 7 days, your outlet
+                                                performed best on:
                                             </p>
                                             <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3">
                                                 {aiAssistantPreview.map(
@@ -1711,14 +1790,17 @@ export default function Welcome({
                                                 )}
                                             </div>
                                             <div className="mt-4 border-t border-white/10 pt-3 text-[13px] leading-relaxed text-slate-400 sm:mt-5 sm:pt-4 sm:text-base">
-                                                Want help creating stock recommendations for tonight's rush hour?
+                                                Want help creating stock
+                                                recommendations for tonight's
+                                                rush hour?
                                             </div>
                                         </motion.div>
 
                                         <div className="rounded-[1.6rem] border border-white/10 bg-white/[0.06] px-4 py-3">
                                             <div className="flex items-center justify-between gap-3">
                                                 <span className="text-[13px] text-slate-500 sm:text-base">
-                                                    Ask about sales, stock, or busy hours...
+                                                    Ask about sales, stock, or
+                                                    busy hours...
                                                 </span>
                                                 <motion.div
                                                     whileHover={
@@ -1905,18 +1987,24 @@ export default function Welcome({
                             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
                                 <div className="max-w-3xl">
                                     <p className="text-sm font-semibold tracking-[0.18em] text-[#f6b2bc] uppercase">
-                                        Ready to Modernize Your Restaurant?
+                                        Ready for an AI-powered restaurant?
                                     </p>
                                     <h2 className="mt-3 font-[Plus_Jakarta_Sans] text-2xl font-bold tracking-tight text-white sm:text-4xl">
-                                        Start with QR menu, then continue to an automated cashier
+                                        Start with QR menu, then grow into
+                                        AI-assisted operations
                                     </h2>
                                     <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-lg">
-                                        Start now while operations can still be simplified. We limit weekly onboarding slots so each outlet setup stays fast and tidy.
+                                        Start now while operations can still be
+                                        simplified. QRasa brings cashier,
+                                        kitchen, payments, stock, reports, and
+                                        owner AI insights into one restaurant
+                                        platform.
                                     </p>
                                     <div className="mt-5 flex flex-wrap gap-3 text-sm text-slate-300">
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <Users className="h-4 w-4 text-[#f6b2bc]" />
-                                            Suitable for small teams and busy outlets
+                                            Suitable for small teams and busy
+                                            outlets
                                         </span>
                                         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2">
                                             <ShieldCheck className="h-4 w-4 text-[#86efac]" />
@@ -1960,10 +2048,10 @@ export default function Welcome({
                                         }
                                     >
                                         <SmartLink
-                                            href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20Demo"
+                                            href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20AI%20Demo"
                                             className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition hover:border-[#f6b2bc] hover:text-[#f8d0d7] lg:min-w-[220px]"
                                         >
-                                            <span>Schedule Demo</span>
+                                            <span>Schedule AI Demo</span>
                                             <ArrowRight className="h-4 w-4" />
                                         </SmartLink>
                                     </motion.div>
@@ -1985,12 +2073,15 @@ export default function Welcome({
                                         QRasa
                                     </p>
                                     <p className="text-xs text-[#6b7280]">
-                                        Modern restaurant cashier system
+                                        AI-powered restaurant platform
                                     </p>
                                 </div>
                             </div>
                             <p className="max-w-md text-sm leading-relaxed text-[#6b7280]">
-                                POS and QR menu ordering for restaurants, cafes, and culinary MSMEs in Indonesia that want faster service without complicated operations.
+                                AI-powered POS and QR menu ordering for
+                                restaurants, cafes, and culinary MSMEs in
+                                Indonesia that want faster service and clearer
+                                owner decisions.
                             </p>
                         </div>
 
@@ -2023,17 +2114,21 @@ export default function Welcome({
                                     info@qrasa.app
                                 </a>
                                 <a
-                                    href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20Demo"
+                                    href="mailto:sales@qrasa.app?subject=Schedule%20QRasa%20AI%20Demo"
                                     className="block transition hover:text-[#b11226]"
                                 >
                                     sales@qrasa.app
                                 </a>
-                                <p>Ready to help with onboarding and product demos.</p>
+                                <p>
+                                    Ready to help with onboarding and product
+                                    demos.
+                                </p>
                             </div>
                         </div>
                     </div>
                     <div className="border-t border-[#ebeef3] px-4 py-5 text-center text-sm text-[#6b7280] sm:px-6 lg:px-10">
-                        © 2026 QRasa. Created for restaurants, cafes, and culinary MSMEs in Indonesia.
+                        © 2026 QRasa. Created for restaurants, cafes, and
+                        culinary MSMEs in Indonesia.
                     </div>
                 </footer>
             </div>

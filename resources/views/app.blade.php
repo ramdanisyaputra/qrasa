@@ -11,9 +11,9 @@
             $canonicalUrl = url()->current();
             $pageComponent = $page['component'] ?? '';
             $isMarketingPage = $pageComponent === 'welcome';
-            $seoTitle = 'QRasa - Restaurant POS and QR Menu Ordering';
-            $seoDescription = 'QRasa is a restaurant operations platform for QR menus, table orders, cashier orders, kitchen display, payments, ingredient stock, promos, branch reports, and an AI assistant in one system.';
-            $seoKeywords = 'qrasa, restaurant qr menu, restaurant pos app, restaurant app indonesia, kitchen display system, restaurant menu management, digital table ordering, restaurant reports, restaurant ingredient stock';
+            $seoTitle = 'QRasa - AI-Powered Restaurant POS, QR Menu, and Cashier System';
+            $seoDescription = 'QRasa is an AI-powered restaurant operations platform for QR menus, cashier orders, kitchen display, payments, promos, ingredient stock, branch reports, and owner AI insights in one system.';
+            $seoKeywords = 'qrasa, ai restaurant pos, restaurant berbasis ai, ai restaurant app indonesia, restaurant qr menu, restaurant pos app indonesia, kitchen display system, restaurant cashier system, digital table ordering, restaurant reports, restaurant ingredient stock, owner ai assistant';
             $ogImage = asset('img/logo.png');
             $robots = $isMarketingPage ? 'index, follow, max-image-preview:large' : 'noindex, nofollow, noarchive';
             $organizationJsonLd = [
@@ -50,10 +50,12 @@
                 'featureList' => [
                     'QR menu ordering',
                     'Restaurant point of sale',
+                    'AI-powered restaurant insights',
+                    'Owner AI assistant',
                     'Kitchen display',
                     'Inventory and recipe tracking',
                     'Branch reporting',
-                    'Restaurant AI assistant',
+                    'Promos and cashier automation',
                 ],
             ];
         @endphp
