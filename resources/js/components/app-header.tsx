@@ -46,6 +46,7 @@ import { UserMenuContent } from '@/components/user-menu-content';
 import { useBranchScopedHref } from '@/hooks/use-branch-scoped-href';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
+import { useAppTranslation } from '@/lib/app-language';
 import { getEcho } from '@/lib/echo';
 import { cn, toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -63,7 +64,7 @@ import { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports'
 import { index as stockTransactionsIndex } from '@/routes/supply-chain/stock-transactions';
 import { index as suppliersIndex } from '@/routes/supply-chain/suppliers';
 import { index as taxServiceChargeIndex } from '@/routes/tax-service-charge';
-import type { BreadcrumbItem, NavItem } from '@/types';
+import type { BranchBranding, BreadcrumbItem, NavItem } from '@/types';
 
 type Props = {
     breadcrumbs?: BreadcrumbItem[];
@@ -75,6 +76,8 @@ const activeItemStyles =
 export function AppHeader({ breadcrumbs = [] }: Props) {
     const page = usePage();
     const { auth } = page.props;
+    const branding = page.props.branding as BranchBranding | undefined;
+    const { t } = useAppTranslation();
     const getInitials = useInitials();
     const { withBranchScope } = useBranchScopedHref();
     const { isCurrentUrl, whenCurrentUrl } = useCurrentUrl();
@@ -93,12 +96,12 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const rightNavItems: NavItem[] = [
         {
-            title: 'Kitchen',
+            title: t('nav.kitchen'),
             href: withBranchScope(kitchenIndex()),
             icon: UtensilsCrossed,
         },
         {
-            title: 'Payments',
+            title: t('nav.payments'),
             href: paymentsUrl,
             icon: BadgeDollarSign,
         },
@@ -106,18 +109,18 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const mainNavItems: NavItem[] = [
         {
-            title: 'Overview',
+            title: t('nav.overview'),
             href: dashboardUrl,
             icon: LayoutGrid,
         },
         {
-            title: 'QR Orders',
+            title: t('nav.qrOrders'),
             href: ordersUrl,
             icon: ScanLine,
             badge: newQrOrdersCount,
         },
         {
-            title: 'Cashier',
+            title: t('nav.cashier'),
             href: cashierOrdersUrl,
             icon: ShoppingCart,
         },
@@ -128,28 +131,28 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
 
     const searchablePages = [
         {
-            title: 'Overview',
+            title: t('nav.overview'),
             description: 'View key operational metrics.',
             href: dashboardUrl,
             icon: LayoutGrid,
             keywords: ['overview', 'dashboard'],
         },
         {
-            title: 'Branches',
+            title: t('nav.branches'),
             description: 'Manage restaurant branches.',
             href: withBranchScope(branchesIndex()),
             icon: Building2,
             keywords: ['branch'],
         },
         {
-            title: 'Tables',
+            title: t('nav.tables'),
             description: 'Manage tables and seating.',
             href: withBranchScope(diningTablesIndex()),
             icon: Table,
             keywords: ['table'],
         },
         {
-            title: 'Menu',
+            title: t('nav.menu'),
             description: 'Manage menu categories and items.',
             href: withBranchScope(menuIndex()),
             icon: NotebookText,
@@ -158,7 +161,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         ...(canManagePromos
             ? [
                   {
-                      title: 'Promos',
+                      title: t('nav.promos'),
                       description:
                           'Manage vouchers, bundles, bonus items, and repeat-order campaigns.',
                       href: withBranchScope(promosIndex()),
@@ -174,28 +177,28 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
               ]
             : []),
         {
-            title: 'QR Orders',
+            title: t('nav.qrOrders'),
             description: 'Monitor orders from the QR menu.',
             href: ordersUrl,
             icon: ScanLine,
             keywords: ['order', 'qr'],
         },
         {
-            title: 'Cashier Orders',
+            title: t('nav.cashier'),
             description: 'Create direct cashier orders without QR scanning.',
             href: cashierOrdersUrl,
             icon: ShoppingCart,
             keywords: ['cashier', 'order'],
         },
         {
-            title: 'Kitchen Board',
+            title: t('nav.kitchen'),
             description: 'Process the kitchen order queue.',
             href: withBranchScope(kitchenIndex()),
             icon: UtensilsCrossed,
             keywords: ['kitchen'],
         },
         {
-            title: 'Payments',
+            title: t('nav.payments'),
             description: 'Manage payments and transaction history.',
             href: paymentsUrl,
             icon: BadgeDollarSign,
@@ -204,7 +207,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         ...(canManageTaxSettings
             ? [
                   {
-                      title: 'Tax & Service',
+                      title: t('nav.taxService'),
                       description:
                           'Manage tax and service charge rates by branch.',
                       href: withBranchScope(taxServiceChargeIndex()),
@@ -216,42 +219,36 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         ...(canManageSupplyChain
             ? [
                   {
-                      title: 'Ingredients',
+                      title: t('nav.ingredients'),
                       description:
                           'Monitor ingredients, suppliers, and minimum stock by branch.',
                       href: withBranchScope(supplyChainIngredientsIndex()),
                       icon: Package,
-                      keywords: [
-                          'supply chain',
-                          'stock',
-                          'ingredient',
-                      ],
+                      keywords: ['supply chain', 'stock', 'ingredient'],
                   },
                   {
-                      title: 'Recipes',
-                      description:
-                          'Configure ingredient usage per menu item.',
+                      title: t('nav.recipes'),
+                      description: 'Configure ingredient usage per menu item.',
                       href: withBranchScope(supplyChainRecipesIndex()),
                       icon: ChefHat,
                       keywords: ['recipe', 'menu'],
                   },
                   {
-                      title: 'Supplier',
+                      title: t('nav.supplier'),
                       description: 'Manage ingredient vendors by branch.',
                       href: withBranchScope(suppliersIndex()),
                       icon: Truck,
                       keywords: ['supplier', 'vendor'],
                   },
                   {
-                      title: 'Stock Moves',
-                      description:
-                          'Review ingredient stock movement history.',
+                      title: t('nav.stockMoves'),
+                      description: 'Review ingredient stock movement history.',
                       href: withBranchScope(stockTransactionsIndex()),
                       icon: ArrowLeftRight,
                       keywords: ['ledger', 'stock transaction'],
                   },
                   {
-                      title: 'Supply Chain Reports',
+                      title: t('nav.scReports'),
                       description:
                           'Review stock value, low stock items, suppliers, and ingredient usage.',
                       href: withBranchScope(supplyChainReportsIndex()),
@@ -269,7 +266,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
         ...(canViewReports
             ? [
                   {
-                      title: 'Reports',
+                      title: t('nav.reports'),
                       description:
                           'Monitor revenue, transactions, and branch performance.',
                       href: reportsUrl,
@@ -346,7 +343,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                         prefetch
                         className="flex items-center space-x-2 lg:hidden"
                     >
-                        <AppLogo />
+                        <AppLogo src={branding?.logo_url} />
                     </Link>
 
                     {/* Desktop Navigation */}
@@ -374,7 +371,7 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                             )}
                                             {item.title}
                                             {item.badge && item.badge > 0 ? (
-                                                <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-[#b11226] px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white">
+                                                <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--qrasa-brand-primary)] px-1.5 py-0.5 text-[10px] leading-none font-semibold text-white">
                                                     {item.badge > 99
                                                         ? '99+'
                                                         : item.badge}

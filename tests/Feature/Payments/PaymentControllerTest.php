@@ -130,3 +130,31 @@ test('inertia payment submission stays on payment page and flashes receipt url',
         ->assertRedirect(route('payments.index'))
         ->assertSessionHas('inertia.flash_data.receiptUrl', route('payments.receipt', $payment));
 });
+
+test('payment receipt uses branch receipt logo', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'primary_color' => '#123abc',
+        'receipt_logo_path' => 'branch-branding/receipt.png',
+    ]);
+    /** @var Order $order */
+    $order = createOrder(OrderStatus::Confirmed->value, $branch);
+    /** @var Payment $payment */
+    $payment = Payment::query()->create([
+        'order_id' => $order->id,
+        'method' => 'cash',
+        'status' => 'paid',
+        'amount' => $order->total_amount,
+        'reference' => 'CASH-RECEIPT',
+        'paid_at' => now(),
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('payments.receipt', $payment))
+        ->assertOk()
+        ->assertSee('/storage/branch-branding/receipt.png', false)
+        ->assertSee('--brand: #123abc', false);
+});

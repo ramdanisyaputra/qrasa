@@ -13,9 +13,14 @@ export function AppContent({ variant = 'sidebar', children, ...props }: Props) {
             <SidebarInset
                 {...props}
                 className={cn(
-                    'bg-[radial-gradient(circle_at_top,_#fff_0%,_#fff_42%,_#fdf1f4_100%)]',
+                    'bg-white',
                     props.className,
                 )}
+                style={{
+                    background:
+                        'radial-gradient(circle at top, #fff 0%, #fff 42%, var(--qrasa-brand-page) 100%)',
+                    ...props.style,
+                }}
             >
                 {children}
             </SidebarInset>

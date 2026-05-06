@@ -144,14 +144,14 @@ class IngredientController extends Controller
             $inventoryLedgerService->recordManualAdjustment(
                 ingredient: $ingredient,
                 quantityChange: $initialStockQuantity,
-                notes: 'Initial ingredient stock.',
+                notes: __('Initial ingredient stock.'),
                 createdByUserId: $request->user()?->id,
             );
         }
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Ingredient created.',
+            'message' => __('Ingredient created.'),
         ]);
 
         return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
@@ -185,7 +185,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Ingredient updated.',
+            'message' => __('Ingredient updated.'),
         ]);
 
         return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
@@ -208,7 +208,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Ingredient stock adjusted.',
+            'message' => __('Ingredient stock adjusted.'),
         ]);
 
         return to_route('supply-chain.ingredients.index', BranchUrlScope::query((int) $ingredient->branch_id));
@@ -224,7 +224,7 @@ class IngredientController extends Controller
         if ($ingredient->recipeIngredients()->exists() || $ingredient->stockTransactions()->exists()) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => 'This ingredient is already used in recipes or stock history. Deactivate it if it is no longer used.',
+                'message' => __('This ingredient is already used in recipes or stock history. Deactivate it if it is no longer used.'),
             ]);
 
             return to_route('supply-chain.ingredients.index', BranchUrlScope::query((int) $ingredient->branch_id));
@@ -235,7 +235,7 @@ class IngredientController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Ingredient deleted.',
+            'message' => __('Ingredient deleted.'),
         ]);
 
         return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branchId));

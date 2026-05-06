@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Branch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 
@@ -24,6 +25,32 @@ test('qr order status page uses public token in route binding', function () {
             ->where('order.public_token', $order->public_token)
             ->where('order.tax_amount', 3500)
             ->where('order.service_amount', 1500)
+        );
+});
+
+test('qr order status page receives branch branding', function () {
+    $branch = Branch::factory()->create([
+        'primary_color' => '#123abc',
+        'secondary_color' => '#456def',
+        'logo_path' => 'branch-branding/logo.png',
+        'receipt_logo_path' => 'branch-branding/receipt.png',
+        'guest_language' => 'id',
+    ]);
+    $order = createOrder('new', $branch);
+    $table = $order->diningTable()->firstOrFail();
+
+    $this->get(route('qr-orders.show', [
+        'dining_table' => $table->qr_token,
+        'order' => $order->public_token,
+    ]))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('qr/order-status')
+            ->where('branding.primary_color', '#123abc')
+            ->where('branding.secondary_color', '#456def')
+            ->where('branding.logo_url', '/storage/branch-branding/logo.png')
+            ->where('branding.receipt_logo_url', '/storage/branch-branding/receipt.png')
+            ->where('branding.guest_language', 'id')
         );
 });
 

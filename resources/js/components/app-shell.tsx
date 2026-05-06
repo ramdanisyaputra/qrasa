@@ -1,8 +1,11 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { AppLocalizationBridge } from '@/components/app-localization-bridge';
+import { BrandHead } from '@/components/brand-head';
 import { SidebarProvider } from '@/components/ui/sidebar';
-import type { AppVariant } from '@/types';
+import { branchBrandThemeStyle } from '@/lib/brand-theme';
+import type { AppVariant, BranchBranding } from '@/types';
 
 type Props = {
     children: ReactNode;
@@ -10,7 +13,9 @@ type Props = {
 };
 
 export function AppShell({ children, variant = 'sidebar' }: Props) {
-    const isOpen = usePage().props.sidebarOpen;
+    const page = usePage();
+    const isOpen = page.props.sidebarOpen;
+    const branding = page.props.branding as BranchBranding | undefined;
     const pageScrollTimeout = useRef<ReturnType<typeof setTimeout> | null>(
         null,
     );
@@ -43,10 +48,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
             document.removeEventListener('scroll', handlePageScroll, {
                 capture: true,
             });
-            root.classList.remove(
-                'qrasa-page-scrollbar',
-                'is-page-scrolling',
-            );
+            root.classList.remove('qrasa-page-scrollbar', 'is-page-scrolling');
 
             if (pageScrollTimeout.current !== null) {
                 clearTimeout(pageScrollTimeout.current);
@@ -56,9 +58,25 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
 
     if (variant === 'header') {
         return (
-            <div className="flex min-h-screen w-full flex-col">{children}</div>
+            <div
+                className="qrasa-brand-theme flex min-h-screen w-full flex-col"
+                style={branchBrandThemeStyle(branding)}
+            >
+                <BrandHead branding={branding} />
+                <AppLocalizationBridge />
+                {children}
+            </div>
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return (
+        <div
+            className="qrasa-brand-theme min-h-screen"
+            style={branchBrandThemeStyle(branding)}
+        >
+            <BrandHead branding={branding} />
+            <AppLocalizationBridge />
+            <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>
+        </div>
+    );
 }

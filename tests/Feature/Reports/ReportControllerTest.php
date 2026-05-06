@@ -77,7 +77,7 @@ test('owner can view reports page with branch metrics', function () {
             ->where('summary.total_orders', 1)
             ->where('summary.paid_orders', 1)
             ->where('summary.total_transactions', 1)
-            ->where('statusBreakdown.0.label', 'Selesai')
+            ->where('statusBreakdown.0.label', 'Completed')
             ->where('channelBreakdown.0.label', 'QR Menu')
             ->where('orderSourceBreakdown.0.label', 'QR Menu')
             ->where('paymentMethods.0.label', 'QRIS')
@@ -143,9 +143,9 @@ test('owner can open reports page with default date filters', function () {
             ->where('summary.total_orders', 1)
             ->where('summary.paid_orders', 1)
             ->where('summary.total_transactions', 1)
-            ->where('channelBreakdown.0.label', 'Kasir')
+            ->where('channelBreakdown.0.label', 'Cashier')
             ->where('orderSourceBreakdown.0.label', 'Gojek')
-            ->where('paymentMethods.0.label', 'Tunai')
+            ->where('paymentMethods.0.label', 'Cash')
             ->where('topItems.0.item_name', 'Mie Ayam Bakso')
         );
 });

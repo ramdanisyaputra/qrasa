@@ -16,6 +16,7 @@
             $seoKeywords = 'qrasa, ai restaurant pos, restaurant berbasis ai, ai restaurant app indonesia, restaurant qr menu, restaurant pos app indonesia, kitchen display system, restaurant cashier system, digital table ordering, restaurant reports, restaurant ingredient stock, owner ai assistant';
             $ogImage = asset('img/logo.png');
             $robots = $isMarketingPage ? 'index, follow, max-image-preview:large' : 'noindex, nofollow, noarchive';
+            $inLanguage = app()->getLocale() === 'id' ? 'id-ID' : 'en-US';
             $organizationJsonLd = [
                 '@context' => 'https://schema.org',
                 '@type' => 'Organization',
@@ -27,7 +28,7 @@
                     'contactType' => 'sales',
                     'email' => 'sales@qrasa.app',
                     'areaServed' => 'ID',
-                    'availableLanguage' => ['id'],
+                    'availableLanguage' => ['en', 'id'],
                 ]],
             ];
             $websiteJsonLd = [
@@ -35,7 +36,7 @@
                 '@type' => 'WebSite',
                 'name' => $siteName,
                 'url' => $siteUrl,
-                'inLanguage' => 'id-ID',
+                'inLanguage' => $inLanguage,
                 'description' => $seoDescription,
             ];
             $softwareJsonLd = [
@@ -45,7 +46,7 @@
                 'url' => $siteUrl,
                 'applicationCategory' => 'BusinessApplication',
                 'operatingSystem' => 'Web',
-                'inLanguage' => 'id-ID',
+                'inLanguage' => $inLanguage,
                 'description' => $seoDescription,
                 'featureList' => [
                     'QR menu ordering',

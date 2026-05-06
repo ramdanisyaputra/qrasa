@@ -3,6 +3,8 @@
 use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\Models\Role;
 
@@ -65,6 +67,54 @@ test('owners can update branch currency', function () {
         'name' => 'Branch Currency Baru',
         'currency_code' => 'SGD',
     ]);
+});
+
+test('owners can save branch branding settings', function () {
+    Storage::fake('public');
+
+    $owner = User::factory()->create();
+
+    $response = $this
+        ->actingAs($owner)
+        ->post(route('branches.store'), [
+            'name' => 'Branch Brand',
+            'phone' => '081234567890',
+            'address' => 'Brand address',
+            'currency_code' => 'IDR',
+            'primary_color' => '#123abc',
+            'secondary_color' => '#456def',
+            'guest_language' => 'id',
+            'logo' => UploadedFile::fake()->image('logo.png'),
+            'receipt_logo' => UploadedFile::fake()->image('receipt.png'),
+            'is_active' => true,
+        ]);
+
+    $response->assertRedirect(route('branches.index'));
+
+    $branch = Branch::query()
+        ->where('user_id', $owner->id)
+        ->where('name', 'Branch Brand')
+        ->firstOrFail();
+
+    expect($branch->primary_color)->toBe('#123abc');
+    expect($branch->secondary_color)->toBe('#456def');
+    expect($branch->guest_language)->toBe('id');
+    expect($branch->logo_path)->not->toBeNull();
+    expect($branch->receipt_logo_path)->not->toBeNull();
+
+    Storage::disk('public')->assertExists($branch->logo_path);
+    Storage::disk('public')->assertExists($branch->receipt_logo_path);
+
+    $this->actingAs($owner)
+        ->get(route('branches.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('branches.0.primary_color', '#123abc')
+            ->where('branches.0.secondary_color', '#456def')
+            ->where('branches.0.guest_language', 'id')
+            ->where('branches.0.logo_url', '/storage/'.$branch->logo_path)
+            ->where('branches.0.receipt_logo_url', '/storage/'.$branch->receipt_logo_path)
+        );
 });
 
 test('owner role cannot see branches owned by another owner', function () {

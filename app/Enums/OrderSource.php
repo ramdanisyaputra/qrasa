@@ -15,12 +15,6 @@ enum OrderSource: string
      */
     public function label(): string
     {
-        return match ($this) {
-            self::QrMenu => 'QR Menu',
-            self::Manual => 'Dine In',
-            self::TakeAway => 'Take Away',
-            self::Gojek => 'Gojek',
-            self::Grab => 'Grab',
-        };
+        return (string) __('ui.order_source.'.$this->value);
     }
 }

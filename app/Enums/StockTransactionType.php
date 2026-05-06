@@ -17,14 +17,6 @@ enum StockTransactionType: string
      */
     public function label(): string
     {
-        return match ($this) {
-            self::PurchaseIn => 'Purchase In',
-            self::OrderDeduction => 'Order Deduction',
-            self::ManualAdjust => 'Manual Adjustment',
-            self::Waste => 'Waste',
-            self::StockOpname => 'Stock Opname',
-            self::TransferIn => 'Transfer In',
-            self::TransferOut => 'Transfer Out',
-        };
+        return (string) __('ui.stock_transaction_type.'.$this->value);
     }
 }

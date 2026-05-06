@@ -280,6 +280,24 @@ const branchAccessRows = [
         roles: ['Owner', 'Supply', 'Kitchen'],
         note: 'Stock and recipes',
     },
+    {
+        branch: 'Mall',
+        focus: 'High-traffic outlet',
+        roles: ['Owner', 'Manager', 'Cashier', 'Kitchen'],
+        note: 'Peak-hour controls',
+    },
+    {
+        branch: 'Campus',
+        focus: 'Fast-service outlet',
+        roles: ['Owner', 'Manager', 'Cashier'],
+        note: 'Quick counter sales',
+    },
+    {
+        branch: 'Central',
+        focus: 'Admin-led outlet',
+        roles: ['Owner', 'Manager', 'Supply'],
+        note: 'Role-limited tools',
+    },
 ];
 
 const advancedFeatures: FeatureCard[] = [
@@ -1566,7 +1584,7 @@ export default function Welcome({
 
                             <motion.div
                                 variants={itemVariants}
-                                className="self-start rounded-[2rem] border border-[#e7ebf0] bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)] p-5 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.45)] sm:p-6"
+                                className="h-full rounded-[2rem] border border-[#e7ebf0] bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)] p-5 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.45)] sm:p-6"
                             >
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                     <div className="space-y-2">

@@ -24,9 +24,17 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
-import { useCurrencyFormatter } from '@/lib/currency';
+import { buildBrandChartColors } from '@/lib/brand-chart';
+import { formatCurrency, useCurrencyFormatter } from '@/lib/currency';
+import type { CurrencyContext } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { dashboard } from '@/routes';
+import type { BranchBranding } from '@/types';
+
+type MoneyByCurrencyPoint = {
+    currency_code: string;
+    amount: number;
+};
 
 type DashboardMetrics = {
     incoming_orders: number;
@@ -36,8 +44,12 @@ type DashboardMetrics = {
     active_tables: number;
     total_tables: number;
     gross_today: number;
+    gross_today_by_currency: MoneyByCurrencyPoint[];
     order_value_today: number;
+    order_value_today_by_currency: MoneyByCurrencyPoint[];
     unpaid_order_value_today: number;
+    unpaid_order_value_today_by_currency: MoneyByCurrencyPoint[];
+    is_mixed_currency_scope: boolean;
     order_sla_percent: number | null;
     sla_target_minutes: number;
 };
@@ -45,11 +57,15 @@ type DashboardMetrics = {
 type BranchOption = {
     id: number;
     name: string;
+    slug?: string | null;
+    currency_code: string;
 };
 
 type SelectedBranch = {
     id: number;
     name: string;
+    slug?: string | null;
+    currency_code: string;
 } | null;
 
 type DashboardFilters = {
@@ -61,6 +77,7 @@ type OverviewTrendPoint = {
     date: string;
     label: string;
     gross_revenue: number;
+    gross_revenue_by_currency: MoneyByCurrencyPoint[];
     orders_count: number;
 };
 
@@ -75,11 +92,13 @@ type ChannelBreakdownPoint = {
     label: string;
     orders_count: number;
     gross_revenue: number;
+    gross_revenue_by_currency: MoneyByCurrencyPoint[];
 };
 
 type BranchPerformancePoint = {
     branch_id: number;
     branch_name: string;
+    currency_code: string;
     orders_count: number;
     gross_revenue: number;
 };
@@ -122,6 +141,8 @@ type SharedProps = {
             id: number;
         };
     };
+    branding: BranchBranding;
+    currency: CurrencyContext;
 };
 
 type OperationsUpdatedPayload = {
@@ -130,15 +151,6 @@ type OperationsUpdatedPayload = {
     reason: string;
     updated_at: string;
 };
-
-const chartColors = [
-    '#b11226',
-    '#2754c5',
-    '#0d8f4a',
-    '#c97a13',
-    '#ef5c70',
-    '#7a52d0',
-];
 
 const numberFormatter = new Intl.NumberFormat('id-ID');
 
@@ -151,6 +163,43 @@ const statusBadgeClass: Record<string, string> = {
     completed: 'bg-emerald-700 text-white',
     cancelled: 'bg-rose-600 text-white',
 };
+
+const visibleMoneyBreakdown = (
+    amounts: MoneyByCurrencyPoint[],
+): MoneyByCurrencyPoint[] => amounts.filter((point) => point.amount !== 0);
+
+function MoneyBreakdown({
+    amounts,
+    formatMoney,
+    valueClassName = 'text-2xl font-semibold text-[#1d1d1d]',
+    emptyLabel = 'No money recorded',
+}: {
+    amounts: MoneyByCurrencyPoint[];
+    formatMoney: (amount: number, currencyCode?: string | null) => string;
+    valueClassName?: string;
+    emptyLabel?: string;
+}) {
+    const visibleAmounts = visibleMoneyBreakdown(amounts);
+
+    if (visibleAmounts.length === 0) {
+        return <p className={valueClassName}>{emptyLabel}</p>;
+    }
+
+    return (
+        <div className="mt-2 space-y-1">
+            {visibleAmounts.map((point) => (
+                <p key={point.currency_code} className={valueClassName}>
+                    {formatMoney(point.amount, point.currency_code)}
+                </p>
+            ))}
+            {visibleAmounts.length > 1 ? (
+                <p className="text-xs font-medium text-neutral-500">
+                    Separated by branch currency
+                </p>
+            ) : null}
+        </div>
+    );
+}
 
 function MetricCard({
     icon,
@@ -230,10 +279,54 @@ export default function DashboardPage() {
         branchPerformance,
         liveOrders,
         statusProgress,
+        branding,
+        currency,
         auth: {
             user: { id: userId },
         },
     } = usePage<PageProps & SharedProps>().props;
+    const formatScopedMoney = useMemo(
+        () =>
+            (amount: number, currencyCode?: string | null): string =>
+                formatCurrency(
+                    amount,
+                    currencyCode ?? currency?.code,
+                    currency?.locale,
+                ),
+        [currency?.code, currency?.locale],
+    );
+    const formatMoneyBreakdown = useMemo(
+        () =>
+            (amounts: MoneyByCurrencyPoint[]): string => {
+                const visibleAmounts = visibleMoneyBreakdown(amounts);
+
+                if (visibleAmounts.length === 0) {
+                    return '0';
+                }
+
+                return visibleAmounts
+                    .map((point) =>
+                        formatScopedMoney(point.amount, point.currency_code),
+                    )
+                    .join(' + ');
+            },
+        [formatScopedMoney],
+    );
+    const chartColors = useMemo(
+        () =>
+            buildBrandChartColors(
+                branding.primary_color,
+                branding.secondary_color,
+            ),
+        [branding.primary_color, branding.secondary_color],
+    );
+    const chartPalette = chartColors.palette;
+    const primaryChartColor = chartColors.primary;
+    const secondaryChartColor = chartColors.secondary;
+    const revenueBarColor = chartColors.mutedPrimary;
+    const chartGridColor = chartColors.grid;
+    const progressTrackColor = chartColors.track;
+    const isMixedCurrencyScope = metrics.is_mixed_currency_scope;
 
     useEffect(() => {
         const echo = getEcho();
@@ -314,6 +407,37 @@ export default function DashboardPage() {
         [branchPerformance],
     );
 
+    const showBranchComparison =
+        filters.show_all_branches && branchPerformance.length > 1;
+
+    const topPerformanceCaption = useMemo(() => {
+        if (showBranchComparison && topBranch) {
+            if (isMixedCurrencyScope) {
+                return `${numberFormatter.format(topBranch.orders_count)} orders in 7 days • ${formatScopedMoney(topBranch.gross_revenue, topBranch.currency_code)}`;
+            }
+
+            return `${currencyFormatter.format(topBranch.gross_revenue)} in 7 days`;
+        }
+
+        if (topChannel) {
+            const channelValue = isMixedCurrencyScope
+                ? formatMoneyBreakdown(topChannel.gross_revenue_by_currency)
+                : currencyFormatter.format(topChannel.gross_revenue);
+
+            return `${numberFormatter.format(topChannel.orders_count)} orders • value ${channelValue} in 7 days`;
+        }
+
+        return 'No dominant transactions';
+    }, [
+        currencyFormatter,
+        formatMoneyBreakdown,
+        formatScopedMoney,
+        isMixedCurrencyScope,
+        showBranchComparison,
+        topBranch,
+        topChannel,
+    ]);
+
     const totalOrdersLastTwelveHours = useMemo(
         () => hourlyOrders.reduce((sum, point) => sum + point.orders_count, 0),
         [hourlyOrders],
@@ -324,10 +448,10 @@ export default function DashboardPage() {
         [statusProgress],
     );
 
-    const showBranchComparison =
-        filters.show_all_branches && branchPerformance.length > 1;
     const hasOverviewTrend = overviewTrend.some(
-        (point) => point.gross_revenue > 0 || point.orders_count > 0,
+        (point) =>
+            (isMixedCurrencyScope ? point.orders_count : point.gross_revenue) >
+                0 || point.orders_count > 0,
     );
     const hasHourlyOrders = hourlyOrders.some(
         (point) => point.orders_count > 0,
@@ -381,21 +505,46 @@ export default function DashboardPage() {
                                 <p className="text-xs text-neutral-500">
                                     Paid revenue today
                                 </p>
-                                <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
-                                    {currencyFormatter.format(
-                                        metrics.gross_today,
-                                    )}
-                                </p>
-                                <p className="mt-1 text-xs text-neutral-500">
-                                    Order value today{' '}
-                                    {currencyFormatter.format(
-                                        metrics.order_value_today,
-                                    )}{' '}
-                                    • unpaid{' '}
-                                    {currencyFormatter.format(
-                                        metrics.unpaid_order_value_today,
-                                    )}
-                                </p>
+                                {isMixedCurrencyScope ? (
+                                    <>
+                                        <MoneyBreakdown
+                                            amounts={
+                                                metrics.gross_today_by_currency
+                                            }
+                                            formatMoney={formatScopedMoney}
+                                            valueClassName="text-xl font-semibold text-[#1d1d1d]"
+                                            emptyLabel="No paid revenue"
+                                        />
+                                        <p className="mt-2 text-xs leading-5 text-neutral-500">
+                                            Order value{' '}
+                                            {formatMoneyBreakdown(
+                                                metrics.order_value_today_by_currency,
+                                            )}
+                                            ; unpaid{' '}
+                                            {formatMoneyBreakdown(
+                                                metrics.unpaid_order_value_today_by_currency,
+                                            )}
+                                        </p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className="mt-2 text-2xl font-semibold text-[#1d1d1d]">
+                                            {currencyFormatter.format(
+                                                metrics.gross_today,
+                                            )}
+                                        </p>
+                                        <p className="mt-1 text-xs text-neutral-500">
+                                            Order value today{' '}
+                                            {currencyFormatter.format(
+                                                metrics.order_value_today,
+                                            )}{' '}
+                                            • unpaid{' '}
+                                            {currencyFormatter.format(
+                                                metrics.unpaid_order_value_today,
+                                            )}
+                                        </p>
+                                    </>
+                                )}
                             </div>
 
                             <div className="rounded-2xl border border-[#f0d3d8] bg-white px-5 py-4">
@@ -435,17 +584,11 @@ export default function DashboardPage() {
                                 </p>
                                 <p className="mt-2 text-lg font-semibold text-[#1d1d1d]">
                                     {showBranchComparison
-                                        ? (topBranch?.branch_name ??
-                                          'No data')
-                                        : (topChannel?.label ??
-                                          'No data')}
+                                        ? (topBranch?.branch_name ?? 'No data')
+                                        : (topChannel?.label ?? 'No data')}
                                 </p>
                                 <p className="mt-1 text-xs text-neutral-500">
-                                    {showBranchComparison && topBranch
-                                        ? `${currencyFormatter.format(topBranch.gross_revenue)} in 7 days`
-                                        : topChannel
-                                          ? `${numberFormatter.format(topChannel.orders_count)} orders • value ${currencyFormatter.format(topChannel.gross_revenue)} in 7 days`
-                                          : 'No dominant transactions'}
+                                    {topPerformanceCaption}
                                 </p>
                             </div>
                         </div>
@@ -481,92 +624,168 @@ export default function DashboardPage() {
 
                 <section className="grid gap-6 xl:grid-cols-[1.45fr_0.95fr]">
                     <ChartCard
-                        title="Paid Revenue and Orders Over the Last 7 Days"
-                        description={`Bar shows payments that already paid, line shows incoming orders for ${activeScopeLabel.toLowerCase()}.`}
+                        title={
+                            isMixedCurrencyScope
+                                ? 'Orders Over the Last 7 Days'
+                                : 'Paid Revenue and Orders Over the Last 7 Days'
+                        }
+                        description={
+                            isMixedCurrencyScope
+                                ? `Revenue is separated by branch currency, so this chart uses order count for ${activeScopeLabel.toLowerCase()}.`
+                                : `Bar shows payments that already paid, line shows incoming orders for ${activeScopeLabel.toLowerCase()}.`
+                        }
                     >
                         {hasOverviewTrend ? (
-                            <ResponsiveContainer width="100%" height={320}>
-                                <ComposedChart
-                                    data={overviewTrend}
-                                    margin={{
-                                        top: 8,
-                                        right: 12,
-                                        left: 0,
-                                        bottom: 8,
-                                    }}
-                                >
-                                    <CartesianGrid
-                                        strokeDasharray="3 3"
-                                        stroke="#f3d9de"
-                                        vertical={false}
-                                    />
-                                    <XAxis
-                                        dataKey="label"
-                                        tick={{ fill: '#6b7280', fontSize: 12 }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                    />
-                                    <YAxis
-                                        yAxisId="left"
-                                        tick={{ fill: '#6b7280', fontSize: 12 }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                        tickFormatter={(value) =>
-                                            currencyCompactFormatter.format(
-                                                Number(value),
-                                            )
-                                        }
-                                    />
-                                    <YAxis
-                                        yAxisId="right"
-                                        orientation="right"
-                                        tick={{ fill: '#6b7280', fontSize: 12 }}
-                                        axisLine={false}
-                                        tickLine={false}
-                                        allowDecimals={false}
-                                    />
-                                    <Tooltip
-                                        formatter={(value, name) => {
-                                            if (
-                                                name === 'Paid revenue'
-                                            ) {
+                            isMixedCurrencyScope ? (
+                                <ResponsiveContainer width="100%" height={320}>
+                                    <BarChart
+                                        data={overviewTrend}
+                                        margin={{
+                                            top: 8,
+                                            right: 12,
+                                            left: 0,
+                                            bottom: 8,
+                                        }}
+                                    >
+                                        <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            stroke={chartGridColor}
+                                            vertical={false}
+                                        />
+                                        <XAxis
+                                            dataKey="label"
+                                            tick={{
+                                                fill: '#6b7280',
+                                                fontSize: 12,
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                        />
+                                        <YAxis
+                                            tick={{
+                                                fill: '#6b7280',
+                                                fontSize: 12,
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            allowDecimals={false}
+                                        />
+                                        <Tooltip
+                                            formatter={(value) => [
+                                                `${numberFormatter.format(Number(value))} orders`,
+                                                'Order count',
+                                            ]}
+                                            labelFormatter={(_, payload) =>
+                                                payload?.[0]?.payload?.date ??
+                                                ''
+                                            }
+                                        />
+                                        <Bar
+                                            dataKey="orders_count"
+                                            name="Order count"
+                                            radius={[10, 10, 0, 0]}
+                                            fill={primaryChartColor}
+                                        />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <ResponsiveContainer width="100%" height={320}>
+                                    <ComposedChart
+                                        data={overviewTrend}
+                                        margin={{
+                                            top: 8,
+                                            right: 12,
+                                            left: 0,
+                                            bottom: 8,
+                                        }}
+                                    >
+                                        <CartesianGrid
+                                            strokeDasharray="3 3"
+                                            stroke={chartGridColor}
+                                            vertical={false}
+                                        />
+                                        <XAxis
+                                            dataKey="label"
+                                            tick={{
+                                                fill: '#6b7280',
+                                                fontSize: 12,
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                        />
+                                        <YAxis
+                                            yAxisId="left"
+                                            tick={{
+                                                fill: '#6b7280',
+                                                fontSize: 12,
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            tickFormatter={(value) =>
+                                                currencyCompactFormatter.format(
+                                                    Number(value),
+                                                )
+                                            }
+                                        />
+                                        <YAxis
+                                            yAxisId="right"
+                                            orientation="right"
+                                            tick={{
+                                                fill: '#6b7280',
+                                                fontSize: 12,
+                                            }}
+                                            axisLine={false}
+                                            tickLine={false}
+                                            allowDecimals={false}
+                                        />
+                                        <Tooltip
+                                            formatter={(value, name) => {
+                                                if (name === 'Paid revenue') {
+                                                    return [
+                                                        currencyFormatter.format(
+                                                            Number(value),
+                                                        ),
+                                                        name,
+                                                    ];
+                                                }
+
                                                 return [
-                                                    currencyFormatter.format(
-                                                        Number(value),
-                                                    ),
+                                                    `${numberFormatter.format(Number(value))} order`,
                                                     name,
                                                 ];
+                                            }}
+                                            labelFormatter={(_, payload) =>
+                                                payload?.[0]?.payload?.date ??
+                                                ''
                                             }
-
-                                            return [
-                                                `${numberFormatter.format(Number(value))} order`,
-                                                name,
-                                            ];
-                                        }}
-                                        labelFormatter={(_, payload) =>
-                                            payload?.[0]?.payload?.date ?? ''
-                                        }
-                                    />
-                                    <Legend />
-                                    <Bar
-                                        yAxisId="left"
-                                        dataKey="gross_revenue"
-                                        name="Paid revenue"
-                                        radius={[10, 10, 0, 0]}
-                                        fill="#f1a1ad"
-                                    />
-                                    <Line
-                                        yAxisId="right"
-                                        type="monotone"
-                                        dataKey="orders_count"
-                                        name="Order count"
-                                        stroke="#b11226"
-                                        strokeWidth={3}
-                                        dot={{ r: 4, fill: '#b11226' }}
-                                        activeDot={{ r: 6 }}
-                                    />
-                                </ComposedChart>
-                            </ResponsiveContainer>
+                                        />
+                                        <Legend />
+                                        <Bar
+                                            yAxisId="left"
+                                            dataKey="gross_revenue"
+                                            name="Paid revenue"
+                                            radius={[10, 10, 0, 0]}
+                                            fill={revenueBarColor}
+                                        />
+                                        <Line
+                                            yAxisId="right"
+                                            type="monotone"
+                                            dataKey="orders_count"
+                                            name="Order count"
+                                            stroke={primaryChartColor}
+                                            strokeWidth={3}
+                                            dot={{
+                                                r: 4,
+                                                fill: primaryChartColor,
+                                            }}
+                                            activeDot={{
+                                                r: 6,
+                                                fill: primaryChartColor,
+                                            }}
+                                        />
+                                    </ComposedChart>
+                                </ResponsiveContainer>
+                            )
                         ) : (
                             <ChartEmptyState message="No orders or paid payments in the last 7 days." />
                         )}
@@ -594,9 +813,9 @@ export default function DashboardPage() {
                                                 <Cell
                                                     key={entry.channel}
                                                     fill={
-                                                        chartColors[
+                                                        chartPalette[
                                                             index %
-                                                                chartColors.length
+                                                                chartPalette.length
                                                         ]
                                                     }
                                                 />
@@ -643,7 +862,7 @@ export default function DashboardPage() {
                                 >
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#f3d9de"
+                                        stroke={chartGridColor}
                                         vertical={false}
                                     />
                                     <XAxis
@@ -671,7 +890,7 @@ export default function DashboardPage() {
                                     <Bar
                                         dataKey="orders_count"
                                         radius={[10, 10, 0, 0]}
-                                        fill="#b11226"
+                                        fill={primaryChartColor}
                                     />
                                 </BarChart>
                             </ResponsiveContainer>
@@ -700,9 +919,9 @@ export default function DashboardPage() {
                                                 className="block size-2.5 rounded-full"
                                                 style={{
                                                     backgroundColor:
-                                                        chartColors[
+                                                        chartPalette[
                                                             index %
-                                                                chartColors.length
+                                                                chartPalette.length
                                                         ],
                                                 }}
                                             />
@@ -717,10 +936,20 @@ export default function DashboardPage() {
                                             orders
                                         </span>
                                     </div>
-                                    <div className="h-2 rounded-full bg-[#f4e4e7]">
+                                    <div
+                                        className="h-2 rounded-full"
+                                        style={{
+                                            backgroundColor: progressTrackColor,
+                                        }}
+                                    >
                                         <div
-                                            className="h-2 rounded-full bg-[#b11226]"
+                                            className="h-2 rounded-full"
                                             style={{
+                                                backgroundColor:
+                                                    chartPalette[
+                                                        index %
+                                                            chartPalette.length
+                                                    ],
                                                 width: `${progress.percentage}%`,
                                             }}
                                         />
@@ -743,8 +972,16 @@ export default function DashboardPage() {
                 {showBranchComparison ? (
                     <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
                         <ChartCard
-                            title="Branch Performance Over the Last 7 Days"
-                            description="Quickly compare branches to see which ones are most active."
+                            title={
+                                isMixedCurrencyScope
+                                    ? 'Branch Orders Over the Last 7 Days'
+                                    : 'Branch Performance Over the Last 7 Days'
+                            }
+                            description={
+                                isMixedCurrencyScope
+                                    ? 'Branches use different currencies, so the chart compares order volume.'
+                                    : 'Quickly compare branches to see which ones are most active.'
+                            }
                         >
                             {hasBranchPerformance ? (
                                 <ResponsiveContainer width="100%" height={320}>
@@ -760,7 +997,7 @@ export default function DashboardPage() {
                                     >
                                         <CartesianGrid
                                             strokeDasharray="3 3"
-                                            stroke="#f3d9de"
+                                            stroke={chartGridColor}
                                             horizontal={false}
                                         />
                                         <XAxis
@@ -772,9 +1009,13 @@ export default function DashboardPage() {
                                             axisLine={false}
                                             tickLine={false}
                                             tickFormatter={(value) =>
-                                                currencyCompactFormatter.format(
-                                                    Number(value),
-                                                )
+                                                isMixedCurrencyScope
+                                                    ? numberFormatter.format(
+                                                          Number(value),
+                                                      )
+                                                    : currencyCompactFormatter.format(
+                                                          Number(value),
+                                                      )
                                             }
                                         />
                                         <YAxis
@@ -790,7 +1031,10 @@ export default function DashboardPage() {
                                         />
                                         <Tooltip
                                             formatter={(value, name) => {
-                                                if (name === 'Revenue') {
+                                                if (
+                                                    name === 'Revenue' &&
+                                                    !isMixedCurrencyScope
+                                                ) {
                                                     return [
                                                         currencyFormatter.format(
                                                             Number(value),
@@ -801,16 +1045,24 @@ export default function DashboardPage() {
 
                                                 return [
                                                     `${numberFormatter.format(Number(value))} order`,
-                                                    name,
+                                                    'Orders',
                                                 ];
                                             }}
                                         />
                                         <Legend />
                                         <Bar
-                                            dataKey="gross_revenue"
-                                            name="Revenue"
+                                            dataKey={
+                                                isMixedCurrencyScope
+                                                    ? 'orders_count'
+                                                    : 'gross_revenue'
+                                            }
+                                            name={
+                                                isMixedCurrencyScope
+                                                    ? 'Orders'
+                                                    : 'Revenue'
+                                            }
                                             radius={[0, 10, 10, 0]}
-                                            fill="#b11226"
+                                            fill={secondaryChartColor}
                                         />
                                     </BarChart>
                                 </ResponsiveContainer>
@@ -849,8 +1101,9 @@ export default function DashboardPage() {
                                                 </p>
                                             </div>
                                             <p className="text-sm font-semibold text-[#1d1d1d]">
-                                                {currencyFormatter.format(
+                                                {formatScopedMoney(
                                                     branch.gross_revenue,
+                                                    branch.currency_code,
                                                 )}
                                             </p>
                                         </div>
@@ -868,7 +1121,8 @@ export default function DashboardPage() {
                                 Latest Active Orders
                             </h2>
                             <p className="mt-1 text-sm text-neutral-500">
-                                A quick focus view for orders still moving through operations.
+                                A quick focus view for orders still moving
+                                through operations.
                             </p>
                         </div>
                         <span className="rounded-full border border-[#e9c3cb] px-3 py-1 text-xs font-medium text-neutral-600">
@@ -888,7 +1142,8 @@ export default function DashboardPage() {
                                             <p className="text-sm font-semibold text-[#202020]">
                                                 {order.branch_name ??
                                                     activeScopeLabel}{' '}
-                                                • Table {order.table_code ?? '-'}
+                                                • Table{' '}
+                                                {order.table_code ?? '-'}
                                             </p>
                                             <p className="mt-1 text-xs text-neutral-600">
                                                 {order.items_summary}

@@ -31,7 +31,7 @@ export function NavUser() {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="group rounded-xl border border-white/35 bg-white/95 text-[#7d1120] hover:bg-white data-[state=open]:bg-white"
+                            className="group rounded-xl border border-[color:var(--qrasa-sidebar-border)] bg-[var(--qrasa-sidebar-active-bg)] text-[color:var(--qrasa-sidebar-active-fg)] hover:bg-[var(--qrasa-sidebar-active-bg)] data-[state=open]:bg-[var(--qrasa-sidebar-active-bg)]"
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} />

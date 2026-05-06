@@ -25,6 +25,11 @@ class BranchFactory extends Factory
             'phone' => fake()->numerify('08##########'),
             'address' => fake()->address(),
             'currency_code' => 'IDR',
+            'primary_color' => null,
+            'secondary_color' => null,
+            'logo_path' => null,
+            'receipt_logo_path' => null,
+            'guest_language' => 'en',
             'is_active' => true,
         ];
     }

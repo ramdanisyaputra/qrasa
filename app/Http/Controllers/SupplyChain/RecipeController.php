@@ -165,7 +165,7 @@ class RecipeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Recipe saved.',
+            'message' => __('Recipe saved.'),
         ]);
 
         return to_route('supply-chain.recipes.index', BranchUrlScope::query((int) $menu_item->branch_id, [
@@ -184,7 +184,7 @@ class RecipeController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Recipe deleted.',
+            'message' => __('Recipe deleted.'),
         ]);
 
         return to_route('supply-chain.recipes.index', BranchUrlScope::query((int) $menu_item->branch_id, [

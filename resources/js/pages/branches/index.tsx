@@ -4,10 +4,13 @@ import {
     Building2,
     ChevronDown,
     CircleDollarSign,
+    Image,
+    Languages,
     MapPin,
     Pencil,
     Phone,
     Plus,
+    Palette,
     Trash2,
     Users,
 } from 'lucide-react';
@@ -39,12 +42,13 @@ import {
     store,
     update,
 } from '@/routes/branches';
-import type { Branch, CurrencyOption } from '@/types';
+import type { Branch, CurrencyOption, LanguageOption } from '@/types';
 
 type Props = {
     branches: Branch[];
     currencyOptions: CurrencyOption[];
     defaultCurrencyCode: string;
+    languageOptions: LanguageOption[];
     metrics: {
         total: number;
         active: number;
@@ -56,9 +60,12 @@ export default function BranchesIndex({
     branches,
     currencyOptions,
     defaultCurrencyCode,
+    languageOptions,
     metrics,
     canManageBranches,
 }: Props) {
+    const defaultPrimaryColor = '#b11226';
+    const defaultSecondaryColor = '#8f1020';
     const mobileRowPreviewLimit = 4;
 
     const [branchSearch, setBranchSearch] = useState('');
@@ -195,7 +202,7 @@ export default function BranchesIndex({
                                     </Button>
                                 </DialogTrigger>
 
-                                <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                                <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-3xl">
                                     <DialogHeader>
                                         <DialogTitle>Create Branch</DialogTitle>
                                         <DialogDescription>
@@ -211,6 +218,8 @@ export default function BranchesIndex({
                                             'name',
                                             'phone',
                                             'address',
+                                            'logo',
+                                            'receipt_logo',
                                         ]}
                                         className="grid gap-4 md:grid-cols-2"
                                     >
@@ -256,6 +265,131 @@ export default function BranchesIndex({
                                                     description="Used for menu prices, orders, receipts, reports, promos, and supply costs."
                                                     error={errors.currency_code}
                                                 />
+
+                                                <div className="grid gap-3 rounded-xl border border-[#efd3d8] bg-[#fffafb] p-3 md:col-span-2 md:grid-cols-2">
+                                                    <div className="flex items-center gap-2 md:col-span-2">
+                                                        <Palette className="size-4 text-[#b11226]" />
+                                                        <h3 className="text-sm font-semibold text-[#1d1d1d]">
+                                                            Brand Appearance
+                                                        </h3>
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="primary_color">
+                                                            Primary color
+                                                        </Label>
+                                                        <Input
+                                                            id="primary_color"
+                                                            name="primary_color"
+                                                            type="color"
+                                                            defaultValue={
+                                                                defaultPrimaryColor
+                                                            }
+                                                            className="h-10 p-1"
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors.primary_color
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label htmlFor="secondary_color">
+                                                            Secondary color
+                                                        </Label>
+                                                        <Input
+                                                            id="secondary_color"
+                                                            name="secondary_color"
+                                                            type="color"
+                                                            defaultValue={
+                                                                defaultSecondaryColor
+                                                            }
+                                                            className="h-10 p-1"
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors.secondary_color
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label
+                                                            htmlFor="guest_language"
+                                                            className="inline-flex items-center gap-2"
+                                                        >
+                                                            <Languages className="size-4 text-[#b11226]" />
+                                                            Guest QR language
+                                                        </Label>
+                                                        <select
+                                                            id="guest_language"
+                                                            name="guest_language"
+                                                            defaultValue="en"
+                                                            className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                        >
+                                                            {languageOptions.map(
+                                                                (option) => (
+                                                                    <option
+                                                                        key={
+                                                                            option.code
+                                                                        }
+                                                                        value={
+                                                                            option.code
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            option.label
+                                                                        }
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                        <InputError
+                                                            message={
+                                                                errors.guest_language
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="grid gap-2">
+                                                        <Label
+                                                            htmlFor="logo"
+                                                            className="inline-flex items-center gap-2"
+                                                        >
+                                                            <Image className="size-4 text-[#b11226]" />
+                                                            Sidebar & QR logo
+                                                        </Label>
+                                                        <Input
+                                                            id="logo"
+                                                            name="logo"
+                                                            type="file"
+                                                            accept="image/png,image/jpeg,image/webp"
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors.logo
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="grid gap-2 md:col-span-2">
+                                                        <Label htmlFor="receipt_logo">
+                                                            Receipt print logo
+                                                        </Label>
+                                                        <Input
+                                                            id="receipt_logo"
+                                                            name="receipt_logo"
+                                                            type="file"
+                                                            accept="image/png,image/jpeg,image/webp"
+                                                        />
+                                                        <InputError
+                                                            message={
+                                                                errors.receipt_logo
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
 
                                                 <div className="grid gap-2 md:col-span-2">
                                                     <Label htmlFor="address">
@@ -778,7 +912,7 @@ export default function BranchesIndex({
                         }
                     }}
                 >
-                    <DialogContent className="border-[#efd3d8] bg-white sm:max-w-xl">
+                    <DialogContent className="max-h-[90dvh] overflow-y-auto border-[#efd3d8] bg-white sm:max-w-3xl">
                         <DialogHeader>
                             <DialogTitle>Edit Branch</DialogTitle>
                             <DialogDescription>
@@ -836,6 +970,177 @@ export default function BranchesIndex({
                                             description="Used for menu prices, orders, receipts, reports, promos, and supply costs."
                                             error={errors.currency_code}
                                         />
+
+                                        <div className="grid gap-3 rounded-xl border border-[#efd3d8] bg-[#fffafb] p-3 md:col-span-2 md:grid-cols-2">
+                                            <div className="flex items-center gap-2 md:col-span-2">
+                                                <Palette className="size-4 text-[#b11226]" />
+                                                <h3 className="text-sm font-semibold text-[#1d1d1d]">
+                                                    Brand Appearance
+                                                </h3>
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="edit_primary_color">
+                                                    Primary color
+                                                </Label>
+                                                <Input
+                                                    id="edit_primary_color"
+                                                    name="primary_color"
+                                                    type="color"
+                                                    defaultValue={
+                                                        editingBranch.primary_color ??
+                                                        defaultPrimaryColor
+                                                    }
+                                                    className="h-10 p-1"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.primary_color
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="edit_secondary_color">
+                                                    Secondary color
+                                                </Label>
+                                                <Input
+                                                    id="edit_secondary_color"
+                                                    name="secondary_color"
+                                                    type="color"
+                                                    defaultValue={
+                                                        editingBranch.secondary_color ??
+                                                        defaultSecondaryColor
+                                                    }
+                                                    className="h-10 p-1"
+                                                />
+                                                <InputError
+                                                    message={
+                                                        errors.secondary_color
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label
+                                                    htmlFor="edit_guest_language"
+                                                    className="inline-flex items-center gap-2"
+                                                >
+                                                    <Languages className="size-4 text-[#b11226]" />
+                                                    Guest QR language
+                                                </Label>
+                                                <select
+                                                    id="edit_guest_language"
+                                                    name="guest_language"
+                                                    defaultValue={
+                                                        editingBranch.guest_language
+                                                    }
+                                                    className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                                >
+                                                    {languageOptions.map(
+                                                        (option) => (
+                                                            <option
+                                                                key={
+                                                                    option.code
+                                                                }
+                                                                value={
+                                                                    option.code
+                                                                }
+                                                            >
+                                                                {option.label}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                                <InputError
+                                                    message={
+                                                        errors.guest_language
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2">
+                                                <Label
+                                                    htmlFor="edit_logo"
+                                                    className="inline-flex items-center gap-2"
+                                                >
+                                                    <Image className="size-4 text-[#b11226]" />
+                                                    Sidebar & QR logo
+                                                </Label>
+                                                <Input
+                                                    id="edit_logo"
+                                                    name="logo"
+                                                    type="file"
+                                                    accept="image/png,image/jpeg,image/webp"
+                                                />
+                                                {editingBranch.logo_path ? (
+                                                    <label className="flex items-center gap-2 text-xs text-neutral-600">
+                                                        <input
+                                                            type="checkbox"
+                                                            name="remove_logo"
+                                                            value="1"
+                                                            className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
+                                                        />
+                                                        Remove current logo
+                                                    </label>
+                                                ) : null}
+                                                <InputError
+                                                    message={errors.logo}
+                                                />
+                                            </div>
+
+                                            <div className="grid gap-2 md:col-span-2">
+                                                <Label htmlFor="edit_receipt_logo">
+                                                    Receipt print logo
+                                                </Label>
+                                                <Input
+                                                    id="edit_receipt_logo"
+                                                    name="receipt_logo"
+                                                    type="file"
+                                                    accept="image/png,image/jpeg,image/webp"
+                                                />
+                                                {editingBranch.receipt_logo_path ? (
+                                                    <label className="flex items-center gap-2 text-xs text-neutral-600">
+                                                        <input
+                                                            type="checkbox"
+                                                            name="remove_receipt_logo"
+                                                            value="1"
+                                                            className="h-4 w-4 rounded border-[#d9a9b1] text-[#b11226]"
+                                                        />
+                                                        Remove current receipt
+                                                        logo
+                                                    </label>
+                                                ) : null}
+                                                <InputError
+                                                    message={
+                                                        errors.receipt_logo
+                                                    }
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-3 md:col-span-2">
+                                                <a
+                                                    href={
+                                                        editingBranch.logo_url
+                                                    }
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="text-xs font-medium text-[#8f1e31] hover:text-[#b11226]"
+                                                >
+                                                    View sidebar logo
+                                                </a>
+                                                <a
+                                                    href={
+                                                        editingBranch.receipt_logo_url
+                                                    }
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="text-xs font-medium text-[#8f1e31] hover:text-[#b11226]"
+                                                >
+                                                    View receipt logo
+                                                </a>
+                                            </div>
+                                        </div>
 
                                         <div className="grid gap-2 md:col-span-2">
                                             <Label htmlFor="edit_address">

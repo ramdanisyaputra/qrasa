@@ -3,6 +3,7 @@
 use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\User;
+use App\Support\BranchBranding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 
@@ -131,6 +132,9 @@ test('explicit all branches filter does not clear remembered branch', function (
     $branchB = Branch::factory()->create([
         'user_id' => $owner->id,
         'name' => 'QRasa Jakarta',
+        'primary_color' => '#123abc',
+        'secondary_color' => '#456def',
+        'logo_path' => 'branch-branding/jakarta-logo.png',
     ]);
 
     createOrder(OrderStatus::Confirmed->value, $branchA);
@@ -143,6 +147,9 @@ test('explicit all branches filter does not clear remembered branch', function (
             ->component('payments/index')
             ->where('filters.branch_id', $branchB->id)
             ->where('filters.show_all_branches', false)
+            ->where('branding.primary_color', '#123abc')
+            ->where('branding.secondary_color', '#456def')
+            ->where('branding.logo_url', '/storage/branch-branding/jakarta-logo.png')
             ->has('ordersAwaitingPayment', 1)
             ->where('ordersAwaitingPayment.0.id', $selectedOrder->id)
         );
@@ -154,6 +161,9 @@ test('explicit all branches filter does not clear remembered branch', function (
             ->component('payments/index')
             ->where('filters.branch_id', null)
             ->where('filters.show_all_branches', true)
+            ->where('branding.primary_color', BranchBranding::DEFAULT_PRIMARY_COLOR)
+            ->where('branding.secondary_color', BranchBranding::DEFAULT_SECONDARY_COLOR)
+            ->where('branding.logo_url', BranchBranding::DEFAULT_LOGO_URL)
             ->has('ordersAwaitingPayment', 2)
         );
 
@@ -164,6 +174,9 @@ test('explicit all branches filter does not clear remembered branch', function (
             ->component('payments/index')
             ->where('filters.branch_id', $branchB->id)
             ->where('filters.show_all_branches', false)
+            ->where('branding.primary_color', '#123abc')
+            ->where('branding.secondary_color', '#456def')
+            ->where('branding.logo_url', '/storage/branch-branding/jakarta-logo.png')
             ->has('ordersAwaitingPayment', 1)
             ->where('ordersAwaitingPayment.0.id', $selectedOrder->id)
         );

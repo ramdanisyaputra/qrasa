@@ -11,6 +11,7 @@
         :root {
             --ink: #111111;
             --muted: #575757;
+            --brand: #111111;
             --paper-width: 58mm;
         }
 
@@ -68,6 +69,7 @@
             font-size: 13px;
             font-weight: 700;
             letter-spacing: 0.04em;
+            color: var(--brand);
         }
 
         .subtitle {
@@ -142,7 +144,8 @@
         }
 
         .size-button.active {
-            border-color: #111111;
+            border-color: var(--brand);
+            color: var(--brand);
             font-weight: 700;
         }
 
@@ -155,8 +158,8 @@
 
         .button {
             flex: 1;
-            border: 1px solid #111111;
-            color: #111111;
+            border: 1px solid var(--brand);
+            color: var(--brand);
             text-decoration: none;
             font-size: 11px;
             padding: 7px 8px;
@@ -210,12 +213,13 @@
         $cashierName = auth()->user()?->name ?? 'Cashier';
         $currencyCode = $order->branch?->currency_code ?? \App\Support\CurrencyOptions::DEFAULT_CODE;
         $formatCurrency = static fn (float|int|string $amount): string => \App\Support\CurrencyFormatter::format($amount, $currencyCode);
+        $branding = \App\Support\BranchBranding::forBranch($order->branch);
     @endphp
 
     <main class="wrapper">
-        <section class="receipt">
+        <section class="receipt" style="--brand: {{ $branding['primary_color'] }};">
             <header class="center">
-                <img src="/img/logo.png" alt="QRasa" class="logo" />
+                <img src="{{ $branding['receipt_logo_url'] }}" alt="{{ $order->branch?->name ?? config('app.name') }}" class="logo" />
                 <div class="title">{{ $order->branch?->name ?? config('app.name') }}</div>
                 <div class="subtitle">CASHIER RECEIPT</div>
             </header>

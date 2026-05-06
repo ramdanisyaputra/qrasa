@@ -7,6 +7,7 @@ import {
     supportsAllBranchScope,
     useBranchScopedHref,
 } from '@/hooks/use-branch-scoped-href';
+import { useAppTranslation } from '@/lib/app-language';
 import { cn } from '@/lib/utils';
 import { update as updateBranchPreference } from '@/routes/branch-preference';
 
@@ -119,6 +120,7 @@ const buildScopedUrl = (
 
 export function BranchScopeSwitcher({ className }: { className?: string }) {
     const page = usePage();
+    const { t } = useAppTranslation();
     const props = page.props as BranchPageProps;
     const branches = useMemo(
         () => normalizeBranches(props.userBranches),
@@ -191,26 +193,28 @@ export function BranchScopeSwitcher({ className }: { className?: string }) {
     return (
         <div
             className={cn(
-                'mx-2 rounded-xl border border-white/25 bg-white/10 p-2 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]',
+                'mx-2 rounded-xl border border-[color:var(--qrasa-sidebar-border)] bg-[var(--qrasa-sidebar-surface)] p-2 text-[color:var(--qrasa-sidebar-foreground)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]',
                 className,
             )}
         >
             <label
                 htmlFor="sidebar_branch_scope"
-                className="mb-2 flex items-center gap-2 px-1 text-[11px] font-semibold tracking-[0.12em] text-white/75 uppercase"
+                className="mb-2 flex items-center gap-2 px-1 text-[11px] font-semibold tracking-[0.12em] text-[color:var(--qrasa-sidebar-muted-foreground)] uppercase"
             >
                 <Building2 className="size-3.5" />
-                Active Branch
+                {t('branch.activeBranch')}
             </label>
             <select
                 id="sidebar_branch_scope"
                 value={selectedValue}
                 onChange={(event) => handleChange(event.target.value)}
                 disabled={isSaving || !canSwitchBranches}
-                className="h-10 w-full rounded-lg border border-white/25 bg-white px-3 text-sm font-medium text-[#7d1120] transition outline-none focus-visible:border-white focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-wait disabled:opacity-70"
+                className="h-10 w-full rounded-lg border border-[color:var(--qrasa-sidebar-border)] bg-[var(--qrasa-sidebar-active-bg)] px-3 text-sm font-medium text-[color:var(--qrasa-sidebar-active-fg)] transition outline-none focus-visible:border-[color:var(--qrasa-sidebar-active-bg)] focus-visible:ring-2 focus-visible:ring-[var(--qrasa-sidebar-border)] disabled:cursor-wait disabled:opacity-70"
             >
                 {canSelectAllBranches ? (
-                    <option value={ALL_BRANCHES}>All branches</option>
+                    <option value={ALL_BRANCHES}>
+                        {t('branch.allBranches')}
+                    </option>
                 ) : null}
                 {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>

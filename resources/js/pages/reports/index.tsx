@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     BarChart3,
@@ -13,6 +13,7 @@ import {
     Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useMemo } from 'react';
 import {
     Bar,
     BarChart,
@@ -29,8 +30,10 @@ import {
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { buildBrandChartColors } from '@/lib/brand-chart';
 import { useCurrencyFormatter } from '@/lib/currency';
 import reports, { index as reportsIndex } from '@/routes/reports';
+import type { BranchBranding } from '@/types';
 
 type BranchOption = {
     id: number;
@@ -150,17 +153,11 @@ type Props = {
     taxConfiguration: TaxConfiguration;
 };
 
-const numberFormatter = new Intl.NumberFormat('id-ID');
+type SharedProps = {
+    branding: BranchBranding;
+};
 
-const chartColors = [
-    '#b11226',
-    '#2754c5',
-    '#0d8f4a',
-    '#c97a13',
-    '#ec5a6a',
-    '#6f5bd3',
-    '#0f766e',
-];
+const numberFormatter = new Intl.NumberFormat('id-ID');
 
 export default function ReportsIndex({
     selectedBranch,
@@ -176,11 +173,26 @@ export default function ReportsIndex({
     insights,
     taxConfiguration,
 }: Props) {
+    const { branding } = usePage<Props & SharedProps>().props;
     const currencyFormatter = useCurrencyFormatter();
     const currencyShortFormatter = useCurrencyFormatter(undefined, {
         notation: 'compact',
         maximumFractionDigits: 1,
     });
+    const chartColors = useMemo(
+        () =>
+            buildBrandChartColors(
+                branding.primary_color,
+                branding.secondary_color,
+            ),
+        [branding.primary_color, branding.secondary_color],
+    );
+    const chartPalette = chartColors.palette;
+    const primaryChartColor = chartColors.primary;
+    const secondaryChartColor = chartColors.secondary;
+    const mutedChartColor = chartColors.mutedPrimary;
+    const chartGridColor = chartColors.grid;
+    const chartCursorColor = chartColors.cursor;
     const exportUrl = reports.export.url({
         query: {
             branch_id: filters.branch_id ?? undefined,
@@ -238,7 +250,11 @@ export default function ReportsIndex({
                         method="get"
                         className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr_auto]"
                     >
-                        <input type="hidden" name="branch_id" value={filters.branch_id ?? ''} />
+                        <input
+                            type="hidden"
+                            name="branch_id"
+                            value={filters.branch_id ?? ''}
+                        />
 
                         <div className="grid gap-2">
                             <label
@@ -355,9 +371,7 @@ export default function ReportsIndex({
                     />
                     <InsightCard
                         title="Main Order Source"
-                        value={
-                            insights.top_order_source?.label ?? 'No data'
-                        }
+                        value={insights.top_order_source?.label ?? 'No data'}
                         description={
                             insights.top_order_source
                                 ? `${insights.top_order_source.share_percent?.toFixed(1) ?? '0'}% order • order value ${currencyFormatter.format(insights.top_order_source.gross_revenue ?? 0)}`
@@ -366,10 +380,7 @@ export default function ReportsIndex({
                     />
                     <InsightCard
                         title="Main Payment Method"
-                        value={
-                            insights.top_payment_method?.label ??
-                            'No data'
-                        }
+                        value={insights.top_payment_method?.label ?? 'No data'}
                         description={
                             insights.top_payment_method
                                 ? `${insights.top_payment_method.share_percent?.toFixed(1) ?? '0'}% amount • ${currencyFormatter.format(insights.top_payment_method.total_amount ?? 0)}`
@@ -379,8 +390,7 @@ export default function ReportsIndex({
                     <InsightCard
                         title="Best-Selling Menu"
                         value={
-                            insights.best_selling_item?.item_name ??
-                            'No data'
+                            insights.best_selling_item?.item_name ?? 'No data'
                         }
                         description={
                             insights.best_selling_item
@@ -409,7 +419,7 @@ export default function ReportsIndex({
                                 >
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#f3d9de"
+                                        stroke={chartGridColor}
                                         vertical={false}
                                     />
                                     <XAxis
@@ -429,7 +439,7 @@ export default function ReportsIndex({
                                         }
                                     />
                                     <Tooltip
-                                        cursor={{ fill: '#fff3f5' }}
+                                        cursor={{ fill: chartCursorColor }}
                                         formatter={(value) => [
                                             currencyFormatter.format(
                                                 Number(value),
@@ -443,7 +453,7 @@ export default function ReportsIndex({
                                     <Bar
                                         dataKey="gross_revenue"
                                         radius={[10, 10, 0, 0]}
-                                        fill="#b11226"
+                                        fill={primaryChartColor}
                                     />
                                 </BarChart>
                             </ResponsiveContainer>
@@ -477,9 +487,9 @@ export default function ReportsIndex({
                                                 <Cell
                                                     key={entry.channel}
                                                     fill={
-                                                        chartColors[
+                                                        chartPalette[
                                                             index %
-                                                                chartColors.length
+                                                                chartPalette.length
                                                         ]
                                                     }
                                                 />
@@ -530,9 +540,9 @@ export default function ReportsIndex({
                                                 <Cell
                                                     key={entry.order_source}
                                                     fill={
-                                                        chartColors[
+                                                        chartPalette[
                                                             index %
-                                                                chartColors.length
+                                                                chartPalette.length
                                                         ]
                                                     }
                                                 />
@@ -578,9 +588,9 @@ export default function ReportsIndex({
                                             <Cell
                                                 key={entry.method}
                                                 fill={
-                                                    chartColors[
+                                                    chartPalette[
                                                         index %
-                                                            chartColors.length
+                                                            chartPalette.length
                                                     ]
                                                 }
                                             />
@@ -624,7 +634,7 @@ export default function ReportsIndex({
                                 >
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#f3d9de"
+                                        stroke={chartGridColor}
                                         horizontal={false}
                                     />
                                     <XAxis
@@ -657,7 +667,7 @@ export default function ReportsIndex({
                                     <Bar
                                         dataKey="total_revenue"
                                         radius={[0, 10, 10, 0]}
-                                        fill="#c97a13"
+                                        fill={mutedChartColor}
                                     />
                                 </BarChart>
                             </ResponsiveContainer>
@@ -687,7 +697,7 @@ export default function ReportsIndex({
                                 >
                                     <CartesianGrid
                                         strokeDasharray="3 3"
-                                        stroke="#f3d9de"
+                                        stroke={chartGridColor}
                                         horizontal={false}
                                     />
                                     <XAxis
@@ -713,7 +723,7 @@ export default function ReportsIndex({
                                     <Bar
                                         dataKey="orders_count"
                                         radius={[0, 10, 10, 0]}
-                                        fill="#8f1e31"
+                                        fill={secondaryChartColor}
                                     />
                                 </BarChart>
                             </ResponsiveContainer>
@@ -730,7 +740,8 @@ export default function ReportsIndex({
                             </h2>
                         </div>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Current rates only apply to new orders after they are saved. Historical orders remain unchanged.
+                            Current rates only apply to new orders after they
+                            are saved. Historical orders remain unchanged.
                         </p>
 
                         <div className="mt-4 grid gap-3">
@@ -765,7 +776,8 @@ export default function ReportsIndex({
                             </Button>
                         ) : (
                             <p className="mt-4 text-sm text-neutral-500">
-                                Only owners or users with tax settings access can update these rates.
+                                Only owners or users with tax settings access
+                                can update these rates.
                             </p>
                         )}
                     </article>

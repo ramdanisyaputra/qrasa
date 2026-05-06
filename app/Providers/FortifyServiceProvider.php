@@ -104,7 +104,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ->by($throttleKey)
                 ->response(function () use ($throttleKey) {
                     throw ValidationException::withMessages([
-                        Fortify::username() => __('Terlalu banyak percobaan login. Coba lagi dalam :seconds detik.', [
+                        Fortify::username() => __('Too many login attempts. Try again in :seconds seconds.', [
                             'seconds' => RateLimiter::availableIn($throttleKey),
                         ]),
                     ]);

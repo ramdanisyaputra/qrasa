@@ -16,6 +16,7 @@ use App\Models\OrderStatusLog;
 use App\Models\PromoVoucher;
 use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
+use App\Support\BranchBranding;
 use App\Support\CustomerPhoneNormalizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -96,6 +97,7 @@ class QrOrderingController extends Controller
                 'address' => $branch->address,
                 'currency_code' => $branch->currency_code,
             ],
+            'branding' => BranchBranding::forBranch($branch),
             'categories' => $categories,
         ]);
     }
@@ -126,6 +128,7 @@ class QrOrderingController extends Controller
                 'address' => $branch->address,
                 'currency_code' => $branch->currency_code,
             ],
+            'branding' => BranchBranding::forBranch($branch),
             'activePromos' => $promoService->buildActivePromoDisplayPayload($branch)->all(),
             'taxServiceCharge' => [
                 'is_tax_active' => (bool) $taxConfiguration->is_tax_active,
@@ -409,6 +412,7 @@ class QrOrderingController extends Controller
                 'name' => $dining_table->branch?->name,
                 'currency_code' => $dining_table->branch?->currency_code,
             ],
+            'branding' => BranchBranding::forBranch($dining_table->branch),
             'order' => [
                 'public_token' => $order->public_token,
                 'order_number' => $order->order_number,

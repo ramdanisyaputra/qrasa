@@ -97,7 +97,7 @@ class PromoController extends Controller
         );
 
         return to_route('promos.index', BranchUrlScope::query($branch))
-            ->with('toast', ['type' => 'success', 'message' => 'Promo created.']);
+            ->with('toast', ['type' => 'success', 'message' => __('Promo created.')]);
     }
 
     /**
@@ -114,7 +114,7 @@ class PromoController extends Controller
         );
 
         return to_route('promos.index', BranchUrlScope::query($branch))
-            ->with('toast', ['type' => 'success', 'message' => 'Promo updated.']);
+            ->with('toast', ['type' => 'success', 'message' => __('Promo updated.')]);
     }
 
     /**
@@ -129,7 +129,7 @@ class PromoController extends Controller
         $promo->delete();
 
         return to_route('promos.index', BranchUrlScope::query($branchId))
-            ->with('toast', ['type' => 'success', 'message' => 'Promo deleted.']);
+            ->with('toast', ['type' => 'success', 'message' => __('Promo deleted.')]);
     }
 
     /**

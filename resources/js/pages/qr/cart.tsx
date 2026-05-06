@@ -2,15 +2,25 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { Minus, Plus, TicketPercent } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Swal from 'sweetalert2';
+import { BrandHead } from '@/components/brand-head';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { branchBrandThemeStyle } from '@/lib/brand-theme';
 import { getCurrencyFormatter } from '@/lib/currency';
+import {
+    guestBrandTextStyle,
+    guestHeroStyle,
+    guestPrimaryButtonStyle,
+    guestText,
+    normalizeGuestBranding,
+} from '@/lib/guest-branding';
 import { resolveBestAutomaticPromoPreview } from '@/lib/promo-preview';
 import type { ActivePromoPreview } from '@/lib/promo-preview';
 import { show as showQrMenu } from '@/routes/qr-menu';
 import { store as storeQrOrder } from '@/routes/qr-orders';
+import type { BranchBranding } from '@/types';
 
 type Props = {
     table: {
@@ -24,6 +34,7 @@ type Props = {
         address: string | null;
         currency_code: string | null;
     };
+    branding: BranchBranding;
     activePromos: ActivePromoPreview[];
     taxServiceCharge: {
         is_tax_active: boolean;
@@ -163,9 +174,16 @@ const calculateCharge = (
 export default function QrCart({
     table,
     branch,
+    branding,
     activePromos,
     taxServiceCharge,
 }: Props) {
+    const guestBranding = useMemo(
+        () => normalizeGuestBranding(branding),
+        [branding],
+    );
+    const t = (key: Parameters<typeof guestText>[1]) =>
+        guestText(guestBranding, key);
     const currencyFormatter = useMemo(
         () => getCurrencyFormatter(branch.currency_code),
         [branch.currency_code],
@@ -332,13 +350,13 @@ export default function QrCart({
         }
 
         const result = await Swal.fire({
-            title: 'Is the order correct?',
-            text: 'Make sure the item quantities and notes are correct before sending.',
+            title: t('confirm.title'),
+            text: t('confirm.text'),
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Yes, send order',
-            cancelButtonText: 'Not yet',
-            confirmButtonColor: '#b11226',
+            confirmButtonText: t('confirm.yes'),
+            cancelButtonText: t('confirm.cancel'),
+            confirmButtonColor: guestBranding.primary_color,
             cancelButtonColor: '#6b7280',
         });
 
@@ -351,19 +369,38 @@ export default function QrCart({
 
     return (
         <>
+            <BrandHead branding={guestBranding} />
             <Head title={`Manage Cart • ${branch.name}`} />
 
-            <main className="mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-10 md:p-6">
-                <section className="rounded-2xl border border-[#cf1b33] bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-5 text-white shadow-sm">
-                    <p className="font-sans text-xs font-medium tracking-[0.16em] text-white/80 uppercase">
-                        QR Ordering
-                    </p>
-                    <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[1.9rem]">
-                        Manage Cart
-                    </h1>
-                    <p className="mt-1 text-sm text-white/85">
-                        {branch.name} • Table {table.code}
-                    </p>
+            <main
+                className="qrasa-guest-theme mx-auto min-h-screen w-full max-w-4xl space-y-5 bg-[#fff9fa] p-4 pb-10 md:p-6"
+                style={branchBrandThemeStyle(guestBranding)}
+            >
+                <section
+                    className="rounded-2xl border p-5 text-white shadow-sm"
+                    style={guestHeroStyle(guestBranding)}
+                >
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="font-sans text-xs font-medium tracking-[0.16em] text-white/80 uppercase">
+                                {t('menu.ordering')}
+                            </p>
+                            <h1 className="mt-1 font-sans text-3xl leading-tight font-semibold text-white md:text-[1.9rem]">
+                                {t('menu.manageCart')}
+                            </h1>
+                            <p className="mt-1 text-sm text-white/85">
+                                {branch.name} • {t('common.table')} {table.code}
+                            </p>
+                        </div>
+                        <img
+                            src={guestBranding.logo_url}
+                            alt={branch.name}
+                            className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-2"
+                            onError={(event) => {
+                                event.currentTarget.style.display = 'none';
+                            }}
+                        />
+                    </div>
                 </section>
 
                 <Form
@@ -384,7 +421,7 @@ export default function QrCart({
                             <section className="space-y-2 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 {cartItems.length === 0 ? (
                                     <p className="rounded-xl border border-dashed border-[#e8c6cc] bg-[#fffafb] px-4 py-5 text-sm text-neutral-600">
-                                        Your cart is still empty. Add menu items from the menu page first.
+                                        {t('cart.empty')}
                                     </p>
                                 ) : (
                                     cartItems.map((item) => (
@@ -408,8 +445,7 @@ export default function QrCart({
                                                     ) : null}
                                                     {item.notes.trim() ? (
                                                         <p className="text-xs text-neutral-500">
-                                                            Notes:{' '}
-                                                            {item.notes}
+                                                            Notes: {item.notes}
                                                         </p>
                                                     ) : null}
                                                 </div>
@@ -422,12 +458,17 @@ export default function QrCart({
                                                         )
                                                     }
                                                 >
-                                                    Delete
+                                                    {t('cart.delete')}
                                                 </button>
                                             </div>
 
                                             <div className="mt-2 flex items-center justify-between">
-                                                <p className="text-sm font-semibold text-[#b11226]">
+                                                <p
+                                                    className="text-sm font-semibold"
+                                                    style={guestBrandTextStyle(
+                                                        guestBranding,
+                                                    )}
+                                                >
                                                     {currencyFormatter.format(
                                                         item.unit_price *
                                                             item.quantity,
@@ -443,7 +484,10 @@ export default function QrCart({
                                                                     1,
                                                             )
                                                         }
-                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
+                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
+                                                        style={guestBrandTextStyle(
+                                                            guestBranding,
+                                                        )}
                                                     >
                                                         <Minus className="size-4" />
                                                     </button>
@@ -459,7 +503,10 @@ export default function QrCart({
                                                                     1,
                                                             )
                                                         }
-                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2 text-[#8f1e31]"
+                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
+                                                        style={guestBrandTextStyle(
+                                                            guestBranding,
+                                                        )}
                                                     >
                                                         <Plus className="size-4" />
                                                     </button>
@@ -473,7 +520,7 @@ export default function QrCart({
                             <section className="space-y-4 rounded-2xl border border-[#f0dde1] bg-white p-4">
                                 <div className="grid gap-2">
                                     <Label htmlFor="customer_name">
-                                        Customer name
+                                        {t('cart.customerName')}
                                     </Label>
                                     <Input
                                         id="customer_name"
@@ -482,7 +529,7 @@ export default function QrCart({
                                         onChange={(event) =>
                                             setCustomerName(event.target.value)
                                         }
-                                        placeholder="Required"
+                                        placeholder={t('cart.required')}
                                     />
                                     <InputError
                                         message={errors.customer_name}
@@ -491,7 +538,7 @@ export default function QrCart({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="customer_phone">
-                                        Phone number
+                                        {t('cart.phone')}
                                     </Label>
                                     <Input
                                         id="customer_phone"
@@ -500,7 +547,7 @@ export default function QrCart({
                                         onChange={(event) =>
                                             setCustomerPhone(event.target.value)
                                         }
-                                        placeholder="Required"
+                                        placeholder={t('cart.required')}
                                     />
                                     <InputError
                                         message={errors.customer_phone}
@@ -509,7 +556,7 @@ export default function QrCart({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="notes">
-                                        Order notes
+                                        {t('cart.orderNotes')}
                                     </Label>
                                     <textarea
                                         id="notes"
@@ -527,7 +574,7 @@ export default function QrCart({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="promo_code">
-                                        Promo code (optional)
+                                        {t('cart.promoCode')}
                                     </Label>
                                     <Input
                                         id="promo_code"
@@ -541,7 +588,7 @@ export default function QrCart({
                                         placeholder="Example: PROMO10"
                                     />
                                     <p className="text-xs text-neutral-500">
-                                        If entered, this promo code is prioritized. If left empty, the best matching automatic promo will be used.
+                                        {t('cart.promoCodeHelp')}
                                     </p>
                                     <InputError message={errors.promo_code} />
                                 </div>
@@ -572,9 +619,14 @@ export default function QrCart({
                             {activePromos.length > 0 ? (
                                 <section className="rounded-2xl border border-[#f0dde1] bg-white p-4">
                                     <div className="flex items-center gap-2">
-                                        <TicketPercent className="size-4 text-[#b11226]" />
+                                        <TicketPercent
+                                            className="size-4"
+                                            style={guestBrandTextStyle(
+                                                guestBranding,
+                                            )}
+                                        />
                                         <p className="text-sm font-semibold text-[#1d1d1d]">
-                                            Promo active
+                                            {t('cart.activePromo')}
                                         </p>
                                     </div>
                                     <div className="mt-3 space-y-2">
@@ -587,7 +639,12 @@ export default function QrCart({
                                                     <p className="text-sm font-semibold text-[#1d1d1d]">
                                                         {promo.name}
                                                     </p>
-                                                    <span className="rounded-full bg-[#fdeef1] px-2 py-0.5 text-[11px] font-medium text-[#b11226]">
+                                                    <span
+                                                        className="rounded-full bg-[#fdeef1] px-2 py-0.5 text-[11px] font-medium"
+                                                        style={guestBrandTextStyle(
+                                                            guestBranding,
+                                                        )}
+                                                    >
                                                         {promo.campaign_label}
                                                     </span>
                                                 </div>
@@ -604,7 +661,8 @@ export default function QrCart({
                                 <div className="space-y-2 text-sm">
                                     <div className="flex items-center justify-between gap-3 text-neutral-600">
                                         <span>
-                                            {cartItems.length} selected items
+                                            {cartItems.length}{' '}
+                                            {t('cart.selectedItems')}
                                         </span>
                                         <span>
                                             {currencyFormatter.format(subtotal)}
@@ -612,7 +670,9 @@ export default function QrCart({
                                     </div>
                                     {automaticDiscountAmount > 0 ? (
                                         <div className="flex items-center justify-between gap-3 text-[#0d8f4a]">
-                                            <span>Automatic promo discount</span>
+                                            <span>
+                                                {t('cart.promoDiscount')}
+                                            </span>
                                             <span>
                                                 -
                                                 {currencyFormatter.format(
@@ -623,7 +683,7 @@ export default function QrCart({
                                     ) : null}
                                     {estimatedTaxAmount > 0 ? (
                                         <div className="flex items-center justify-between gap-3 text-neutral-600">
-                                            <span>Tax</span>
+                                            <span>{t('cart.tax')}</span>
                                             <span>
                                                 {currencyFormatter.format(
                                                     estimatedTaxAmount,
@@ -633,7 +693,9 @@ export default function QrCart({
                                     ) : null}
                                     {estimatedServiceAmount > 0 ? (
                                         <div className="flex items-center justify-between gap-3 text-neutral-600">
-                                            <span>Service charge</span>
+                                            <span>
+                                                {t('cart.serviceCharge')}
+                                            </span>
                                             <span>
                                                 {currencyFormatter.format(
                                                     estimatedServiceAmount,
@@ -644,7 +706,7 @@ export default function QrCart({
                                     <div className="border-t border-[#f0dde1] pt-2">
                                         <div className="flex items-center justify-between gap-3">
                                             <span className="font-medium text-[#1d1d1d]">
-                                                Estimated total
+                                                {t('cart.estimatedTotal')}
                                             </span>
                                             <span className="text-lg font-semibold text-[#1d1d1d]">
                                                 {currencyFormatter.format(
@@ -654,7 +716,7 @@ export default function QrCart({
                                         </div>
                                         {promoCode.trim() !== '' ? (
                                             <p className="mt-1 text-xs text-neutral-500">
-                                                Manual promo codes are validated when the order is sent.
+                                                {t('cart.manualPromoNote')}
                                             </p>
                                         ) : null}
                                     </div>
@@ -662,14 +724,14 @@ export default function QrCart({
                                 {automaticPromoPreview ? (
                                     <div className="mt-3 rounded-lg border border-[#d6efe0] bg-[#f3fbf6] px-3 py-2">
                                         <p className="text-xs font-semibold text-[#0d8f4a]">
-                                            Promo automatically active:{' '}
-                                            {automaticPromoPreview.name}
+                                            {t('cart.promoAutomaticallyActive')}
+                                            : {automaticPromoPreview.name}
                                         </p>
                                         <p className="mt-1 text-xs text-neutral-600">
                                             {automaticPromoPreview.summary}
                                         </p>
                                         <p className="mt-1 text-sm font-semibold text-[#0d8f4a]">
-                                            Save{' '}
+                                            {t('cart.save')}{' '}
                                             {currencyFormatter.format(
                                                 automaticPromoPreview.discount_amount,
                                             )}
@@ -677,7 +739,7 @@ export default function QrCart({
                                         {automaticPromoPreview.bonus_items
                                             .length > 0 ? (
                                             <p className="mt-1 text-xs text-neutral-600">
-                                                Bonus:{' '}
+                                                {t('cart.bonus')}:{' '}
                                                 {automaticPromoPreview.bonus_items
                                                     .map(
                                                         (item) =>
@@ -695,12 +757,15 @@ export default function QrCart({
                                     href={showQrMenu.url(table.qr_token)}
                                     className="inline-flex h-10 items-center justify-center rounded-md border border-input bg-background px-4 text-sm font-medium text-[#1d1d1d] transition-colors hover:bg-accent"
                                 >
-                                    Back to Menu
+                                    {t('cart.backToMenu')}
                                 </Link>
 
                                 <Button
                                     type="button"
-                                    className="w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
+                                    className="w-full text-white"
+                                    style={guestPrimaryButtonStyle(
+                                        guestBranding,
+                                    )}
                                     onClick={confirmOrder}
                                     disabled={
                                         processing ||
@@ -710,8 +775,8 @@ export default function QrCart({
                                     }
                                 >
                                     {processing
-                                        ? 'Sending order...'
-                                        : 'Send Order'}
+                                        ? t('cart.sendingOrder')
+                                        : t('cart.sendOrder')}
                                 </Button>
                             </div>
 

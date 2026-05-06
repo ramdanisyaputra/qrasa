@@ -155,11 +155,11 @@ class CashierOrderController extends Controller
             'canCreateCashierOrders' => true,
             'canRecordPayments' => $request->user()?->hasBranchPermission((int) $selectedBranchId, 'manage-payments') ?? false,
             'paymentMethodOptions' => [
-                ['value' => 'cash', 'label' => 'Cash'],
-                ['value' => 'manual_transfer', 'label' => 'Manual Transfer'],
-                ['value' => 'qris', 'label' => 'QRIS'],
-                ['value' => 'card', 'label' => 'Card'],
-                ['value' => 'ewallet', 'label' => 'E-Wallet'],
+                ['value' => 'cash', 'label' => __('ui.payment_method.cash')],
+                ['value' => 'manual_transfer', 'label' => __('ui.payment_method.manual_transfer')],
+                ['value' => 'qris', 'label' => __('ui.payment_method.qris')],
+                ['value' => 'card', 'label' => __('ui.payment_method.card')],
+                ['value' => 'ewallet', 'label' => __('ui.payment_method.ewallet')],
             ],
         ]);
     }

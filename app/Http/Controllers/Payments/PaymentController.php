@@ -143,17 +143,17 @@ class PaymentController extends Controller
                 'payment_status' => $selectedPaymentStatus,
             ],
             'statusOptions' => [
-                ['value' => 'pending', 'label' => 'Pending'],
-                ['value' => 'paid', 'label' => 'Paid'],
-                ['value' => 'failed', 'label' => 'Failed'],
-                ['value' => 'refunded', 'label' => 'Refunded'],
+                ['value' => 'pending', 'label' => __('ui.payment_status.pending')],
+                ['value' => 'paid', 'label' => __('ui.payment_status.paid')],
+                ['value' => 'failed', 'label' => __('ui.payment_status.failed')],
+                ['value' => 'refunded', 'label' => __('ui.payment_status.refunded')],
             ],
             'methodOptions' => [
-                ['value' => 'cash', 'label' => 'Cash'],
-                ['value' => 'manual_transfer', 'label' => 'Manual Transfer'],
-                ['value' => 'qris', 'label' => 'QRIS'],
-                ['value' => 'card', 'label' => 'Card'],
-                ['value' => 'ewallet', 'label' => 'E-Wallet'],
+                ['value' => 'cash', 'label' => __('ui.payment_method.cash')],
+                ['value' => 'manual_transfer', 'label' => __('ui.payment_method.manual_transfer')],
+                ['value' => 'qris', 'label' => __('ui.payment_method.qris')],
+                ['value' => 'card', 'label' => __('ui.payment_method.card')],
+                ['value' => 'ewallet', 'label' => __('ui.payment_method.ewallet')],
             ],
             'metrics' => [
                 'orders_awaiting_payment' => (clone $ordersAwaitingPaymentQuery)->count(),
@@ -195,7 +195,7 @@ class PaymentController extends Controller
     {
         $payment->loadMissing([
             'order:id,branch_id,dining_table_id,order_number,channel,customer_name,customer_phone,notes,status,subtotal,tax_amount,service_amount,discount_amount,promo_voucher_id,applied_promo_name,applied_promo_summary,total_amount,placed_at,paid_at',
-            'order.branch:id,name,currency_code',
+            'order.branch:id,name,currency_code,primary_color,secondary_color,logo_path,receipt_logo_path,guest_language',
             'order.diningTable:id,code',
             'order.items:id,order_id,item_name,quantity,unit_price,line_subtotal,notes',
         ]);

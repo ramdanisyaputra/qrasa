@@ -29,7 +29,7 @@ import { useCurrencyFormatter } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { ask } from '@/routes/assistant';
-import type { Auth } from '@/types';
+import type { AppLanguage, Auth } from '@/types';
 
 type BranchOption = {
     id: number;
@@ -99,6 +99,7 @@ type AssistantPageProps = {
     filters?: unknown;
     selectedBranch?: unknown;
     selectedBranchId?: unknown;
+    appLanguage?: AppLanguage;
 };
 
 const emptyHistory: AssistantHistory = {
@@ -791,6 +792,10 @@ const parseSseBlock = (block: string): SseEvent | null => {
 export function OwnerAssistantWidget() {
     const page = usePage();
     const props = page.props as AssistantPageProps;
+    const appLanguage =
+        props.appLanguage === 'en' || props.appLanguage === 'id'
+            ? props.appLanguage
+            : 'auto';
     const userId = props.auth?.user?.id;
     const availableBranches = useMemo(() => {
         const userBranches = normalizeBranches(props.userBranches);
@@ -831,11 +836,12 @@ export function OwnerAssistantWidget() {
     const [responseLanguage, setResponseLanguage] =
         useState<AssistantResponseLanguage>(() => {
             if (typeof window === 'undefined') {
-                return 'auto';
+                return appLanguage;
             }
 
             return normalizeAssistantResponseLanguage(
-                window.localStorage.getItem(ASSISTANT_LANGUAGE_STORAGE_KEY),
+                window.localStorage.getItem(ASSISTANT_LANGUAGE_STORAGE_KEY) ??
+                    appLanguage,
             );
         });
 

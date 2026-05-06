@@ -17,15 +17,7 @@ enum OrderStatus: string
      */
     public function label(): string
     {
-        return match ($this) {
-            self::New => 'New',
-            self::Confirmed => 'Confirmed',
-            self::Preparing => 'Preparing',
-            self::Ready => 'Ready',
-            self::Served => 'Served',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
-        };
+        return (string) __('ui.order_status.'.$this->value);
     }
 
     /**

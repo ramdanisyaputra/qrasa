@@ -17,6 +17,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'phone',
     'address',
     'currency_code',
+    'primary_color',
+    'secondary_color',
+    'logo_path',
+    'receipt_logo_path',
+    'guest_language',
     'is_active',
 ])]
 class Branch extends Model

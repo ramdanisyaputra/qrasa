@@ -273,3 +273,137 @@ test('dashboard can be filtered to all branches or a specific branch', function 
             ->has('liveOrders', 2)
         );
 });
+
+test('dashboard separates money totals when all branches use different currencies', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    $owner->branches()->delete();
+
+    /** @var Branch $indoBranch */
+    $indoBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Indo',
+        'currency_code' => 'IDR',
+    ]);
+
+    /** @var Branch $usBranch */
+    $usBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Amrik',
+        'currency_code' => 'USD',
+    ]);
+
+    $today = now();
+
+    $indoPaidOrder = Order::query()->create([
+        'branch_id' => $indoBranch->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-DASH-CURRENCY-001',
+        'channel' => 'cashier',
+        'customer_name' => 'Indo Paid',
+        'customer_phone' => '081111111111',
+        'notes' => null,
+        'status' => OrderStatus::Completed->value,
+        'subtotal' => 100000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 100000,
+        'placed_at' => $today,
+        'paid_at' => $today,
+    ]);
+
+    Order::query()->create([
+        'branch_id' => $indoBranch->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-DASH-CURRENCY-002',
+        'channel' => 'qr',
+        'customer_name' => 'Indo Unpaid',
+        'customer_phone' => '082222222222',
+        'notes' => null,
+        'status' => OrderStatus::New->value,
+        'subtotal' => 50000,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 50000,
+        'placed_at' => $today,
+        'paid_at' => null,
+    ]);
+
+    $usPaidOrder = Order::query()->create([
+        'branch_id' => $usBranch->id,
+        'dining_table_id' => null,
+        'order_number' => 'ORD-DASH-CURRENCY-003',
+        'channel' => 'cashier',
+        'customer_name' => 'US Paid',
+        'customer_phone' => '083333333333',
+        'notes' => null,
+        'status' => OrderStatus::Completed->value,
+        'subtotal' => 10,
+        'tax_amount' => 0,
+        'service_amount' => 0,
+        'discount_amount' => 0,
+        'total_amount' => 10,
+        'placed_at' => $today,
+        'paid_at' => $today,
+    ]);
+
+    Payment::query()->create([
+        'order_id' => $indoPaidOrder->id,
+        'method' => 'cash',
+        'provider' => null,
+        'status' => 'paid',
+        'reference' => 'DASH-CURRENCY-IDR',
+        'amount' => 100000,
+        'paid_at' => $today,
+    ]);
+
+    Payment::query()->create([
+        'order_id' => $usPaidOrder->id,
+        'method' => 'cash',
+        'provider' => null,
+        'status' => 'paid',
+        'reference' => 'DASH-CURRENCY-USD',
+        'amount' => 10,
+        'paid_at' => $today,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('dashboard', ['branch_id' => 'all']))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('dashboard')
+            ->where('filters.branch_id', null)
+            ->where('filters.show_all_branches', true)
+            ->where('metrics.is_mixed_currency_scope', true)
+            ->where('metrics.gross_today', 0)
+            ->where('metrics.gross_today_by_currency', [
+                ['currency_code' => 'IDR', 'amount' => 100000],
+                ['currency_code' => 'USD', 'amount' => 10],
+            ])
+            ->where('metrics.order_value_today', 0)
+            ->where('metrics.order_value_today_by_currency', [
+                ['currency_code' => 'IDR', 'amount' => 150000],
+                ['currency_code' => 'USD', 'amount' => 10],
+            ])
+            ->where('metrics.unpaid_order_value_today_by_currency', [
+                ['currency_code' => 'IDR', 'amount' => 50000],
+            ])
+            ->where('overviewTrend.6.gross_revenue', 0)
+            ->where('overviewTrend.6.gross_revenue_by_currency', [
+                ['currency_code' => 'IDR', 'amount' => 100000],
+                ['currency_code' => 'USD', 'amount' => 10],
+            ])
+            ->where('channelBreakdown.0.channel', 'cashier')
+            ->where('channelBreakdown.0.orders_count', 2)
+            ->where('channelBreakdown.0.gross_revenue', 0)
+            ->where('channelBreakdown.0.gross_revenue_by_currency', [
+                ['currency_code' => 'IDR', 'amount' => 100000],
+                ['currency_code' => 'USD', 'amount' => 10],
+            ])
+            ->where('branchPerformance.0.branch_name', 'Cabang Indo')
+            ->where('branchPerformance.0.currency_code', 'IDR')
+            ->where('branchPerformance.0.orders_count', 2)
+        );
+});

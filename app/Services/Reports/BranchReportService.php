@@ -315,14 +315,14 @@ class BranchReportService
             'taxConfiguration' => [
                 'tax_label' => $taxConfiguration->is_tax_active
                     ? ($taxConfiguration->tax_type === 'percent'
-                        ? sprintf('Tax %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->tax_rate, 2, '.', ''), '0'), '.'))
-                        : 'Fixed tax '.CurrencyFormatter::format($taxConfiguration->tax_rate, $selectedBranch->currency_code))
-                    : 'Tax inactive',
+                        ? __('ui.tax_service.tax_percent', ['rate' => rtrim(rtrim(number_format((float) $taxConfiguration->tax_rate, 2, '.', ''), '0'), '.')])
+                        : __('ui.tax_service.tax_fixed', ['amount' => CurrencyFormatter::format($taxConfiguration->tax_rate, $selectedBranch->currency_code)]))
+                    : __('ui.tax_service.tax_inactive'),
                 'service_label' => $taxConfiguration->is_service_charge_active
                     ? ($taxConfiguration->service_charge_type === 'percent'
-                        ? sprintf('Service %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->service_charge_rate, 2, '.', ''), '0'), '.'))
-                        : 'Fixed service charge '.CurrencyFormatter::format($taxConfiguration->service_charge_rate, $selectedBranch->currency_code))
-                    : 'Service charge inactive',
+                        ? __('ui.tax_service.service_percent', ['rate' => rtrim(rtrim(number_format((float) $taxConfiguration->service_charge_rate, 2, '.', ''), '0'), '.')])
+                        : __('ui.tax_service.service_fixed', ['amount' => CurrencyFormatter::format($taxConfiguration->service_charge_rate, $selectedBranch->currency_code)]))
+                    : __('ui.tax_service.service_inactive'),
                 'is_tax_active' => $taxConfiguration->is_tax_active,
                 'is_service_charge_active' => $taxConfiguration->is_service_charge_active,
                 'can_manage' => $canManageTaxSettings,
@@ -401,8 +401,8 @@ class BranchReportService
     private function channelLabel(?string $channel): string
     {
         return match ($channel) {
-            'qr' => 'QR Menu',
-            'cashier' => 'Kasir',
+            'qr' => (string) __('ui.channel.qr'),
+            'cashier' => (string) __('ui.channel.cashier'),
             default => str((string) $channel)->headline()->toString(),
         };
     }
@@ -418,27 +418,21 @@ class BranchReportService
     private function paymentMethodLabel(?string $method): string
     {
         return match ($method) {
-            'cash' => 'Tunai',
-            'manual_transfer' => 'Transfer Manual',
-            'qris' => 'QRIS',
-            'card' => 'Kartu',
-            'ewallet' => 'E-Wallet',
+            'cash' => (string) __('ui.payment_method.cash'),
+            'manual_transfer' => (string) __('ui.payment_method.manual_transfer'),
+            'qris' => (string) __('ui.payment_method.qris'),
+            'card' => (string) __('ui.payment_method.card'),
+            'ewallet' => (string) __('ui.payment_method.ewallet'),
             default => str((string) $method)->headline()->toString(),
         };
     }
 
     private function statusLabel(?string $status): string
     {
-        return match ($status) {
-            OrderStatus::New->value => 'Baru',
-            OrderStatus::Confirmed->value => 'Dikonfirmasi',
-            OrderStatus::Preparing->value => 'Sedang Disiapkan',
-            OrderStatus::Ready->value => 'Siap Diantar',
-            OrderStatus::Served->value => 'Sudah Diantar',
-            OrderStatus::Completed->value => 'Selesai',
-            OrderStatus::Cancelled->value => 'Dibatalkan',
-            default => str((string) $status)->headline()->toString(),
-        };
+        $resolvedStatus = OrderStatus::tryFrom((string) $status);
+
+        return $resolvedStatus?->label()
+            ?? str((string) $status)->headline()->toString();
     }
 
     private function resolvedOrderSourceExpression(): string

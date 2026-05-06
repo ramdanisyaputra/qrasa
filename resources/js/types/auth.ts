@@ -1,7 +1,10 @@
+import type { AppLanguage } from '@/types/language';
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    preferred_language: AppLanguage;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;

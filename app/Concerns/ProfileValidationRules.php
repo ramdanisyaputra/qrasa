@@ -3,6 +3,7 @@
 namespace App\Concerns;
 
 use App\Models\User;
+use App\Support\LanguageOptions;
 use Illuminate\Validation\Rule;
 
 trait ProfileValidationRules
@@ -12,11 +13,12 @@ trait ProfileValidationRules
      *
      * @return array<string, array<int, \Illuminate\Contracts\Validation\Rule|array<mixed>|string>>
      */
-    protected function profileRules(?int $userId = null): array
+    protected function profileRules(?int $userId = null, bool $languageRequired = true): array
     {
         return [
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
+            'preferred_language' => [$languageRequired ? 'required' : 'nullable', 'string', Rule::in(LanguageOptions::codes())],
         ];
     }
 

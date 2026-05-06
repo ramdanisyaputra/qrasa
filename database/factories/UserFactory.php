@@ -29,6 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'preferred_language' => 'en',
             'remember_token' => Str::random(10),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
@@ -70,6 +71,8 @@ class UserFactory extends Factory
                 'slug' => Str::slug($user->name).'-'.Str::random(6),
                 'phone' => null,
                 'address' => null,
+                'currency_code' => 'IDR',
+                'guest_language' => 'en',
                 'is_active' => true,
             ]);
         });

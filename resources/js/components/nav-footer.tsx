@@ -30,7 +30,7 @@ export function NavFooter({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                className="h-9 rounded-xl text-white/85 hover:bg-white hover:text-[#8f1020]"
+                                className="h-9 rounded-xl text-[color:var(--qrasa-sidebar-muted-foreground)] hover:bg-[var(--qrasa-sidebar-active-bg)] hover:text-[color:var(--qrasa-sidebar-active-fg)]"
                             >
                                 <Link
                                     href={item.href}

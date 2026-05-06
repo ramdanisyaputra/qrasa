@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\OwnerAssistantChatHistory;
+use App\Support\CurrencyOptions;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class DashboardController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+            ->get(['id', 'name', 'slug', 'currency_code']);
     }
 
     /**
@@ -54,6 +55,14 @@ class DashboardController extends Controller
         $showAllBranches = $preferredBranchResolver->wantsAllBranches($request);
         $selectedBranchId = $preferredBranchResolver->resolve($request, $branches, allowAll: true);
         $scopedBranchIds = $selectedBranchId !== null ? [$selectedBranchId] : $branchIds;
+        $scopedBranches = $branches
+            ->filter(fn (Branch $branch): bool => in_array((int) $branch->id, $scopedBranchIds, true))
+            ->values();
+        $isMixedCurrencyScope = $scopedBranches
+            ->pluck('currency_code')
+            ->map(fn ($currencyCode): string => CurrencyOptions::normalize(is_string($currencyCode) ? $currencyCode : null))
+            ->unique()
+            ->count() > 1;
         /** @var Branch|null $selectedBranch */
         $selectedBranch = $selectedBranchId !== null
             ? $branches->firstWhere('id', $selectedBranchId)
@@ -117,31 +126,51 @@ class DashboardController extends Controller
             ->where('status', 'occupied')
             ->count();
 
-        $grossToday = (float) Payment::query()
-            ->where('status', 'paid')
-            ->whereHas('order', fn ($query) => $query->whereIn('branch_id', $scopedBranchIds))
+        $grossTodayByCurrency = $this->moneyBreakdown(Payment::query()
+            ->join('orders', 'payments.order_id', '=', 'orders.id')
+            ->join('branches', 'orders.branch_id', '=', 'branches.id')
+            ->where('payments.status', 'paid')
+            ->whereIn('orders.branch_id', $scopedBranchIds)
             ->where(function ($query) use ($today) {
-                $query->whereDate('paid_at', $today)
+                $query->whereDate('payments.paid_at', $today)
                     ->orWhere(fn ($subQuery) => $subQuery
-                        ->whereNull('paid_at')
-                        ->whereDate('created_at', $today));
+                        ->whereNull('payments.paid_at')
+                        ->whereDate('payments.created_at', $today));
             })
-            ->sum('amount');
+            ->selectRaw('branches.currency_code, SUM(payments.amount) as amount')
+            ->groupBy('branches.currency_code')
+            ->get());
+        $grossToday = $this->safeMoneyTotal($grossTodayByCurrency, $isMixedCurrencyScope);
 
-        $todayPlacedOrdersQuery = fn () => Order::query()
-            ->whereIn('branch_id', $scopedBranchIds)
-            ->where('status', '!=', OrderStatus::Cancelled->value)
+        $orderValueTodayByCurrency = $this->moneyBreakdown(Order::query()
+            ->join('branches', 'orders.branch_id', '=', 'branches.id')
+            ->whereIn('orders.branch_id', $scopedBranchIds)
+            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
             ->where(function ($query) use ($today) {
-                $query->whereDate('placed_at', $today)
+                $query->whereDate('orders.placed_at', $today)
                     ->orWhere(fn ($subQuery) => $subQuery
-                        ->whereNull('placed_at')
-                        ->whereDate('created_at', $today));
-            });
-
-        $orderValueToday = round((float) $todayPlacedOrdersQuery()->sum('total_amount'), 2);
-        $unpaidOrderValueToday = round((float) $todayPlacedOrdersQuery()
-            ->whereNull('paid_at')
-            ->sum('total_amount'), 2);
+                        ->whereNull('orders.placed_at')
+                        ->whereDate('orders.created_at', $today));
+            })
+            ->selectRaw('branches.currency_code, SUM(orders.total_amount) as amount')
+            ->groupBy('branches.currency_code')
+            ->get());
+        $unpaidOrderValueTodayByCurrency = $this->moneyBreakdown(Order::query()
+            ->join('branches', 'orders.branch_id', '=', 'branches.id')
+            ->whereIn('orders.branch_id', $scopedBranchIds)
+            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
+            ->whereNull('orders.paid_at')
+            ->where(function ($query) use ($today) {
+                $query->whereDate('orders.placed_at', $today)
+                    ->orWhere(fn ($subQuery) => $subQuery
+                        ->whereNull('orders.placed_at')
+                        ->whereDate('orders.created_at', $today));
+            })
+            ->selectRaw('branches.currency_code, SUM(orders.total_amount) as amount')
+            ->groupBy('branches.currency_code')
+            ->get());
+        $orderValueToday = $this->safeMoneyTotal($orderValueTodayByCurrency, $isMixedCurrencyScope);
+        $unpaidOrderValueToday = $this->safeMoneyTotal($unpaidOrderValueTodayByCurrency, $isMixedCurrencyScope);
 
         $completedTodayOrders = Order::query()
             ->whereIn('branch_id', $scopedBranchIds)
@@ -218,14 +247,16 @@ class DashboardController extends Controller
             ->values();
 
         $trendRevenueRows = Payment::query()
-            ->selectRaw('DATE(COALESCE(paid_at, created_at)) as report_date, SUM(amount) as gross_revenue')
-            ->where('status', 'paid')
-            ->whereHas('order', fn ($query) => $query->whereIn('branch_id', $scopedBranchIds))
-            ->whereBetween(DB::raw('COALESCE(paid_at, created_at)'), [$trendStart, $trendEnd])
-            ->groupBy(DB::raw('DATE(COALESCE(paid_at, created_at))'))
+            ->join('orders', 'payments.order_id', '=', 'orders.id')
+            ->join('branches', 'orders.branch_id', '=', 'branches.id')
+            ->selectRaw('DATE(COALESCE(payments.paid_at, payments.created_at)) as report_date, branches.currency_code, SUM(payments.amount) as amount')
+            ->where('payments.status', 'paid')
+            ->whereIn('orders.branch_id', $scopedBranchIds)
+            ->whereBetween(DB::raw('COALESCE(payments.paid_at, payments.created_at)'), [$trendStart, $trendEnd])
+            ->groupBy(DB::raw('DATE(COALESCE(payments.paid_at, payments.created_at))'), 'branches.currency_code')
             ->orderBy('report_date')
             ->get()
-            ->keyBy('report_date');
+            ->groupBy('report_date');
 
         $trendOrderRows = Order::query()
             ->selectRaw('DATE(COALESCE(placed_at, created_at)) as report_date, COUNT(*) as orders_count')
@@ -242,13 +273,14 @@ class DashboardController extends Controller
 
         while ($cursor->lte($trendEnd)) {
             $dateKey = $cursor->toDateString();
-            $revenueRow = $trendRevenueRows->get($dateKey);
+            $revenueBreakdown = $this->moneyBreakdown($trendRevenueRows->get($dateKey, collect()));
             $orderRow = $trendOrderRows->get($dateKey);
 
             $overviewTrend->push([
                 'date' => $dateKey,
                 'label' => $cursor->translatedFormat('d M'),
-                'gross_revenue' => round((float) ($revenueRow->gross_revenue ?? 0), 2),
+                'gross_revenue' => $this->safeMoneyTotal($revenueBreakdown, $isMixedCurrencyScope),
+                'gross_revenue_by_currency' => $revenueBreakdown,
                 'orders_count' => (int) ($orderRow->orders_count ?? 0),
             ]);
 
@@ -287,20 +319,33 @@ class DashboardController extends Controller
             $hourCursor = $hourCursor->addHour();
         }
 
+        $channelRevenueRows = Order::query()
+            ->join('branches', 'orders.branch_id', '=', 'branches.id')
+            ->selectRaw('orders.channel, branches.currency_code, SUM(orders.total_amount) as amount')
+            ->whereIn('orders.branch_id', $scopedBranchIds)
+            ->where('orders.status', '!=', OrderStatus::Cancelled->value)
+            ->whereBetween(DB::raw('COALESCE(orders.placed_at, orders.created_at)'), [$trendStart, $trendEnd])
+            ->groupBy('orders.channel', 'branches.currency_code')
+            ->get()
+            ->groupBy('channel');
+
         $channelBreakdown = Order::query()
-            ->selectRaw('channel, COUNT(*) as orders_count, SUM(total_amount) as gross_revenue')
+            ->selectRaw('channel, COUNT(*) as orders_count')
             ->whereIn('branch_id', $scopedBranchIds)
             ->where('status', '!=', OrderStatus::Cancelled->value)
             ->whereBetween(DB::raw('COALESCE(placed_at, created_at)'), [$trendStart, $trendEnd])
             ->groupBy('channel')
             ->orderByDesc('orders_count')
             ->get()
-            ->map(function ($row): array {
+            ->map(function ($row) use ($channelRevenueRows, $isMixedCurrencyScope): array {
+                $revenueBreakdown = $this->moneyBreakdown($channelRevenueRows->get((string) $row->channel, collect()));
+
                 return [
                     'channel' => (string) $row->channel,
                     'label' => $this->channelLabel((string) $row->channel),
                     'orders_count' => (int) $row->orders_count,
-                    'gross_revenue' => round((float) $row->gross_revenue, 2),
+                    'gross_revenue' => $this->safeMoneyTotal($revenueBreakdown, $isMixedCurrencyScope),
+                    'gross_revenue_by_currency' => $revenueBreakdown,
                 ];
             })
             ->values();
@@ -327,11 +372,16 @@ class DashboardController extends Controller
                 return [
                     'branch_id' => (int) $branch->id,
                     'branch_name' => $branch->name,
+                    'currency_code' => CurrencyOptions::normalize($branch->currency_code),
                     'orders_count' => (int) ($branchOrderRows[$branch->id] ?? 0),
                     'gross_revenue' => round((float) ($branchRevenueRows[$branch->id] ?? 0), 2),
                 ];
             })
-            ->sortByDesc('gross_revenue')
+            ->when(
+                $isMixedCurrencyScope,
+                fn ($collection) => $collection->sortByDesc('orders_count'),
+                fn ($collection) => $collection->sortByDesc('gross_revenue'),
+            )
             ->values();
 
         return Inertia::render('dashboard', [
@@ -340,12 +390,14 @@ class DashboardController extends Controller
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
                     'slug' => $branch->slug,
+                    'currency_code' => CurrencyOptions::normalize($branch->currency_code),
                 ])
                 ->values(),
             'selectedBranch' => $selectedBranch === null ? null : [
                 'id' => (int) $selectedBranch->id,
                 'name' => $selectedBranch->name,
                 'slug' => $selectedBranch->slug,
+                'currency_code' => CurrencyOptions::normalize($selectedBranch->currency_code),
             ],
             'filters' => [
                 'branch_id' => $selectedBranchId,
@@ -359,8 +411,12 @@ class DashboardController extends Controller
                 'active_tables' => $activeTables,
                 'total_tables' => $totalTables,
                 'gross_today' => round($grossToday, 2),
+                'gross_today_by_currency' => $grossTodayByCurrency,
                 'order_value_today' => $orderValueToday,
+                'order_value_today_by_currency' => $orderValueTodayByCurrency,
                 'unpaid_order_value_today' => $unpaidOrderValueToday,
+                'unpaid_order_value_today_by_currency' => $unpaidOrderValueTodayByCurrency,
+                'is_mixed_currency_scope' => $isMixedCurrencyScope,
                 'order_sla_percent' => $orderSlaPercent,
                 'sla_target_minutes' => 12,
             ],
@@ -389,6 +445,7 @@ class DashboardController extends Controller
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
                     'slug' => $branch->slug,
+                    'currency_code' => CurrencyOptions::normalize($branch->currency_code),
                 ])
                 ->values(),
             'selectedBranch' => null,
@@ -404,8 +461,12 @@ class DashboardController extends Controller
                 'active_tables' => 0,
                 'total_tables' => 0,
                 'gross_today' => 0.0,
+                'gross_today_by_currency' => [],
                 'order_value_today' => 0.0,
+                'order_value_today_by_currency' => [],
                 'unpaid_order_value_today' => 0.0,
+                'unpaid_order_value_today_by_currency' => [],
+                'is_mixed_currency_scope' => false,
                 'order_sla_percent' => null,
                 'sla_target_minutes' => 12,
             ],
@@ -425,9 +486,43 @@ class DashboardController extends Controller
     private function channelLabel(string $channel): string
     {
         return match ($channel) {
-            'qr' => 'QR Menu',
-            'cashier' => 'Kasir',
+            'qr' => (string) __('ui.channel.qr'),
+            'cashier' => (string) __('ui.channel.cashier'),
             default => str($channel)->headline()->toString(),
         };
+    }
+
+    /**
+     * @param  iterable<int, object|array<string, mixed>>  $rows
+     * @return array<int, array{currency_code:string, amount:float}>
+     */
+    private function moneyBreakdown(iterable $rows): array
+    {
+        return collect($rows)
+            ->map(fn ($row): array => [
+                'currency_code' => CurrencyOptions::normalize(data_get($row, 'currency_code')),
+                'amount' => round((float) data_get($row, 'amount', 0), 2),
+            ])
+            ->filter(fn (array $row): bool => $row['amount'] !== 0.0)
+            ->groupBy('currency_code')
+            ->map(fn ($currencyRows, string $currencyCode): array => [
+                'currency_code' => $currencyCode,
+                'amount' => round((float) $currencyRows->sum('amount'), 2),
+            ])
+            ->sortKeys()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array{currency_code:string, amount:float}>  $breakdown
+     */
+    private function safeMoneyTotal(array $breakdown, bool $isMixedCurrencyScope): float
+    {
+        if ($isMixedCurrencyScope) {
+            return 0.0;
+        }
+
+        return round((float) collect($breakdown)->sum('amount'), 2);
     }
 }

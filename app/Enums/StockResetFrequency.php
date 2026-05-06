@@ -13,11 +13,7 @@ enum StockResetFrequency: string
      */
     public function label(): string
     {
-        return match ($this) {
-            self::Daily => 'Daily',
-            self::Weekly => 'Weekly',
-            self::Monthly => 'Monthly',
-        };
+        return (string) __('ui.stock_reset_frequency.'.$this->value);
     }
 
     /**

@@ -4,11 +4,16 @@ namespace App\Http\Middleware;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Support\BranchBranding;
 use App\Support\CurrencyOptions;
+use App\Support\LanguageOptions;
 use App\Support\PreferredBranchResolver;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -32,6 +37,16 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * Set the user's dashboard language before controllers build responses.
+     */
+    public function handle(Request $request, Closure $next): SymfonyResponse
+    {
+        App::setLocale(LanguageOptions::normalize($request->user()?->preferred_language));
+
+        return parent::handle($request, $next);
+    }
+
+    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
@@ -41,14 +56,30 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $appLanguage = LanguageOptions::normalize($user?->preferred_language);
         $userBranches = $user?->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'currency_code'])
+            ->get([
+                'id',
+                'name',
+                'slug',
+                'currency_code',
+                'primary_color',
+                'secondary_color',
+                'logo_path',
+                'receipt_logo_path',
+                'guest_language',
+            ])
             ->map(fn ($branch) => [
                 'id' => (int) $branch->id,
                 'name' => $branch->name,
                 'slug' => $branch->slug,
                 'currency_code' => CurrencyOptions::normalize($branch->currency_code),
+                'primary_color' => $branch->primary_color,
+                'secondary_color' => $branch->secondary_color,
+                'logo_path' => $branch->logo_path,
+                'receipt_logo_path' => $branch->receipt_logo_path,
+                'guest_language' => LanguageOptions::normalize($branch->guest_language),
             ]) ?? collect();
         $newQrOrdersCount = $this->resolveNewQrOrdersCount($request);
         $accessibleBranchIds = $user?->allAccessibleBranches()
@@ -74,9 +105,12 @@ class HandleInertiaRequests extends Middleware
                 ],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'appLanguage' => $appLanguage,
+            'languageOptions' => fn () => LanguageOptions::all(),
             'preferredBranchId' => fn () => app(PreferredBranchResolver::class)->rememberedBranchId($request),
             'userBranches' => fn () => $userBranches,
-            'currency' => fn () => $this->resolveCurrencyContext($request, $userBranches),
+            'currency' => fn () => $this->resolveCurrencyContext($request, $userBranches, $appLanguage),
+            'branding' => fn () => $this->resolveBrandingContext($request, $userBranches),
         ];
     }
 
@@ -86,16 +120,62 @@ class HandleInertiaRequests extends Middleware
      * @param  Collection<int, array{id:int, name:string, slug:string|null, currency_code:string}>  $userBranches
      * @return array{code:string, locale:string, is_mixed_branch_currency:bool}
      */
-    private function resolveCurrencyContext(Request $request, Collection $userBranches): array
+    private function resolveCurrencyContext(Request $request, Collection $userBranches, string $appLanguage): array
     {
         if ($userBranches->isEmpty()) {
             return [
                 'code' => CurrencyOptions::DEFAULT_CODE,
-                'locale' => 'en',
+                'locale' => LanguageOptions::locale($appLanguage),
                 'is_mixed_branch_currency' => false,
             ];
         }
 
+        $preferredBranchResolver = app(PreferredBranchResolver::class);
+        $wantsAllBranches = $preferredBranchResolver->wantsAllBranches($request);
+        $selectedBranch = $this->resolveSelectedBranch($request, $userBranches);
+
+        $uniqueCurrencyCodes = $userBranches
+            ->pluck('currency_code')
+            ->map(fn ($currencyCode): string => CurrencyOptions::normalize(is_string($currencyCode) ? $currencyCode : null))
+            ->unique()
+            ->values();
+
+        return [
+            'code' => CurrencyOptions::normalize(data_get($selectedBranch, 'currency_code')),
+            'locale' => LanguageOptions::locale($appLanguage),
+            'is_mixed_branch_currency' => $wantsAllBranches && $uniqueCurrencyCodes->count() > 1,
+        ];
+    }
+
+    /**
+     * Resolve visual branding for the currently selected branch.
+     *
+     * @param  Collection<int, array<string, mixed>>  $userBranches
+     * @return array{primary_color:string, secondary_color:string, logo_url:string, receipt_logo_url:string, guest_language:string}
+     */
+    private function resolveBrandingContext(Request $request, Collection $userBranches): array
+    {
+        if ($userBranches->isEmpty()) {
+            return BranchBranding::defaults();
+        }
+
+        if (app(PreferredBranchResolver::class)->wantsAllBranches($request)) {
+            return BranchBranding::defaults();
+        }
+
+        $selectedBranch = $this->resolveSelectedBranch($request, $userBranches);
+
+        return is_array($selectedBranch)
+            ? BranchBranding::forArray($selectedBranch)
+            : BranchBranding::defaults();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $userBranches
+     * @return array<string, mixed>|null
+     */
+    private function resolveSelectedBranch(Request $request, Collection $userBranches): ?array
+    {
         $preferredBranchResolver = app(PreferredBranchResolver::class);
         $wantsAllBranches = $preferredBranchResolver->wantsAllBranches($request);
         $queryBranchSlug = trim((string) $request->query('branch', ''));
@@ -117,17 +197,7 @@ class HandleInertiaRequests extends Middleware
 
         $selectedBranch ??= $userBranches->first();
 
-        $uniqueCurrencyCodes = $userBranches
-            ->pluck('currency_code')
-            ->map(fn ($currencyCode): string => CurrencyOptions::normalize(is_string($currencyCode) ? $currencyCode : null))
-            ->unique()
-            ->values();
-
-        return [
-            'code' => CurrencyOptions::normalize(data_get($selectedBranch, 'currency_code')),
-            'locale' => 'en',
-            'is_mixed_branch_currency' => $wantsAllBranches && $uniqueCurrencyCodes->count() > 1,
-        ];
+        return is_array($selectedBranch) ? $selectedBranch : null;
     }
 
     /**

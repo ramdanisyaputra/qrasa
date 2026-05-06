@@ -101,7 +101,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier created.',
+            'message' => __('Supplier created.'),
         ]);
 
         return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branch));
@@ -126,7 +126,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier updated.',
+            'message' => __('Supplier updated.'),
         ]);
 
         return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branch));
@@ -144,7 +144,7 @@ class SupplierController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => 'Supplier deleted.',
+            'message' => __('Supplier deleted.'),
         ]);
 
         return to_route('supply-chain.suppliers.index', BranchUrlScope::query($branchId));

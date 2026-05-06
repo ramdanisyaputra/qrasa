@@ -7,6 +7,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Models\Branch;
 use App\Models\User;
 use App\Support\CurrencyOptions;
+use App\Support\LanguageOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -25,7 +26,7 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         Validator::make($input, [
-            ...$this->profileRules(),
+            ...$this->profileRules(languageRequired: false),
             'currency_code' => ['nullable', 'string', 'size:3', Rule::in(CurrencyOptions::codes())],
             'password' => $this->passwordRules(),
         ])->validate();
@@ -35,6 +36,7 @@ class CreateNewUser implements CreatesNewUsers
                 'name' => $input['name'],
                 'email' => $input['email'],
                 'password' => $input['password'],
+                'preferred_language' => LanguageOptions::normalize($input['preferred_language'] ?? null),
             ]);
 
             // Create a default branch for the new user
@@ -45,6 +47,7 @@ class CreateNewUser implements CreatesNewUsers
                 'phone' => null,
                 'address' => null,
                 'currency_code' => CurrencyOptions::normalize($input['currency_code'] ?? null),
+                'guest_language' => LanguageOptions::normalize($input['preferred_language'] ?? null),
                 'is_active' => true,
             ]);
 

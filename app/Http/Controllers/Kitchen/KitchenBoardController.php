@@ -150,19 +150,19 @@ class KitchenBoardController extends Controller
             ],
             'sections' => [
                 'incoming' => [
-                    'label' => 'Needs Confirmation',
+                    'label' => __('ui.kitchen_section.needs_confirmation'),
                     'color' => 'bg-orange-50',
                     'border' => 'border-orange-200',
                     'orders' => $incomingOrders,
                 ],
                 'preparing' => [
-                    'label' => 'Preparing',
+                    'label' => __('ui.kitchen_section.preparing'),
                     'color' => 'bg-blue-50',
                     'border' => 'border-blue-200',
                     'orders' => $preparingOrders,
                 ],
                 'ready' => [
-                    'label' => 'Siap Diantar',
+                    'label' => __('ui.kitchen_section.ready'),
                     'color' => 'bg-green-50',
                     'border' => 'border-green-200',
                     'orders' => $readyOrders,
