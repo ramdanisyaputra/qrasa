@@ -140,15 +140,25 @@ test('owner can create cashier order and record full payment directly', function
         ->assertRedirect(route('cashier-orders.index', ['branch' => $branch->slug]))
         ->assertSessionHas('inertia.flash_data.receiptUrl', route('payments.receipt', $payment));
 
-    expect($order->fresh()?->status)->toBe(OrderStatus::Completed->value)
+    expect($order->fresh()?->status)->toBe(OrderStatus::Confirmed->value)
         ->and($order->fresh()?->paid_at)->not->toBeNull()
         ->and((float) $payment->amount)->toBe((float) $order->fresh()?->total_amount)
         ->and($payment->status)->toBe('paid')
         ->and($payment->method)->toBe('cash')
         ->and($payment->reference)->toBe('CASH-001');
 
-    expect($table->fresh()?->status)->toBe('available');
+    expect($table->fresh()?->status)->toBe('occupied');
     expect((int) ($menuItem->fresh()?->stock_quantity ?? 0))->toBe(2);
+
+    $this->actingAs($owner)
+        ->get(route('kitchen.index', ['branch_id' => $branch->id]))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('kitchen/index')
+            ->where('metrics.incoming_count', 1)
+            ->where('sections.incoming.orders.0.id', $order->id)
+            ->where('sections.incoming.orders.0.status', OrderStatus::Confirmed->value)
+        );
 });
 
 test('cashier marketplace order stores source and clears dining table automatically', function () {

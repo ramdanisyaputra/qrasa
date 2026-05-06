@@ -4,13 +4,11 @@ namespace App\Http\Controllers\Payments;
 
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
-use App\Events\OrderStatusUpdated;
 use App\Events\QrOrderUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payments\StorePaymentRequest;
 use App\Models\Branch;
 use App\Models\Order;
-use App\Models\OrderStatusLog;
 use App\Models\Payment;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Contracts\View\View;
@@ -234,9 +232,7 @@ class PaymentController extends Controller
 
         $amount = round((float) $payload['amount'], 2);
 
-        $completedFromStatus = null;
-
-        $payment = DB::transaction(function () use ($request, $payload, $order, $amount, &$completedFromStatus): Payment {
+        $payment = DB::transaction(function () use ($payload, $order, $amount): Payment {
             $paidTotalBefore = round((float) $order->payments
                 ->where('status', 'paid')
                 ->sum('amount'), 2);
@@ -278,48 +274,14 @@ class PaymentController extends Controller
                 return $payment;
             }
 
-            $currentStatus = OrderStatus::tryFrom($order->status);
-
             $order->update([
                 'paid_at' => now(),
-                'status' => in_array($order->status, [OrderStatus::Completed->value, OrderStatus::Cancelled->value], true)
-                    ? $order->status
-                    : OrderStatus::Completed->value,
             ]);
-
-            if (
-                $currentStatus !== null &&
-                $currentStatus !== OrderStatus::Completed &&
-                $currentStatus !== OrderStatus::Cancelled
-            ) {
-                $completedFromStatus = $currentStatus;
-
-                OrderStatusLog::query()->create([
-                    'order_id' => $order->id,
-                    'from_status' => $currentStatus->value,
-                    'to_status' => OrderStatus::Completed->value,
-                    'changed_by_user_id' => $request->user()?->id,
-                    'changed_at' => now(),
-                ]);
-            }
-
-            if ($order->diningTable !== null) {
-                $order->diningTable->update(['status' => 'available']);
-            }
 
             return $payment;
         });
 
         $order->refresh();
-
-        if ($completedFromStatus instanceof OrderStatus) {
-            event(new OrderStatusUpdated(
-                order: $order,
-                previousStatus: $completedFromStatus,
-                newStatus: OrderStatus::Completed,
-                changedByUserId: $request->user()?->id,
-            ));
-        }
 
         broadcast(new OperationsUpdated(
             branchId: (int) $order->branch_id,

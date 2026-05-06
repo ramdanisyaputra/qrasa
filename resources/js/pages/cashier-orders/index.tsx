@@ -154,8 +154,9 @@ const checkoutActionSegmentLabels: Record<CheckoutAction, string> = {
 
 const checkoutActionDescriptions: Record<CheckoutAction, string> = {
     save: 'Create an unpaid order and keep it ready for payment.',
-    pay: 'Create the order and record full payment now.',
-    pay_print: 'Record full payment and open the receipt after saving.',
+    pay: 'Create the order, record full payment, and keep it in the kitchen flow.',
+    pay_print:
+        'Record full payment, keep the order in the kitchen flow, and open the receipt.',
 };
 
 const getDefaultSelectedOptions = (

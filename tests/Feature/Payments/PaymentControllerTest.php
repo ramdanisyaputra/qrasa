@@ -63,7 +63,7 @@ test('paid cashier order moves from awaiting list to payment history', function 
     $order->refresh();
 
     expect($order->paid_at)->not->toBeNull();
-    expect($order->status)->toBe(OrderStatus::Completed->value);
+    expect($order->status)->toBe(OrderStatus::Confirmed->value);
 
     $this->assertDatabaseHas('payments', [
         'order_id' => $order->id,

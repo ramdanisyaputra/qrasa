@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Cashier;
 use App\Enums\OrderSource;
 use App\Enums\OrderStatus;
 use App\Events\OperationsUpdated;
-use App\Events\OrderStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cashier\StoreCashierOrderRequest;
 use App\Models\Branch;
@@ -264,8 +263,6 @@ class CashierOrderController extends Controller
             ->map(fn ($rows) => (int) collect($rows)->sum('quantity'));
 
         $payment = null;
-        $completedFromStatus = null;
-
         $order = DB::transaction(function () use (
             $branch,
             $diningTable,
@@ -279,7 +276,6 @@ class CashierOrderController extends Controller
             $promoService,
             $shouldRecordPayment,
             &$payment,
-            &$completedFromStatus,
         ): Order {
             $trackedItemIds = $menuItems
                 ->filter(fn (MenuItem $item) => $item->track_inventory)
@@ -401,24 +397,13 @@ class CashierOrderController extends Controller
                 $payment = $this->recordFullPaymentForCashierOrder(
                     order: $order->refresh(),
                     payload: $payload,
-                    changedByUserId: $request->user()?->id,
                 );
-                $completedFromStatus = OrderStatus::Confirmed;
             }
 
             return $order;
         });
 
         $order->refresh();
-
-        if ($completedFromStatus instanceof OrderStatus) {
-            event(new OrderStatusUpdated(
-                order: $order,
-                previousStatus: $completedFromStatus,
-                newStatus: OrderStatus::Completed,
-                changedByUserId: $request->user()?->id,
-            ));
-        }
 
         broadcast(new OperationsUpdated(
             branchId: (int) $order->branch_id,
@@ -429,7 +414,7 @@ class CashierOrderController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $payment instanceof Payment
-                ? __('Cashier order created and paid.')
+                ? __('Cashier order created, paid, and sent to kitchen.')
                 : __('Cashier order created.'),
         ]);
 
@@ -445,7 +430,7 @@ class CashierOrderController extends Controller
      *
      * @param  array<string, mixed>  $payload
      */
-    private function recordFullPaymentForCashierOrder(Order $order, array $payload, ?int $changedByUserId): Payment
+    private function recordFullPaymentForCashierOrder(Order $order, array $payload): Payment
     {
         $payment = Payment::query()->create([
             'order_id' => $order->id,
@@ -463,20 +448,7 @@ class CashierOrderController extends Controller
 
         $order->update([
             'paid_at' => now(),
-            'status' => OrderStatus::Completed->value,
         ]);
-
-        OrderStatusLog::query()->create([
-            'order_id' => $order->id,
-            'from_status' => OrderStatus::Confirmed->value,
-            'to_status' => OrderStatus::Completed->value,
-            'changed_by_user_id' => $changedByUserId,
-            'changed_at' => now(),
-        ]);
-
-        if ($order->diningTable !== null) {
-            $order->diningTable->update(['status' => 'available']);
-        }
 
         return $payment;
     }
