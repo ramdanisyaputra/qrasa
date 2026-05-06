@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { index as menuIndex } from '@/routes/menu';
 import {
     destroy as destroyCategory,
@@ -88,12 +89,6 @@ type Props = {
     };
     canManageMenus: boolean;
 };
-
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
 
 const buildCustomizationRows = (
     options: Array<{ label: string; values: string[] }>,
@@ -175,6 +170,7 @@ export default function MenuIndex({
     canManageMenus,
 }: Props) {
     const page = usePage();
+    const currencyFormatter = useCurrencyFormatter();
     const mobileRowPreviewLimit = 4;
     const [categorySearch, setCategorySearch] = useState('');
     const [categoryOrder] = useState<'name_asc' | 'name_desc' | 'items_desc'>('name_asc');

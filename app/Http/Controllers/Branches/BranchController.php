@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Branches;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Branches\SaveBranchRequest;
 use App\Models\Branch;
+use App\Support\CurrencyOptions;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class BranchController extends Controller
                 'slug' => $branch->slug,
                 'phone' => $branch->phone,
                 'address' => $branch->address,
+                'currency_code' => $branch->currency_code,
                 'is_active' => $branch->is_active,
                 'is_owner' => $branch->user_id === $user->id,
             ])
@@ -46,6 +48,8 @@ class BranchController extends Controller
                 'total' => $branches->count(),
                 'active' => $branches->where('is_active', true)->count(),
             ],
+            'currencyOptions' => CurrencyOptions::all(),
+            'defaultCurrencyCode' => CurrencyOptions::DEFAULT_CODE,
             'canManageBranches' => true,
         ]);
     }
@@ -67,6 +71,7 @@ class BranchController extends Controller
             'slug' => $this->generateUniqueSlug($user->id, $payload['name']),
             'phone' => $payload['phone'] ?? null,
             'address' => $payload['address'] ?? null,
+            'currency_code' => CurrencyOptions::normalize($payload['currency_code'] ?? null),
             'is_active' => $payload['is_active'] ?? true,
         ]);
 
@@ -91,6 +96,7 @@ class BranchController extends Controller
                 : $this->generateUniqueSlug($branch->user_id, $payload['name'], $branch->id),
             'phone' => $payload['phone'] ?? null,
             'address' => $payload['address'] ?? null,
+            'currency_code' => CurrencyOptions::normalize($payload['currency_code'] ?? $branch->currency_code),
             'is_active' => $payload['is_active'] ?? true,
         ]);
 

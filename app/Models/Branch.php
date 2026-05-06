@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'slug',
     'phone',
     'address',
+    'currency_code',
     'is_active',
 ])]
 class Branch extends Model

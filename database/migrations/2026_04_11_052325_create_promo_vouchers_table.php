@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('name'); // e.g., "10% Off Nasi Goreng"
             $table->text('description')->nullable();
             $table->enum('type', ['nominal', 'percent']); // fixed nominal or percentage discount
-            $table->decimal('discount_value', 12, 2); // IDR amount or percentage
+            $table->decimal('discount_value', 12, 2); // Currency amount or percentage
             $table->decimal('max_discount_amount', 12, 2)->nullable(); // cap for percentage discounts
             $table->decimal('min_order_amount', 12, 2)->default(0); // minimum order to qualify
             $table->integer('usage_limit')->nullable(); // null = unlimited

@@ -2,6 +2,7 @@
 
 namespace App\Exports\Reports\Sheets;
 
+use App\Support\SpreadsheetCurrencyFormat;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -14,8 +15,6 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class SupplyChainSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatting, WithEvents, WithTitle
 {
-    private const CURRENCY_FORMAT = '"Rp" #,##0';
-
     /**
      * @param  array<string, mixed>  $report
      */
@@ -67,12 +66,14 @@ class SupplyChainSummarySheet implements FromArray, ShouldAutoSize, WithColumnFo
 
     public function columnFormats(): array
     {
+        $currencyFormat = SpreadsheetCurrencyFormat::for(data_get($this->report, 'selectedBranch.currency_code'));
+
         return [
-            'B8:B8' => self::CURRENCY_FORMAT,
+            'B8:B8' => $currencyFormat,
             'B14:B14' => NumberFormat::FORMAT_NUMBER_00,
-            'B16:B19' => self::CURRENCY_FORMAT,
-            'B23:B23' => self::CURRENCY_FORMAT,
-            'B25:B25' => self::CURRENCY_FORMAT,
+            'B16:B19' => $currencyFormat,
+            'B23:B23' => $currencyFormat,
+            'B25:B25' => $currencyFormat,
             'B27:B28' => NumberFormat::FORMAT_NUMBER_00,
         ];
     }

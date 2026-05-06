@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { getCurrencyFormatter } from '@/lib/currency';
 import { resolveBestAutomaticPromoPreview } from '@/lib/promo-preview';
 import type { ActivePromoPreview } from '@/lib/promo-preview';
 import { show as showQrMenu } from '@/routes/qr-menu';
@@ -21,6 +22,7 @@ type Props = {
         id: number;
         name: string;
         address: string | null;
+        currency_code: string | null;
     };
     activePromos: ActivePromoPreview[];
     taxServiceCharge: {
@@ -46,12 +48,6 @@ type CartLine = {
     }>;
     selected_options: Record<string, string>;
 };
-
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
 
 const readGuestProfile = (
     token: string,
@@ -170,6 +166,10 @@ export default function QrCart({
     activePromos,
     taxServiceCharge,
 }: Props) {
+    const currencyFormatter = useMemo(
+        () => getCurrencyFormatter(branch.currency_code),
+        [branch.currency_code],
+    );
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [orderNotes, setOrderNotes] = useState('');

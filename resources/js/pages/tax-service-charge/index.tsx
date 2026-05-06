@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { index as taxServiceChargeIndex, update as updateTaxSettings } from '@/routes/tax-service-charge';
 
 type BranchSummary = {
@@ -35,12 +36,6 @@ type Props = {
     preview: Preview;
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const percentagePresets = [10, 11, 12];
 
 export default function TaxServiceChargePage({
@@ -48,6 +43,8 @@ export default function TaxServiceChargePage({
     configuration,
     preview,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
+    const currencyCode = currencyFormatter.resolvedOptions().currency;
     const form = useForm({
         tax_type: configuration.tax_type,
         tax_rate: configuration.tax_rate,
@@ -146,7 +143,7 @@ export default function TaxServiceChargePage({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="tax_rate">
-                                        Tax value {form.data.tax_type === 'percent' ? '(%)' : '(Rp)'}
+                                        Tax value {form.data.tax_type === 'percent' ? '(%)' : `(${currencyCode})`}
                                     </Label>
                                     <Input
                                         id="tax_rate"
@@ -209,7 +206,7 @@ export default function TaxServiceChargePage({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="service_charge_rate">
-                                        Service charge value {form.data.service_charge_type === 'percent' ? '(%)' : '(Rp)'}
+                                        Service charge value {form.data.service_charge_type === 'percent' ? '(%)' : `(${currencyCode})`}
                                     </Label>
                                     <Input
                                         id="service_charge_rate"

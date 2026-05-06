@@ -736,7 +736,7 @@ class QrasaSupplyChainOperator
             'chart_block' => $chart === null
                 ? null
                 : "```qrasa-chart\n".json_encode($chart, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n```",
-            'assistant_instruction' => 'Explain concisely in English. If chart_block is not null and the owner asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
+            'assistant_instruction' => 'Explain concisely in the requested response language from the latest assistant prompt. If chart_block is not null and the owner asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
         ];
     }
 
@@ -1368,7 +1368,7 @@ class QrasaSupplyChainOperator
 
     /**
      * @param  Collection<int, Branch>  $branches
-     * @return array<int, array{id: int, name: string}>
+     * @return array<int, array{id: int, name: string, currency_code: string|null}>
      */
     private function branchOptions(Collection $branches): array
     {
@@ -1376,6 +1376,7 @@ class QrasaSupplyChainOperator
             ->map(fn (Branch $branch): array => [
                 'id' => (int) $branch->id,
                 'name' => $branch->name,
+                'currency_code' => $branch->currency_code,
             ])
             ->values()
             ->all();

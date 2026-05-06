@@ -2,6 +2,7 @@
 
 namespace App\Exports\Reports\Sheets;
 
+use App\Support\SpreadsheetCurrencyFormat;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -14,8 +15,6 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatting, WithEvents, WithTitle
 {
-    private const CURRENCY_FORMAT = '"Rp" #,##0';
-
     /**
      * @param  array<string, mixed>  $report
      */
@@ -70,17 +69,19 @@ class OwnerSummarySheet implements FromArray, ShouldAutoSize, WithColumnFormatti
 
     public function columnFormats(): array
     {
+        $currencyFormat = SpreadsheetCurrencyFormat::for(data_get($this->report, 'selectedBranch.currency_code'));
+
         return [
-            'B8:B8' => self::CURRENCY_FORMAT,
-            'B13:B13' => self::CURRENCY_FORMAT,
+            'B8:B8' => $currencyFormat,
+            'B13:B13' => $currencyFormat,
             'B14:B14' => NumberFormat::FORMAT_NUMBER_00,
-            'B15:B15' => self::CURRENCY_FORMAT,
-            'B16:B16' => self::CURRENCY_FORMAT,
+            'B15:B15' => $currencyFormat,
+            'B16:B16' => $currencyFormat,
             'B20:B20' => NumberFormat::FORMAT_NUMBER_00,
             'B22:B22' => NumberFormat::FORMAT_NUMBER_00,
             'B24:B24' => NumberFormat::FORMAT_NUMBER_00,
             'B26:B26' => NumberFormat::FORMAT_NUMBER,
-            'B27:B27' => self::CURRENCY_FORMAT,
+            'B27:B27' => $currencyFormat,
         ];
     }
 

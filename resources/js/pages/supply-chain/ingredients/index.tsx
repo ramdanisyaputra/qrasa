@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import {
     adjustStock as adjustIngredientStock,
     destroy as destroyIngredient,
@@ -99,12 +100,6 @@ const createBlankIngredientForm = (branchId: number): IngredientForm => ({
     initial_stock_quantity: '',
 });
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 3,
 });
@@ -169,6 +164,7 @@ export default function IngredientsIndex({
     ingredients,
     metrics,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const [editingIngredient, setEditingIngredient] =
         useState<Ingredient | null>(null);
     const [adjustingIngredient, setAdjustingIngredient] =

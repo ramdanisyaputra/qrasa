@@ -4,13 +4,12 @@ namespace App\Exports\Reports;
 
 use App\Exports\Reports\Sheets\OwnerSummarySheet;
 use App\Exports\Reports\Sheets\TabularReportSheet;
+use App\Support\SpreadsheetCurrencyFormat;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class OwnerReportExport implements WithMultipleSheets
 {
-    private const CURRENCY_FORMAT = '"Rp" #,##0';
-
     /**
      * @param  array<string, mixed>  $report
      */
@@ -20,6 +19,7 @@ class OwnerReportExport implements WithMultipleSheets
 
     public function sheets(): array
     {
+        $currencyFormat = SpreadsheetCurrencyFormat::for(data_get($this->report, 'selectedBranch.currency_code'));
         $subtitle = sprintf(
             'Cabang %s | Periode %s',
             $this->report['selectedBranch']['name'],
@@ -38,7 +38,7 @@ class OwnerReportExport implements WithMultipleSheets
                     $point['gross_revenue'],
                 ], $this->report['trend']),
                 [
-                    'C' => self::CURRENCY_FORMAT,
+                    'C' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -53,7 +53,7 @@ class OwnerReportExport implements WithMultipleSheets
                 ], $this->report['channelBreakdown']),
                 [
                     'C' => NumberFormat::FORMAT_NUMBER_00,
-                    'D' => self::CURRENCY_FORMAT,
+                    'D' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -68,7 +68,7 @@ class OwnerReportExport implements WithMultipleSheets
                 ], $this->report['orderSourceBreakdown']),
                 [
                     'C' => NumberFormat::FORMAT_NUMBER_00,
-                    'D' => self::CURRENCY_FORMAT,
+                    'D' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -83,7 +83,7 @@ class OwnerReportExport implements WithMultipleSheets
                 ], $this->report['paymentMethods']),
                 [
                     'C' => NumberFormat::FORMAT_NUMBER_00,
-                    'D' => self::CURRENCY_FORMAT,
+                    'D' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -109,7 +109,7 @@ class OwnerReportExport implements WithMultipleSheets
                     $item['total_revenue'],
                 ], $this->report['topItems']),
                 [
-                    'C' => self::CURRENCY_FORMAT,
+                    'C' => $currencyFormat,
                 ],
                 [
                     'A' => 34,
@@ -165,11 +165,11 @@ class OwnerReportExport implements WithMultipleSheets
                     $order['notes'],
                 ], $this->report['orderDetails']),
                 [
-                    'L' => self::CURRENCY_FORMAT,
-                    'M' => self::CURRENCY_FORMAT,
-                    'N' => self::CURRENCY_FORMAT,
-                    'O' => self::CURRENCY_FORMAT,
-                    'R' => self::CURRENCY_FORMAT,
+                    'L' => $currencyFormat,
+                    'M' => $currencyFormat,
+                    'N' => $currencyFormat,
+                    'O' => $currencyFormat,
+                    'R' => $currencyFormat,
                 ],
                 [
                     'A' => 18,

@@ -29,6 +29,7 @@ import {
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useCurrencyFormatter } from '@/lib/currency';
 import reports, { index as reportsIndex } from '@/routes/reports';
 
 type BranchOption = {
@@ -149,18 +150,7 @@ type Props = {
     taxConfiguration: TaxConfiguration;
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat('id-ID');
-
-const currencyShortFormatter = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-});
 
 const chartColors = [
     '#b11226',
@@ -186,6 +176,11 @@ export default function ReportsIndex({
     insights,
     taxConfiguration,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
+    const currencyShortFormatter = useCurrencyFormatter(undefined, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+    });
     const exportUrl = reports.export.url({
         query: {
             branch_id: filters.branch_id ?? undefined,

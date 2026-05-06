@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\PromoVoucher;
+use App\Support\CurrencyFormatter;
 use App\Support\CustomerPhoneNormalizer;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -89,7 +90,7 @@ class PromoService
             ->get(['id', 'name', 'price'])
             ->keyBy('id');
 
-        return $promos->map(function (PromoVoucher $promo) use ($menuItems): array {
+        return $promos->map(function (PromoVoucher $promo) use ($branch, $menuItems): array {
             $campaignType = $this->campaignType($promo);
             $requiredItems = $this->normalizedRequiredItems($promo);
             $rewardMenuItemId = (int) data_get($promo->reward_config, 'reward_menu_item_id', 0);
@@ -137,7 +138,7 @@ class PromoService
                 'discount_type' => $promo->type,
                 'discount_value' => (float) $promo->discount_value,
                 'max_discount_amount' => $promo->max_discount_amount !== null ? (float) $promo->max_discount_amount : null,
-                'summary' => $this->buildDisplaySummary($promo, $menuItems),
+                'summary' => $this->buildDisplaySummary($promo, $menuItems, $branch->currency_code),
             ];
         })->values();
     }
@@ -548,7 +549,7 @@ class PromoService
     /**
      * @param  array<int, MenuItem>|Collection<int, MenuItem>  $menuItems
      */
-    private function buildDisplaySummary(PromoVoucher $promo, Collection $menuItems): string
+    private function buildDisplaySummary(PromoVoucher $promo, Collection $menuItems, ?string $currencyCode): string
     {
         $campaignType = $this->campaignType($promo);
         $requiredItemsText = $this->normalizedRequiredItems($promo)
@@ -566,28 +567,28 @@ class PromoService
                 'Code %s. Discount %s%s',
                 $promo->code,
                 $promo->type === 'nominal'
-                    ? 'Rp '.number_format((float) $promo->discount_value, 0, ',', '.')
+                    ? CurrencyFormatter::format($promo->discount_value, $currencyCode)
                     : rtrim(rtrim(number_format((float) $promo->discount_value, 2, '.', ''), '0'), '.').'%',
                 $promo->max_discount_amount !== null
-                    ? ' maks. Rp '.number_format((float) $promo->max_discount_amount, 0, ',', '.')
+                    ? ' max. '.CurrencyFormatter::format($promo->max_discount_amount, $currencyCode)
                     : '',
             ),
             PromoCampaignType::BundlePrice => sprintf(
-                '%s jadi Rp %s',
+                '%s for %s',
                 $requiredItemsText,
-                number_format((float) data_get($promo->reward_config, 'bundle_price', 0), 0, ',', '.'),
+                CurrencyFormatter::format(data_get($promo->reward_config, 'bundle_price', 0), $currencyCode),
             ),
             PromoCampaignType::BuyXGetY => sprintf(
-                'Beli %s, bonus %sx %s',
+                'Buy %s, get %sx %s',
                 $requiredItemsText,
                 (int) data_get($promo->reward_config, 'reward_quantity', 1),
-                $menuItems->get((int) data_get($promo->reward_config, 'reward_menu_item_id'))?->name ?? 'Menu bonus',
+                $menuItems->get((int) data_get($promo->reward_config, 'reward_menu_item_id'))?->name ?? 'Bonus menu item',
             ),
             PromoCampaignType::RepeatVisit => sprintf(
                 'After %s paid transactions, get %s off',
                 (int) data_get($promo->trigger_config, 'required_completed_orders', 0),
                 $promo->type === 'nominal'
-                    ? 'Rp '.number_format((float) $promo->discount_value, 0, ',', '.')
+                    ? CurrencyFormatter::format($promo->discount_value, $currencyCode)
                     : rtrim(rtrim(number_format((float) $promo->discount_value, 2, '.', ''), '0'), '.').'%',
             ),
         };

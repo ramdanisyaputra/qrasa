@@ -71,14 +71,16 @@ type FaqItem = {
 };
 
 const navLinks: NavLink[] = [
-    { label: 'How It Works', href: '#cara-kerja' },
-    { label: 'Features', href: '#fitur' },
+    { label: 'How It Works', href: '#how-it-works' },
+    { label: 'Features', href: '#features' },
+    { label: 'Branches', href: '#branches-roles' },
     { label: 'AI Assistant', href: '#ai-assistant' },
     { label: 'FAQ', href: '#faq' },
 ];
 
 const heroHighlights = [
     'Built-in AI assistant for owners',
+    'Multi-branch roles and reporting',
     'No customer app required',
     'Orders arrive in real time at the cashier',
 ];
@@ -86,7 +88,7 @@ const heroHighlights = [
 const heroStats: HighlightStat[] = [
     {
         value: '100+',
-        label: 'food stalls, cafes, and restaurants start digital with QRasa',
+        label: 'restaurants, cafes, and service teams start digital with QRasa',
     },
     {
         value: '< 1 hour',
@@ -102,13 +104,13 @@ const heroGuestPreviewCategories = ['All', 'Food', 'Drinks'];
 
 const heroGuestPreviewItems = [
     {
-        name: 'Nasi Goreng Special',
+        name: 'Special Fried Rice',
         description: 'Best seller today',
         price: 'Rp 32.000',
         accent: 'border-[#f2d4da] bg-[#fff8f9]',
     },
     {
-        name: 'Es Teh Jumbo',
+        name: 'Large Iced Tea',
         description: 'A favorite for sharing',
         price: 'Rp 12.000',
         accent: 'border-[#edf1f5] bg-[#fbfdff]',
@@ -117,26 +119,47 @@ const heroGuestPreviewItems = [
 
 const heroGuestOrderItems = [
     {
-        name: 'Nasi Goreng Special',
+        name: 'Special Fried Rice',
         quantity: 1,
         price: 'Rp 32.000',
     },
     {
-        name: 'Es Teh Jumbo',
+        name: 'Large Iced Tea',
         quantity: 1,
         price: 'Rp 12.000',
     },
 ];
 
+const heroFloatingFeatures = [
+    {
+        title: 'QRasa AI',
+        description: 'Ask sales, best sellers, busy hours, promos, and stock.',
+        badge: 'Owner insights',
+        icon: Sparkles,
+        iconClassName: 'bg-[#fef2f3] text-[#b11226]',
+        placementClassName: 'xl:-left-20 xl:top-8 2xl:-left-24 2xl:top-10',
+    },
+    {
+        title: 'Stock & Promos',
+        description:
+            'Connect recipes, ingredients, vouchers, bundles, and restock work.',
+        badge: 'Connected',
+        icon: PackageCheck,
+        iconClassName: 'bg-[#fff7ed] text-[#ea580c]',
+        placementClassName:
+            'xl:-right-8 xl:bottom-72 2xl:-right-24 2xl:bottom-10',
+    },
+];
+
 const brandLoop = [
-    'Warung Nusantara',
-    'Ayam Makmur',
-    'Kopi Sudut',
-    'Rasa Pesisir',
-    'Kitchen Saji',
-    'Kedai Rempah',
-    'Bakmi 27',
-    'Sate Ruang Tengah',
+    'Northside Cafe',
+    'Harbor Grill',
+    'Market Kitchen',
+    'City Bistro',
+    'Garden Deli',
+    'Corner Coffee',
+    'Sushi House',
+    'Taco Street',
 ];
 
 const workflowSteps: WorkflowStep[] = [
@@ -162,7 +185,7 @@ const workflowSteps: WorkflowStep[] = [
 
 const coreFeatures: FeatureCard[] = [
     {
-        title: 'Menu Digital',
+        title: 'Digital Menu',
         description:
             'Update menus, prices, photos, and stock status in seconds without reprinting.',
         icon: Store,
@@ -188,7 +211,7 @@ const coreFeatures: FeatureCard[] = [
     {
         title: 'Centralized Payments',
         description:
-            'Cash, transfer, QRIS, or card payments can be processed from the same cashier dashboard.',
+            'Cash, bank transfer, QR payment, or card payments can be processed from the same cashier dashboard.',
         icon: WalletCards,
         badge: 'One dashboard',
         bullets: [
@@ -196,6 +219,66 @@ const coreFeatures: FeatureCard[] = [
             'Clear transaction history',
             'Easier daily closing',
         ],
+    },
+];
+
+const branchRoleFeatures: FeatureCard[] = [
+    {
+        title: 'Multi-Branch Workspace',
+        description:
+            'Owners can manage more than one outlet from one QRasa account while keeping daily operations separated by branch.',
+        icon: Store,
+        badge: 'Many outlets',
+        bullets: [
+            'Branch switch stays in the sidebar',
+            'Menus, tables, orders, and payments stay branch-scoped',
+            'Owner reports can compare or combine branch performance',
+        ],
+    },
+    {
+        title: 'Roles Per Branch',
+        description:
+            'Assign staff access by branch and job, so a user can be manager in one outlet and cashier in another.',
+        icon: Users,
+        badge: 'Per-branch access',
+        bullets: [
+            'Different role per outlet',
+            'Cleaner cashier, kitchen, and supply permissions',
+            'Less risk from shared admin access',
+        ],
+    },
+    {
+        title: 'Owner Oversight',
+        description:
+            'Owners get all-branch visibility for reports and decisions while branch teams only see the tools they need.',
+        icon: ShieldCheck,
+        badge: 'Central control',
+        bullets: [
+            'All-branch reporting for owners',
+            'Branch-level accountability',
+            'Ready for growing restaurant groups',
+        ],
+    },
+];
+
+const branchAccessRows = [
+    {
+        branch: 'Downtown',
+        focus: 'Flagship outlet',
+        roles: ['Owner', 'Manager', 'Cashier', 'Kitchen'],
+        note: 'Full dine-in flow',
+    },
+    {
+        branch: 'Harbor',
+        focus: 'Weekend outlet',
+        roles: ['Owner', 'Manager', 'Cashier'],
+        note: 'Branch-scoped sales',
+    },
+    {
+        branch: 'Airport',
+        focus: 'Supply-heavy outlet',
+        roles: ['Owner', 'Supply', 'Kitchen'],
+        note: 'Stock and recipes',
     },
 ];
 
@@ -207,7 +290,7 @@ const advancedFeatures: FeatureCard[] = [
         icon: TicketPercent,
         badge: 'Encourage repeat orders',
         bullets: [
-            'Voucher manual',
+            'Manual vouchers',
             'Automatic promos',
             'Works for QR, cashier, and takeaway',
         ],
@@ -247,9 +330,9 @@ const aiAssistantHighlights = [
 
 const promoPreviewCampaigns = [
     {
-        name: 'Paket Hemat Siang',
+        name: 'Lunch Value Combo',
         badge: 'Auto',
-        detail: 'Chicken rice + iced tea at Rp 27.000',
+        detail: 'Chicken rice + iced tea at your branch currency',
         meta: 'QR Menu • Cashier • Takeaway',
     },
     {
@@ -259,7 +342,7 @@ const promoPreviewCampaigns = [
         meta: 'Great for afternoon traffic and repeat orders',
     },
     {
-        name: 'BALIKLAGI10',
+        name: 'COMEBACK10',
         badge: 'Voucher',
         detail: 'Customers get 10% off on their second order',
         meta: 'Useful for outlet loyalty campaigns',
@@ -288,36 +371,40 @@ const promoPreviewPerformance = [
 ];
 
 const ownerReportBars = [
-    { label: 'Sen', value: 42 },
-    { label: 'Sel', value: 58 },
-    { label: 'Rab', value: 49 },
-    { label: 'Kam', value: 73 },
-    { label: 'Jum', value: 86 },
-    { label: 'Sab', value: 69 },
+    { label: 'Mon', value: 42 },
+    { label: 'Tue', value: 58 },
+    { label: 'Wed', value: 49 },
+    { label: 'Thu', value: 73 },
+    { label: 'Fri', value: 86 },
+    { label: 'Sat', value: 69 },
 ];
 
 const ownerReportSources = [
     { label: 'QR Menu', value: '42%', tone: 'bg-[#b11226]/10 text-[#b11226]' },
     { label: 'Takeaway', value: '27%', tone: 'bg-[#fff7ed] text-[#ea580c]' },
-    { label: 'Gojek', value: '18%', tone: 'bg-[#ecfdf3] text-[#15803d]' },
-    { label: 'Grab', value: '13%', tone: 'bg-[#eef2ff] text-[#4338ca]' },
+    {
+        label: 'Delivery App',
+        value: '18%',
+        tone: 'bg-[#ecfdf3] text-[#15803d]',
+    },
+    { label: 'Marketplace', value: '13%', tone: 'bg-[#eef2ff] text-[#4338ca]' },
 ];
 
 const supplyChainAlerts = [
     {
-        name: 'Ayam Fillet',
-        stock: '6,2 kg',
+        name: 'Chicken Fillet',
+        stock: '6.2 kg',
         progress: 24,
         tone: 'bg-[#ef4444]',
     },
     {
-        name: 'Cabai Merah',
-        stock: '1,4 kg',
+        name: 'Red Chili',
+        stock: '1.4 kg',
         progress: 38,
         tone: 'bg-[#f97316]',
     },
     {
-        name: 'Beras Premium',
+        name: 'Premium Rice',
         stock: '18 kg',
         progress: 72,
         tone: 'bg-[#22c55e]',
@@ -325,30 +412,30 @@ const supplyChainAlerts = [
 ];
 
 const aiAssistantPreview = [
-    'Nasi Goreng Special is still this week’s best seller',
-    'Peak orders happen around 19.00 - 21.00',
-    'Paket Hemat Siang is used most often from takeaway orders',
+    'Signature Fried Rice is still this week’s best seller',
+    'Peak orders happen around 19:00 - 21:00',
+    'Lunch Value Combo is used most often from takeaway orders',
     'Chicken and chili stock should be increased before rush hour',
 ];
 
 const testimonials: Testimonial[] = [
     {
         quote: 'Weekends are much calmer now. Customers scan the QR themselves, cashiers can focus on closing and the kitchen stays more organized.',
-        author: 'Budi',
-        role: 'Owner Ayam Makmur',
-        initials: 'BM',
+        author: 'Maya Chen',
+        role: 'Owner Harbor Grill',
+        initials: 'MC',
     },
     {
         quote: 'Before QRasa, rush-hour orders were often misrouted. Now the flow is clearer and staff are less overwhelmed.',
-        author: 'Siti',
-        role: 'Owner Kopi Sudut',
-        initials: 'SS',
+        author: 'Daniel Reyes',
+        role: 'Owner Corner Coffee',
+        initials: 'DR',
     },
     {
         quote: 'I like that daily reports are ready right away. We no longer need manual recaps before closing.',
-        author: 'Rendra',
-        role: 'Owner Kitchen Saji',
-        initials: 'RD',
+        author: 'Aisha Karim',
+        role: 'Owner Market Kitchen',
+        initials: 'AK',
     },
 ];
 
@@ -367,8 +454,12 @@ const faqs: FaqItem[] = [
         answer: 'Setup is designed to be simple. The QRasa team can help with onboarding, initial menu entry, and basic operation adjustments.',
     },
     {
-        question: 'Is QRasa suitable for small food stalls too?',
-        answer: 'Yes. QRasa is built so food stalls, small cafes, and culinary MSMEs can go digital without complicated operations.',
+        question: 'Is QRasa suitable for small restaurants and growing teams?',
+        answer: 'Yes. QRasa is built for cafes, quick-service restaurants, casual dining teams, and multi-branch operators that want simpler digital operations.',
+    },
+    {
+        question: 'Can QRasa support multiple branches and staff roles?',
+        answer: 'Yes. Owners can manage multiple branches from one workspace, assign staff roles per branch, and combine branch data for owner-level reports.',
     },
 ];
 
@@ -563,12 +654,12 @@ export default function Welcome({
                 <meta
                     head-key="description"
                     name="description"
-                    content="QRasa is an AI-powered restaurant POS and QR menu platform for cashier orders, kitchen display, payments, promos, stock, reports, and owner AI insights."
+                    content="QRasa is an AI-powered restaurant POS and QR menu platform for multi-branch operations, branch roles, cashier orders, kitchen display, payments, promos, stock, reports, and owner AI insights."
                 />
                 <meta
                     head-key="keywords"
                     name="keywords"
-                    content="QRasa, AI restaurant POS, restaurant berbasis AI, restaurant QR menu, restaurant cashier system, AI restaurant app Indonesia, kitchen display, restaurant reports, owner AI assistant"
+                    content="QRasa, AI restaurant POS, global restaurant POS, multi currency restaurant POS, multi branch restaurant POS, branch role permissions, restaurant QR menu, restaurant cashier system, kitchen display, restaurant reports, owner AI assistant"
                 />
                 <meta
                     head-key="og-title"
@@ -578,7 +669,7 @@ export default function Welcome({
                 <meta
                     head-key="og-description"
                     property="og:description"
-                    content="Run QR ordering, cashier, kitchen, payments, promos, stock, reports, and owner AI insights from one restaurant platform."
+                    content="Run multi-branch QR ordering, branch roles, cashier, kitchen, payments, promos, stock, reports, and owner AI insights from one restaurant platform."
                 />
                 <meta
                     head-key="twitter-title"
@@ -588,7 +679,7 @@ export default function Welcome({
                 <meta
                     head-key="twitter-description"
                     name="twitter:description"
-                    content="AI-powered restaurant operations for QR menus, cashier orders, kitchen display, payments, stock, reports, and owner decisions."
+                    content="AI-powered restaurant operations for multi-branch teams, QR menus, cashier orders, kitchen display, payments, stock, reports, and owner decisions."
                 />
                 <link rel="preconnect" href="https://fonts.bunny.net" />
                 <link
@@ -638,7 +729,7 @@ export default function Welcome({
                                         <a
                                             key={item.label}
                                             href={item.href}
-                                            className="rounded-full px-4 py-2 text-sm font-medium text-[#4b5563] transition hover:bg-white hover:text-[#b11226]"
+                                            className="rounded-full px-3 py-2 text-sm font-medium text-[#4b5563] transition hover:bg-white hover:text-[#b11226] xl:px-4"
                                         >
                                             {item.label}
                                         </a>
@@ -796,20 +887,20 @@ export default function Welcome({
                 <main className="relative mx-auto w-full max-w-7xl px-4 pt-3 pb-8 sm:px-6 sm:pt-5 sm:pb-12 lg:px-10 lg:pt-6 lg:pb-16">
                     <motion.section
                         id="hero"
-                        className="grid scroll-mt-28 items-center gap-10 pt-0 pb-20 sm:scroll-mt-32 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14 lg:pb-24"
+                        className="grid scroll-mt-28 items-center gap-10 pt-0 pb-20 sm:scroll-mt-32 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.78fr)] lg:gap-10 lg:pb-24 xl:grid-cols-[minmax(0,0.98fr)_minmax(24rem,0.82fr)] xl:gap-12 2xl:grid-cols-[1.04fr_0.96fr] 2xl:gap-14"
                         {...revealProps}
                         variants={staggerVariants}
                     >
                         <motion.div
-                            className="space-y-8"
+                            className="relative z-10 min-w-0 space-y-8"
                             variants={itemVariants}
                         >
                             <div className="space-y-5">
                                 <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d6db] bg-white px-3 py-1.5 text-xs font-semibold text-[#b11226] shadow-[0_10px_24px_-18px_rgba(17,24,39,0.45)]">
                                     <ShieldCheck className="h-4 w-4" />
                                     <span>
-                                        AI-powered restaurant platform for
-                                        Indonesia
+                                        AI-powered platform for restaurants
+                                        worldwide
                                     </span>
                                 </div>
                                 <h1 className="max-w-3xl font-[Plus_Jakarta_Sans] text-[2rem] leading-[1.08] font-extrabold tracking-tight text-[#111827] sm:text-5xl sm:leading-[1.02] lg:text-6xl">
@@ -911,200 +1002,320 @@ export default function Welcome({
                         </motion.div>
 
                         <motion.div
-                            className="relative flex justify-center pt-4 sm:pt-6"
+                            className="relative flex w-full min-w-0 justify-self-center pt-4 sm:pt-6 lg:justify-self-end"
                             variants={itemVariants}
                         >
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                 <div className="h-72 w-72 rounded-full bg-[radial-gradient(circle,_rgba(177,18,38,0.12)_0%,_rgba(177,18,38,0)_70%)] blur-3xl" />
                             </div>
 
-                            <motion.div
-                                className="relative w-full max-w-[23rem]"
-                                animate={
-                                    shouldReduceMotion
-                                        ? undefined
-                                        : { y: [0, -8, 0] }
-                                }
-                                transition={{
-                                    duration: 7,
-                                    repeat: Infinity,
-                                    ease: 'easeInOut',
-                                }}
-                            >
-                                <div className="rounded-[2.5rem] bg-[#111827] p-3 shadow-[0_34px_80px_-42px_rgba(17,24,39,0.85)]">
-                                    <div className="overflow-hidden rounded-[2rem] bg-[#fff9fa]">
-                                        <div className="bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-4 text-white">
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div>
-                                                    <p className="text-[11px] font-semibold tracking-[0.18em] text-white/75 uppercase">
-                                                        QR Ordering
-                                                    </p>
-                                                    <p className="mt-1.5 font-[Plus_Jakarta_Sans] text-lg font-bold sm:text-xl">
-                                                        Warung Nusantara
-                                                    </p>
-                                                    <p className="mt-1 text-xs text-white/85">
-                                                        Table 07 • Opens
-                                                        directly from QR
-                                                    </p>
-                                                </div>
-                                                <div className="rounded-2xl bg-white/12 p-2.5">
-                                                    <ScanQrCode className="h-5 w-5" />
-                                                </div>
-                                            </div>
-                                        </div>
+                            <div className="relative mx-auto w-full max-w-[24rem] xl:max-w-[26rem] 2xl:max-w-[35rem] 2xl:translate-x-8">
+                                <div className="pointer-events-none absolute inset-0 z-20 hidden xl:block">
+                                    {heroFloatingFeatures.map(
+                                        (feature, index) => {
+                                            const Icon = feature.icon;
 
-                                        <div className="space-y-3 p-3">
-                                            <div className="rounded-2xl border border-[#efd3d8] bg-white px-3.5 py-2.5 text-sm text-[#9ca3af]">
-                                                Search menu, drinks, or
-                                                promos...
-                                            </div>
-
-                                            <div className="flex gap-2 overflow-x-auto pb-1">
-                                                {heroGuestPreviewCategories.map(
-                                                    (category, index) => (
+                                            return (
+                                                <motion.article
+                                                    key={feature.title}
+                                                    className={cx(
+                                                        'absolute w-40 rounded-2xl border border-[#e8edf3] bg-white/95 p-3 shadow-[0_22px_44px_-30px_rgba(17,24,39,0.55)] backdrop-blur 2xl:w-48 2xl:p-3.5',
+                                                        feature.placementClassName,
+                                                    )}
+                                                    animate={
+                                                        shouldReduceMotion
+                                                            ? undefined
+                                                            : {
+                                                                  y: [
+                                                                      0,
+                                                                      index ===
+                                                                      0
+                                                                          ? -6
+                                                                          : 6,
+                                                                      0,
+                                                                  ],
+                                                              }
+                                                    }
+                                                    transition={{
+                                                        duration: 6.5 + index,
+                                                        repeat: Infinity,
+                                                        ease: 'easeInOut',
+                                                    }}
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
                                                         <span
-                                                            key={category}
                                                             className={cx(
-                                                                'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
-                                                                index === 0
-                                                                    ? 'border-[#b11226] bg-[#b11226] text-white'
-                                                                    : 'border-[#e7c3ca] bg-white text-[#8f1e31]',
+                                                                'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl 2xl:h-10 2xl:w-10',
+                                                                feature.iconClassName,
                                                             )}
                                                         >
-                                                            {category}
+                                                            <Icon className="h-4 w-4 2xl:h-5 2xl:w-5" />
                                                         </span>
-                                                    ),
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-3">
-                                                {heroGuestPreviewItems.map(
-                                                    (item) => (
-                                                        <div
-                                                            key={item.name}
-                                                            className={cx(
-                                                                'rounded-2xl border p-3.5',
-                                                                item.accent,
-                                                            )}
-                                                        >
-                                                            <div className="flex items-start gap-3">
-                                                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#b11226] shadow-[inset_0_0_0_1px_rgba(239,213,218,0.9)]">
-                                                                    <span className="font-[Plus_Jakarta_Sans] text-base font-bold">
-                                                                        {item.name
-                                                                            .split(
-                                                                                ' ',
-                                                                            )
-                                                                            .map(
-                                                                                (
-                                                                                    part,
-                                                                                ) =>
-                                                                                    part[0],
-                                                                            )
-                                                                            .join(
-                                                                                '',
-                                                                            )
-                                                                            .slice(
-                                                                                0,
-                                                                                2,
-                                                                            )}
-                                                                    </span>
-                                                                </div>
-                                                                <div className="min-w-0 flex-1">
-                                                                    <div className="flex items-start justify-between gap-3">
-                                                                        <div>
-                                                                            <p className="text-sm font-semibold text-[#111827]">
-                                                                                {
-                                                                                    item.name
-                                                                                }
-                                                                            </p>
-                                                                            <p className="mt-0.5 text-xs text-[#6b7280]">
-                                                                                {
-                                                                                    item.description
-                                                                                }
-                                                                            </p>
-                                                                        </div>
-                                                                        <span className="rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
-                                                                            Choose
-                                                                        </span>
-                                                                    </div>
-                                                                    <p className="mt-2 text-sm font-semibold text-[#b11226]">
-                                                                        {
-                                                                            item.price
-                                                                        }
-                                                                    </p>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    ),
-                                                )}
-                                            </div>
-
-                                            <div className="rounded-[1.6rem] border border-[#f0dde1] bg-white p-3 shadow-[0_18px_35px_-30px_rgba(17,24,39,0.35)]">
-                                                <div className="flex items-center justify-between gap-3">
-                                                    <p className="font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827] sm:text-base">
-                                                        Your Order
+                                                        <span className="rounded-full border border-[#eef2f7] bg-[#fbfdff] px-2 py-0.5 text-[10px] font-semibold text-[#4b5563]">
+                                                            {feature.badge}
+                                                        </span>
+                                                    </div>
+                                                    <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827]">
+                                                        {feature.title}
+                                                    </h3>
+                                                    <p className="mt-1.5 text-xs leading-relaxed text-[#6b7280]">
+                                                        {feature.description}
                                                     </p>
-                                                    <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[11px] font-semibold text-[#b11226]">
-                                                        {
-                                                            heroGuestOrderItems.length
-                                                        }{' '}
-                                                        item
-                                                    </span>
+                                                </motion.article>
+                                            );
+                                        },
+                                    )}
+                                </div>
+
+                                <motion.div
+                                    className="relative z-10 mx-auto w-full max-w-[20.5rem] shrink-0 sm:max-w-[22rem] xl:max-w-[23rem]"
+                                    animate={
+                                        shouldReduceMotion
+                                            ? undefined
+                                            : { y: [0, -8, 0] }
+                                    }
+                                    transition={{
+                                        duration: 7,
+                                        repeat: Infinity,
+                                        ease: 'easeInOut',
+                                    }}
+                                >
+                                    <div className="rounded-[2.5rem] bg-[#111827] p-3 shadow-[0_34px_80px_-42px_rgba(17,24,39,0.85)]">
+                                        <div className="overflow-hidden rounded-[2rem] bg-[#fff9fa]">
+                                            <div className="bg-[linear-gradient(140deg,#cf1b33_0%,#99152a_72%,#7f1223_100%)] p-4 text-white">
+                                                <div className="flex items-start justify-between gap-4">
+                                                    <div>
+                                                        <p className="text-[11px] font-semibold tracking-[0.18em] text-white/75 uppercase">
+                                                            QR Ordering
+                                                        </p>
+                                                        <p className="mt-1.5 font-[Plus_Jakarta_Sans] text-lg font-bold sm:text-xl">
+                                                            QRasa Bistro
+                                                        </p>
+                                                        <p className="mt-1 text-xs text-white/85">
+                                                            Table 07 • Opens
+                                                            directly from QR
+                                                        </p>
+                                                    </div>
+                                                    <div className="rounded-2xl bg-white/12 p-2.5">
+                                                        <ScanQrCode className="h-5 w-5" />
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-3 p-3">
+                                                <div className="rounded-2xl border border-[#efd3d8] bg-white px-3.5 py-2.5 text-sm text-[#9ca3af]">
+                                                    Search menu, drinks, or
+                                                    promos...
                                                 </div>
 
-                                                <div className="mt-2.5 space-y-2">
-                                                    {heroGuestOrderItems.map(
+                                                <div className="flex gap-2 overflow-x-auto pb-1">
+                                                    {heroGuestPreviewCategories.map(
+                                                        (category, index) => (
+                                                            <span
+                                                                key={category}
+                                                                className={cx(
+                                                                    'shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                                                                    index === 0
+                                                                        ? 'border-[#b11226] bg-[#b11226] text-white'
+                                                                        : 'border-[#e7c3ca] bg-white text-[#8f1e31]',
+                                                                )}
+                                                            >
+                                                                {category}
+                                                            </span>
+                                                        ),
+                                                    )}
+                                                </div>
+
+                                                <div className="space-y-3">
+                                                    {heroGuestPreviewItems.map(
                                                         (item) => (
                                                             <div
                                                                 key={item.name}
-                                                                className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#f4f6f8] bg-[#fbfdff] px-2.5 py-2"
+                                                                className={cx(
+                                                                    'rounded-2xl border p-3.5',
+                                                                    item.accent,
+                                                                )}
                                                             >
-                                                                <div className="flex min-w-0 items-center gap-2.5">
-                                                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[10px] font-semibold text-white">
-                                                                        {
-                                                                            item.quantity
-                                                                        }
-                                                                        x
-                                                                    </span>
-                                                                    <span className="truncate text-[13px] font-medium text-[#111827]">
-                                                                        {
-                                                                            item.name
-                                                                        }
-                                                                    </span>
+                                                                <div className="flex items-start gap-3">
+                                                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#b11226] shadow-[inset_0_0_0_1px_rgba(239,213,218,0.9)]">
+                                                                        <span className="font-[Plus_Jakarta_Sans] text-base font-bold">
+                                                                            {item.name
+                                                                                .split(
+                                                                                    ' ',
+                                                                                )
+                                                                                .map(
+                                                                                    (
+                                                                                        part,
+                                                                                    ) =>
+                                                                                        part[0],
+                                                                                )
+                                                                                .join(
+                                                                                    '',
+                                                                                )
+                                                                                .slice(
+                                                                                    0,
+                                                                                    2,
+                                                                                )}
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="min-w-0 flex-1">
+                                                                        <div className="flex items-start justify-between gap-3">
+                                                                            <div>
+                                                                                <p className="text-sm font-semibold text-[#111827]">
+                                                                                    {
+                                                                                        item.name
+                                                                                    }
+                                                                                </p>
+                                                                                <p className="mt-0.5 text-xs text-[#6b7280]">
+                                                                                    {
+                                                                                        item.description
+                                                                                    }
+                                                                                </p>
+                                                                            </div>
+                                                                            <span className="rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-semibold text-white">
+                                                                                Choose
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="mt-2 text-sm font-semibold text-[#b11226]">
+                                                                            {
+                                                                                item.price
+                                                                            }
+                                                                        </p>
+                                                                    </div>
                                                                 </div>
-                                                                <span className="shrink-0 text-[13px] font-semibold text-[#111827]">
-                                                                    {item.price}
-                                                                </span>
                                                             </div>
                                                         ),
                                                     )}
                                                 </div>
 
-                                                <div className="mt-2.5 rounded-2xl bg-[#f8fafc] px-3 py-2.5">
-                                                    <div className="flex items-end justify-between gap-3">
-                                                        <div>
-                                                            <p className="text-[11px] font-medium text-[#6b7280]">
-                                                                Payment total
-                                                            </p>
-                                                            <p className="mt-1 text-sm font-semibold text-[#111827]">
-                                                                Pay at cashier
-                                                            </p>
-                                                        </div>
-                                                        <span className="font-[Plus_Jakarta_Sans] text-2xl leading-none font-bold text-[#111827] sm:text-[1.75rem]">
-                                                            Rp 44.000
+                                                <div className="rounded-[1.6rem] border border-[#f0dde1] bg-white p-3 shadow-[0_18px_35px_-30px_rgba(17,24,39,0.35)]">
+                                                    <div className="flex items-center justify-between gap-3">
+                                                        <p className="font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827] sm:text-base">
+                                                            Your Order
+                                                        </p>
+                                                        <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[11px] font-semibold text-[#b11226]">
+                                                            {
+                                                                heroGuestOrderItems.length
+                                                            }{' '}
+                                                            item
                                                         </span>
                                                     </div>
-                                                </div>
 
-                                                <div className="mt-2.5 flex items-center justify-between rounded-2xl bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white">
-                                                    <span>Pay Order</span>
-                                                    <ArrowRight className="h-4 w-4" />
+                                                    <div className="mt-2.5 space-y-2">
+                                                        {heroGuestOrderItems.map(
+                                                            (item) => (
+                                                                <div
+                                                                    key={
+                                                                        item.name
+                                                                    }
+                                                                    className="flex items-center justify-between gap-2.5 rounded-2xl border border-[#f4f6f8] bg-[#fbfdff] px-2.5 py-2"
+                                                                >
+                                                                    <div className="flex min-w-0 items-center gap-2.5">
+                                                                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[10px] font-semibold text-white">
+                                                                            {
+                                                                                item.quantity
+                                                                            }
+                                                                            x
+                                                                        </span>
+                                                                        <span className="truncate text-[13px] font-medium text-[#111827]">
+                                                                            {
+                                                                                item.name
+                                                                            }
+                                                                        </span>
+                                                                    </div>
+                                                                    <span className="shrink-0 text-[13px] font-semibold text-[#111827]">
+                                                                        {
+                                                                            item.price
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                            ),
+                                                        )}
+                                                    </div>
+
+                                                    <div className="mt-2.5 rounded-2xl bg-[#f8fafc] px-3 py-2.5">
+                                                        <div className="flex items-end justify-between gap-3">
+                                                            <div>
+                                                                <p className="text-[11px] font-medium text-[#6b7280]">
+                                                                    Payment
+                                                                    total
+                                                                </p>
+                                                                <p className="mt-1 text-sm font-semibold text-[#111827]">
+                                                                    Pay at
+                                                                    cashier
+                                                                </p>
+                                                            </div>
+                                                            <span className="font-[Plus_Jakarta_Sans] text-2xl leading-none font-bold text-[#111827] sm:text-[1.75rem]">
+                                                                Rp 44.000
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-2.5 flex items-center justify-between rounded-2xl bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white">
+                                                        <span>Pay Order</span>
+                                                        <ArrowRight className="h-4 w-4" />
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
+                                </motion.div>
+
+                                <div className="relative z-10 mt-5 grid gap-3 sm:grid-cols-2 xl:hidden">
+                                    {heroFloatingFeatures.map(
+                                        (feature, index) => {
+                                            const Icon = feature.icon;
+
+                                            return (
+                                                <motion.article
+                                                    key={feature.title}
+                                                    className="rounded-2xl border border-[#e8edf3] bg-white/95 p-3.5 shadow-[0_18px_38px_-30px_rgba(17,24,39,0.48)] backdrop-blur 2xl:p-3"
+                                                    animate={
+                                                        shouldReduceMotion
+                                                            ? undefined
+                                                            : {
+                                                                  y: [
+                                                                      0,
+                                                                      index %
+                                                                          2 ===
+                                                                      0
+                                                                          ? -5
+                                                                          : 5,
+                                                                      0,
+                                                                  ],
+                                                              }
+                                                    }
+                                                    transition={{
+                                                        duration: 6.5 + index,
+                                                        repeat: Infinity,
+                                                        ease: 'easeInOut',
+                                                    }}
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <span
+                                                            className={cx(
+                                                                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                                                                feature.iconClassName,
+                                                            )}
+                                                        >
+                                                            <Icon className="h-5 w-5" />
+                                                        </span>
+                                                        <span className="rounded-full border border-[#eef2f7] bg-[#fbfdff] px-2 py-0.5 text-[10px] font-semibold text-[#4b5563]">
+                                                            {feature.badge}
+                                                        </span>
+                                                    </div>
+                                                    <h3 className="mt-3 font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827]">
+                                                        {feature.title}
+                                                    </h3>
+                                                    <p className="mt-1.5 text-xs leading-relaxed text-[#6b7280]">
+                                                        {feature.description}
+                                                    </p>
+                                                </motion.article>
+                                            );
+                                        },
+                                    )}
                                 </div>
-                            </motion.div>
+                            </div>
                         </motion.div>
                     </motion.section>
 
@@ -1115,7 +1326,7 @@ export default function Welcome({
                     >
                         <div className="flex flex-col gap-3 text-center">
                             <p className="text-sm font-semibold tracking-[0.18em] text-[#6b7280] uppercase">
-                                Trusted by 100+ food stalls and restaurants
+                                Trusted by 100+ restaurant teams worldwide
                             </p>
                             <p className="mx-auto max-w-2xl text-sm text-[#6b7280] sm:text-base">
                                 Small brands and growing outlets use QRasa to
@@ -1155,7 +1366,7 @@ export default function Welcome({
                     </motion.section>
 
                     <motion.section
-                        id="cara-kerja"
+                        id="how-it-works"
                         className="scroll-mt-28 space-y-10 pb-20 sm:scroll-mt-32"
                         {...revealProps}
                         variants={staggerVariants}
@@ -1212,7 +1423,7 @@ export default function Welcome({
                     </motion.section>
 
                     <motion.section
-                        id="fitur"
+                        id="features"
                         className="scroll-mt-28 space-y-10 pb-20 sm:scroll-mt-32"
                         {...revealProps}
                         variants={staggerVariants}
@@ -1273,6 +1484,172 @@ export default function Welcome({
                                     </motion.article>
                                 );
                             })}
+                        </motion.div>
+                    </motion.section>
+
+                    <motion.section
+                        id="branches-roles"
+                        className="scroll-mt-28 pb-20 sm:scroll-mt-32"
+                        {...revealProps}
+                        variants={staggerVariants}
+                    >
+                        <motion.div variants={itemVariants}>
+                            <SectionHeading
+                                eyebrow="Branches & Roles"
+                                title="Built for restaurant groups, not just one counter"
+                                description="QRasa supports multiple branches under one owner account, with access that can change per outlet so each team sees the right tools."
+                            />
+                        </motion.div>
+
+                        <motion.div
+                            className="mt-10 grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(24rem,1.1fr)]"
+                            variants={staggerVariants}
+                        >
+                            <motion.div
+                                className="grid gap-4"
+                                variants={staggerVariants}
+                            >
+                                {branchRoleFeatures.map((feature) => {
+                                    const Icon = feature.icon;
+
+                                    return (
+                                        <motion.article
+                                            key={feature.title}
+                                            variants={itemVariants}
+                                            whileHover={
+                                                shouldReduceMotion
+                                                    ? undefined
+                                                    : { y: -4, scale: 1.005 }
+                                            }
+                                            className="rounded-3xl border border-[#e7ebf0] bg-white p-5 shadow-[0_22px_42px_-34px_rgba(17,24,39,0.42)] sm:p-6"
+                                        >
+                                            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                                <div className="flex items-start gap-4">
+                                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#fef2f3] text-[#b11226]">
+                                                        <Icon className="h-5 w-5" />
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <h3 className="font-[Plus_Jakarta_Sans] text-lg font-bold tracking-tight text-[#111827] sm:text-xl">
+                                                            {feature.title}
+                                                        </h3>
+                                                        <p className="mt-2 text-sm leading-relaxed text-[#6b7280]">
+                                                            {
+                                                                feature.description
+                                                            }
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <span className="w-fit shrink-0 rounded-full border border-[#f3d6db] bg-[#fff6f7] px-3 py-1 text-xs font-semibold text-[#b11226]">
+                                                    {feature.badge}
+                                                </span>
+                                            </div>
+
+                                            <div className="mt-5 flex flex-wrap gap-2">
+                                                {feature.bullets.map(
+                                                    (bullet) => (
+                                                        <span
+                                                            key={bullet}
+                                                            className="inline-flex items-center gap-2 rounded-full border border-[#edf1f5] bg-[#fbfdff] px-3 py-1.5 text-xs font-semibold text-[#4b5563]"
+                                                        >
+                                                            <Check className="h-3.5 w-3.5 text-[#16a34a]" />
+                                                            <span>
+                                                                {bullet}
+                                                            </span>
+                                                        </span>
+                                                    ),
+                                                )}
+                                            </div>
+                                        </motion.article>
+                                    );
+                                })}
+                            </motion.div>
+
+                            <motion.div
+                                variants={itemVariants}
+                                className="self-start rounded-[2rem] border border-[#e7ebf0] bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)] p-5 shadow-[0_28px_55px_-38px_rgba(17,24,39,0.45)] sm:p-6"
+                            >
+                                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="space-y-2">
+                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#edf1f5] bg-white px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#4b5563] uppercase">
+                                            <Store className="h-3.5 w-3.5 text-[#b11226]" />
+                                            <span>Access Model</span>
+                                        </div>
+                                        <h3 className="font-[Plus_Jakarta_Sans] text-2xl leading-tight font-bold tracking-tight text-[#111827] sm:text-[2rem]">
+                                            One workspace, branch-specific
+                                            permissions.
+                                        </h3>
+                                        <p className="max-w-2xl text-sm leading-relaxed text-[#6b7280] sm:text-base">
+                                            Owners can supervise every branch,
+                                            while managers, cashiers, kitchen
+                                            teams, and supply staff can be
+                                            limited to the branch where they
+                                            work.
+                                        </p>
+                                    </div>
+                                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#111827] text-white">
+                                        <ShieldCheck className="h-6 w-6" />
+                                    </div>
+                                </div>
+
+                                <div className="mt-6 overflow-hidden rounded-2xl border border-[#edf1f5] bg-white">
+                                    <div className="grid gap-3 border-b border-[#edf1f5] bg-[#f8fafc] px-4 py-3 text-xs font-semibold tracking-[0.14em] text-[#6b7280] uppercase sm:grid-cols-[0.8fr_1.35fr_0.85fr]">
+                                        <span>Branch</span>
+                                        <span>Roles in that branch</span>
+                                        <span>Scope</span>
+                                    </div>
+                                    <div className="divide-y divide-[#edf1f5]">
+                                        {branchAccessRows.map((row) => (
+                                            <div
+                                                key={row.branch}
+                                                className="grid gap-3 px-4 py-4 sm:grid-cols-[0.8fr_1.35fr_0.85fr] sm:items-center"
+                                            >
+                                                <div>
+                                                    <p className="font-[Plus_Jakarta_Sans] text-base font-bold text-[#111827]">
+                                                        {row.branch}
+                                                    </p>
+                                                    <p className="mt-1 text-xs font-medium text-[#6b7280]">
+                                                        {row.focus}
+                                                    </p>
+                                                </div>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {row.roles.map((role) => (
+                                                        <span
+                                                            key={`${row.branch}-${role}`}
+                                                            className="rounded-full border border-[#e7ebf0] bg-[#fbfdff] px-3 py-1 text-xs font-semibold text-[#374151]"
+                                                        >
+                                                            {role}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-[#ecfdf3] px-3 py-1.5 text-xs font-semibold text-[#15803d]">
+                                                    <Check className="h-3.5 w-3.5" />
+                                                    <span>{row.note}</span>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                                    {[
+                                        ['Owner', 'all branches'],
+                                        ['Manager', 'assigned branch'],
+                                        ['Staff', 'task-based tools'],
+                                    ].map(([role, scope]) => (
+                                        <div
+                                            key={role}
+                                            className="rounded-2xl border border-[#edf1f5] bg-white px-4 py-3"
+                                        >
+                                            <p className="text-xs font-semibold tracking-[0.16em] text-[#9ca3af] uppercase">
+                                                {role}
+                                            </p>
+                                            <p className="mt-1 font-[Plus_Jakarta_Sans] text-sm font-bold text-[#111827]">
+                                                {scope}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </motion.div>
                         </motion.div>
                     </motion.section>
 
@@ -1427,7 +1804,7 @@ export default function Welcome({
                                                 Rule Promo
                                             </p>
                                             <span className="rounded-full bg-[#fef2f3] px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-[#b11226] uppercase">
-                                                Otomatis
+                                                Automatic
                                             </span>
                                         </div>
 
@@ -1437,7 +1814,7 @@ export default function Welcome({
                                                     Trigger
                                                 </p>
                                                 <p className="mt-1.5 text-sm font-semibold text-[#111827]">
-                                                    Beli 2 Kopi Susu
+                                                    Buy 2 Lattes
                                                 </p>
                                             </div>
                                             <div className="rounded-2xl border border-[#eef2f7] bg-[#fbfdff] px-3 py-3">
@@ -1445,7 +1822,7 @@ export default function Welcome({
                                                     Reward
                                                 </p>
                                                 <p className="mt-1.5 text-sm font-semibold text-[#111827]">
-                                                    Bonus 1 Donat Gula
+                                                    Bonus 1 Glazed Donut
                                                 </p>
                                             </div>
                                         </div>
@@ -1469,7 +1846,7 @@ export default function Welcome({
                                     <div className="rounded-3xl border border-[#edd4d9] bg-white p-4 shadow-[0_16px_30px_-24px_rgba(17,24,39,0.35)]">
                                         <div className="flex items-center justify-between gap-3">
                                             <p className="text-xs font-semibold tracking-[0.16em] text-[#111827] uppercase">
-                                                Performa Hari Ini
+                                                Today's Performance
                                             </p>
                                             <span className="text-xs font-medium text-[#6b7280]">
                                                 14x used
@@ -1651,11 +2028,11 @@ export default function Welcome({
                                                 Next supplier
                                             </p>
                                             <p className="mt-2 font-[Plus_Jakarta_Sans] text-lg font-bold text-[#111827]">
-                                                PT Segar Jaya
+                                                Freshline Supply Co.
                                             </p>
                                             <p className="mt-2 text-sm text-[#6b7280]">
                                                 Chicken and chili restock is
-                                                scheduled tomorrow at 08.00.
+                                                scheduled tomorrow at 08:00.
                                             </p>
                                         </div>
                                     </div>
@@ -2079,8 +2456,8 @@ export default function Welcome({
                             </div>
                             <p className="max-w-md text-sm leading-relaxed text-[#6b7280]">
                                 AI-powered POS and QR menu ordering for
-                                restaurants, cafes, and culinary MSMEs in
-                                Indonesia that want faster service and clearer
+                                restaurants, cafes, and hospitality teams
+                                worldwide that want faster service and clearer
                                 owner decisions.
                             </p>
                         </div>
@@ -2128,7 +2505,7 @@ export default function Welcome({
                     </div>
                     <div className="border-t border-[#ebeef3] px-4 py-5 text-center text-sm text-[#6b7280] sm:px-6 lg:px-10">
                         © 2026 QRasa. Created for restaurants, cafes, and
-                        culinary MSMEs in Indonesia.
+                        hospitality teams worldwide.
                     </div>
                 </footer>
             </div>

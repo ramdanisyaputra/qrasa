@@ -27,6 +27,7 @@ test('owners can create branches', function () {
             'name' => 'Branch Braga',
             'phone' => '081234567890',
             'address' => 'Jalan Braga No. 88',
+            'currency_code' => 'USD',
             'is_active' => true,
         ]);
 
@@ -35,6 +36,34 @@ test('owners can create branches', function () {
     $this->assertDatabaseHas('branches', [
         'user_id' => $owner->id,
         'name' => 'Branch Braga',
+        'currency_code' => 'USD',
+    ]);
+});
+
+test('owners can update branch currency', function () {
+    $owner = User::factory()->create();
+    $branch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Branch Currency Lama',
+        'currency_code' => 'IDR',
+    ]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->patch(route('branches.update', $branch), [
+            'name' => 'Branch Currency Baru',
+            'phone' => '082222222222',
+            'address' => 'Currency address',
+            'currency_code' => 'SGD',
+            'is_active' => true,
+        ]);
+
+    $response->assertRedirect(route('branches.index'));
+
+    $this->assertDatabaseHas('branches', [
+        'id' => $branch->id,
+        'name' => 'Branch Currency Baru',
+        'currency_code' => 'SGD',
     ]);
 });
 

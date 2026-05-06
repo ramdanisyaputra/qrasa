@@ -4,13 +4,12 @@ namespace App\Exports\Reports;
 
 use App\Exports\Reports\Sheets\SupplyChainSummarySheet;
 use App\Exports\Reports\Sheets\TabularReportSheet;
+use App\Support\SpreadsheetCurrencyFormat;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class SupplyChainOwnerReportExport implements WithMultipleSheets
 {
-    private const CURRENCY_FORMAT = '"Rp" #,##0';
-
     private const QUANTITY_FORMAT = '#,##0.000';
 
     /**
@@ -22,6 +21,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
 
     public function sheets(): array
     {
+        $currencyFormat = SpreadsheetCurrencyFormat::for(data_get($this->report, 'selectedBranch.currency_code'));
         $subtitle = sprintf(
             'Cabang %s | Periode %s',
             $this->report['selectedBranch']['name'],
@@ -45,8 +45,8 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                 [
                     'C' => self::QUANTITY_FORMAT,
                     'D' => self::QUANTITY_FORMAT,
-                    'E' => self::CURRENCY_FORMAT,
-                    'F' => self::CURRENCY_FORMAT,
+                    'E' => $currencyFormat,
+                    'F' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -63,7 +63,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                 [
                     'C' => NumberFormat::FORMAT_NUMBER_00,
                     'D' => self::QUANTITY_FORMAT,
-                    'E' => self::CURRENCY_FORMAT,
+                    'E' => $currencyFormat,
                 ],
             ),
             new TabularReportSheet(
@@ -80,8 +80,8 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                 ], $this->report['stockValueByIngredient']),
                 [
                     'C' => self::QUANTITY_FORMAT,
-                    'E' => self::CURRENCY_FORMAT,
-                    'F' => self::CURRENCY_FORMAT,
+                    'E' => $currencyFormat,
+                    'F' => $currencyFormat,
                 ],
                 [
                     'A' => 28,
@@ -100,7 +100,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                 ], $this->report['topUsageIngredients']),
                 [
                     'B' => self::QUANTITY_FORMAT,
-                    'D' => self::CURRENCY_FORMAT,
+                    'D' => $currencyFormat,
                 ],
                 [
                     'A' => 28,
@@ -123,7 +123,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                     'C' => self::QUANTITY_FORMAT,
                     'D' => self::QUANTITY_FORMAT,
                     'E' => self::QUANTITY_FORMAT,
-                    'G' => self::CURRENCY_FORMAT,
+                    'G' => $currencyFormat,
                 ],
                 [
                     'A' => 28,
@@ -142,7 +142,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                     $item['stock_value'],
                 ], $this->report['supplierOverview']),
                 [
-                    'E' => self::CURRENCY_FORMAT,
+                    'E' => $currencyFormat,
                 ],
                 [
                     'A' => 26,
@@ -169,7 +169,7 @@ class SupplyChainOwnerReportExport implements WithMultipleSheets
                     'E' => self::QUANTITY_FORMAT,
                     'F' => self::QUANTITY_FORMAT,
                     'G' => self::QUANTITY_FORMAT,
-                    'I' => self::CURRENCY_FORMAT,
+                    'I' => $currencyFormat,
                 ],
                 [
                     'A' => 20,

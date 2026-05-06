@@ -39,7 +39,7 @@ class PaymentController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'slug']);
+            ->get(['id', 'name', 'slug', 'currency_code']);
     }
 
     /**
@@ -197,7 +197,7 @@ class PaymentController extends Controller
     {
         $payment->loadMissing([
             'order:id,branch_id,dining_table_id,order_number,channel,customer_name,customer_phone,notes,status,subtotal,tax_amount,service_amount,discount_amount,promo_voucher_id,applied_promo_name,applied_promo_summary,total_amount,placed_at,paid_at',
-            'order.branch:id,name',
+            'order.branch:id,name,currency_code',
             'order.diningTable:id,code',
             'order.items:id,order_id,item_name,quantity,unit_price,line_subtotal,notes',
         ]);

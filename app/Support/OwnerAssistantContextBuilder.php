@@ -93,6 +93,7 @@ class OwnerAssistantContextBuilder
                     'id' => (int) $selectedBranch->id,
                     'name' => $selectedBranch->name,
                     'slug' => $selectedBranch->slug,
+                    'currency_code' => $selectedBranch->currency_code,
                     'is_active' => (bool) $selectedBranch->is_active,
                 ],
                 'accessible_branches' => $accessibleBranches
@@ -100,6 +101,7 @@ class OwnerAssistantContextBuilder
                         'id' => (int) $branch->id,
                         'name' => $branch->name,
                         'slug' => $branch->slug,
+                        'currency_code' => $branch->currency_code,
                         'is_active' => (bool) $branch->is_active,
                     ])
                     ->values()
@@ -109,6 +111,7 @@ class OwnerAssistantContextBuilder
                         'id' => (int) $branch->id,
                         'name' => $branch->name,
                         'slug' => $branch->slug,
+                        'currency_code' => $branch->currency_code,
                         'is_active' => (bool) $branch->is_active,
                     ])
                     ->values()
@@ -230,7 +233,7 @@ class OwnerAssistantContextBuilder
                     ->orWhereHas('members', fn (Builder $memberQuery) => $memberQuery->where('user_id', $user->id));
             })
             ->orderBy('name')
-            ->get(['id', 'user_id', 'name', 'slug', 'is_active']);
+            ->get(['id', 'user_id', 'name', 'slug', 'currency_code', 'is_active']);
     }
 
     /**
@@ -1257,8 +1260,8 @@ class OwnerAssistantContextBuilder
                     'branch_id' => (int) $branch->id,
                     'branch_name' => $branch->name,
                     'configured' => $configuration !== null,
-                    'tax_label' => $this->taxLabel($configuration),
-                    'service_label' => $this->serviceLabel($configuration),
+                    'tax_label' => $this->taxLabel($configuration, $branch->currency_code),
+                    'service_label' => $this->serviceLabel($configuration, $branch->currency_code),
                     'is_tax_active' => (bool) ($configuration?->is_tax_active ?? false),
                     'is_service_charge_active' => (bool) ($configuration?->is_service_charge_active ?? false),
                 ];
@@ -1662,7 +1665,7 @@ class OwnerAssistantContextBuilder
         return sprintf('COALESCE(order_source, %s)', $fallback);
     }
 
-    private function taxLabel(?TaxServiceChargeConfiguration $configuration): string
+    private function taxLabel(?TaxServiceChargeConfiguration $configuration, ?string $currencyCode): string
     {
         if ($configuration === null) {
             return 'Not configured';
@@ -1677,10 +1680,10 @@ class OwnerAssistantContextBuilder
                 'Tax %s%%',
                 rtrim(rtrim(number_format((float) $configuration->tax_rate, 2, '.', ''), '0'), '.'),
             )
-            : 'Nominal tax Rp'.number_format((float) $configuration->tax_rate, 0, ',', '.');
+            : 'Nominal tax '.CurrencyFormatter::format($configuration->tax_rate, $currencyCode);
     }
 
-    private function serviceLabel(?TaxServiceChargeConfiguration $configuration): string
+    private function serviceLabel(?TaxServiceChargeConfiguration $configuration, ?string $currencyCode): string
     {
         if ($configuration === null) {
             return 'Not configured';
@@ -1695,7 +1698,7 @@ class OwnerAssistantContextBuilder
                 'Service %s%%',
                 rtrim(rtrim(number_format((float) $configuration->service_charge_rate, 2, '.', ''), '0'), '.'),
             )
-            : 'Nominal service charge Rp'.number_format((float) $configuration->service_charge_rate, 0, ',', '.');
+            : 'Nominal service charge '.CurrencyFormatter::format($configuration->service_charge_rate, $currencyCode);
     }
 
     private function trimContextText(?string $value, int $limit): ?string

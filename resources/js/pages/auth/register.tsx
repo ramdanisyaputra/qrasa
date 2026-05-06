@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import CurrencyCombobox from '@/components/currency-combobox';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -8,8 +9,17 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import type { CurrencyOption } from '@/types';
 
-export default function Register() {
+type Props = {
+    currencyOptions: CurrencyOption[];
+    defaultCurrencyCode: string;
+};
+
+export default function Register({
+    currencyOptions,
+    defaultCurrencyCode,
+}: Props) {
     return (
         <>
             <Head title="Register" />
@@ -23,7 +33,10 @@ export default function Register() {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="name" className="text-[#4a4a4a]">
+                                <Label
+                                    htmlFor="name"
+                                    className="text-[#4a4a4a]"
+                                >
                                     Name
                                 </Label>
                                 <Input
@@ -44,7 +57,10 @@ export default function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email" className="text-[#4a4a4a]">
+                                <Label
+                                    htmlFor="email"
+                                    className="text-[#4a4a4a]"
+                                >
                                     Email address
                                 </Label>
                                 <Input
@@ -61,13 +77,29 @@ export default function Register() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password" className="text-[#4a4a4a]">
+                                <CurrencyCombobox
+                                    id="currency_code"
+                                    label="Business currency"
+                                    labelClassName="text-[#4a4a4a]"
+                                    tabIndex={3}
+                                    defaultValue={defaultCurrencyCode}
+                                    currencyOptions={currencyOptions}
+                                    description="Used for menu prices, orders, payments, receipts, reports, and supply costs."
+                                    error={errors.currency_code}
+                                />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label
+                                    htmlFor="password"
+                                    className="text-[#4a4a4a]"
+                                >
                                     Password
                                 </Label>
                                 <PasswordInput
                                     id="password"
                                     required
-                                    tabIndex={3}
+                                    tabIndex={4}
                                     autoComplete="new-password"
                                     name="password"
                                     placeholder="Password"
@@ -86,7 +118,7 @@ export default function Register() {
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
-                                    tabIndex={4}
+                                    tabIndex={5}
                                     autoComplete="new-password"
                                     name="password_confirmation"
                                     placeholder="Repeat password"
@@ -100,7 +132,7 @@ export default function Register() {
                             <Button
                                 type="submit"
                                 className="mt-2 w-full bg-[#b11226] text-white hover:bg-[#920f1f]"
-                                tabIndex={5}
+                                tabIndex={6}
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
@@ -112,7 +144,7 @@ export default function Register() {
                             Already have an account?{' '}
                             <TextLink
                                 href={login()}
-                                tabIndex={6}
+                                tabIndex={7}
                                 className="text-[#8f1e31] decoration-[#d9a9b1]"
                             >
                                 Log in
@@ -127,5 +159,6 @@ export default function Register() {
 
 Register.layout = {
     title: 'Start your QRasa trial',
-    description: 'Register your restaurant and activate QR menu plus cashier flows in minutes.',
+    description:
+        'Register your restaurant and activate QR menu plus cashier flows in minutes.',
 };

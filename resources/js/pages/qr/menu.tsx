@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { getCurrencyFormatter } from '@/lib/currency';
 import { show as showQrCart } from '@/routes/qr-cart';
 
 type MenuItem = {
@@ -44,6 +45,7 @@ type Props = {
         id: number;
         name: string;
         address: string | null;
+        currency_code: string | null;
     };
     categories: MenuCategory[];
 };
@@ -66,12 +68,6 @@ type DisplayMenuItem = MenuItem & {
     category_id: number;
     category_name: string;
 };
-
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
 
 const resolveImageUrl = (value: string | null): string | null => {
     if (!value) {
@@ -166,6 +162,10 @@ const readGuestCart = (token: string): Record<string, CartLine> => {
 };
 
 export default function QrMenu({ table, branch, categories }: Props) {
+    const currencyFormatter = useMemo(
+        () => getCurrencyFormatter(branch.currency_code),
+        [branch.currency_code],
+    );
     const [welcomeName, setWelcomeName] = useState('');
     const [welcomePhone, setWelcomePhone] = useState('');
     const [hasEnteredGuestInfo, setHasEnteredGuestInfo] = useState(false);

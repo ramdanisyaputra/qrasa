@@ -160,6 +160,10 @@ class QrasaCrudOperator
     private function handleDiningTable(string $action, array $input): array
     {
         if ($action === 'create') {
+            if ($this->arrayList($input['branch_targets'] ?? null) !== []) {
+                return $this->createDiningTablesForBranchTargets($input);
+            }
+
             $branch = $this->resolveBranchForPermission($input, 'manage-tables');
 
             if (! $branch instanceof Branch) {
@@ -304,44 +308,13 @@ class QrasaCrudOperator
      */
     private function createDiningTables(Branch $branch, array $specs): array
     {
-        $normalizedCodes = collect($specs)
-            ->pluck('code')
-            ->map(fn (string $code): string => Str::lower($code))
-            ->values();
-        $duplicateCodes = $normalizedCodes
-            ->duplicates()
-            ->map(fn (string $code): string => Str::upper($code))
-            ->unique()
-            ->values()
-            ->all();
+        $validationError = $this->validateDiningTableCreation($branch, $specs);
 
-        if ($duplicateCodes !== []) {
-            return $this->error('Duplicate table codes were requested: '.implode(', ', $duplicateCodes).'.');
+        if ($validationError !== null) {
+            return $validationError;
         }
 
-        $existingCodes = DiningTable::query()
-            ->where('branch_id', (int) $branch->id)
-            ->whereIn(DB::raw('LOWER(code)'), $normalizedCodes->all())
-            ->pluck('code')
-            ->map(fn (string $code): string => Str::upper($code))
-            ->values()
-            ->all();
-
-        if ($existingCodes !== []) {
-            return $this->error('These tables already exist in '.$branch->name.': '.implode(', ', $existingCodes).'.');
-        }
-
-        $createdTables = collect($specs)
-            ->map(function (array $spec) use ($branch): DiningTable {
-                return DiningTable::query()->create([
-                    'branch_id' => (int) $branch->id,
-                    'code' => $spec['code'],
-                    'qr_token' => $this->uniqueQrToken(),
-                    'seats' => $spec['seats'],
-                    'status' => $spec['status'],
-                ]);
-            })
-            ->values();
+        $createdTables = $this->persistDiningTables($branch, $specs);
 
         /** @var DiningTable $firstTable */
         $firstTable = $createdTables->first();
@@ -364,6 +337,7 @@ class QrasaCrudOperator
             url: route('dining-tables.index', BranchUrlScope::query($branch), false),
             details: [
                 'branch_id' => (int) $branch->id,
+                'branch_name' => $branch->name,
                 'created_count' => $createdCount,
                 'created_tables' => $createdTables
                     ->map(fn (DiningTable $table): array => [
@@ -376,6 +350,260 @@ class QrasaCrudOperator
                     ->all(),
             ],
         );
+    }
+
+    /**
+     * Create dining table batches for multiple branches in one guarded request.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function createDiningTablesForBranchTargets(array $input): array
+    {
+        $branchSpecs = [];
+
+        foreach ($this->arrayList($input['branch_targets'] ?? null) as $rawTarget) {
+            $target = $this->branchTargetFromMixed($rawTarget);
+
+            if ($target === null) {
+                return $this->error('Each branch target must include branch_id or branch_name.');
+            }
+
+            $targetInput = $this->branchTargetInput($input, $target);
+            $branch = $this->resolveBranchForPermission($targetInput, 'manage-tables');
+
+            if (! $branch instanceof Branch) {
+                return $branch;
+            }
+
+            $specs = $this->diningTableCreationSpecs($targetInput);
+
+            if ($this->isToolResponse($specs)) {
+                return $specs;
+            }
+
+            $branchKey = (string) $branch->id;
+
+            if (! isset($branchSpecs[$branchKey])) {
+                $branchSpecs[$branchKey] = [
+                    'branch' => $branch,
+                    'specs' => [],
+                ];
+            }
+
+            array_push($branchSpecs[$branchKey]['specs'], ...$specs);
+        }
+
+        if ($branchSpecs === []) {
+            return $this->needsClarification('Which branches should receive these tables?', ['branch_targets']);
+        }
+
+        foreach ($branchSpecs as $branchSpec) {
+            /** @var Branch $branch */
+            $branch = $branchSpec['branch'];
+            $validationError = $this->validateDiningTableCreation($branch, $branchSpec['specs']);
+
+            if ($validationError !== null) {
+                return $validationError;
+            }
+        }
+
+        $createdByBranch = collect($branchSpecs)
+            ->map(function (array $branchSpec): array {
+                /** @var Branch $branch */
+                $branch = $branchSpec['branch'];
+                $createdTables = $this->persistDiningTables($branch, $branchSpec['specs']);
+                $createdCodes = $createdTables
+                    ->pluck('code')
+                    ->map(fn (string $code): string => Str::upper($code))
+                    ->values()
+                    ->all();
+
+                return [
+                    'branch' => $branch,
+                    'created_tables' => $createdTables,
+                    'created_codes' => $createdCodes,
+                ];
+            })
+            ->values();
+
+        $createdCount = (int) $createdByBranch
+            ->sum(fn (array $branchResult): int => $branchResult['created_tables']->count());
+        $firstBranchResult = $createdByBranch->first();
+        /** @var DiningTable $firstTable */
+        $firstTable = $firstBranchResult['created_tables']->first();
+        $branchSummaries = $createdByBranch
+            ->map(function (array $branchResult): string {
+                /** @var Branch $branch */
+                $branch = $branchResult['branch'];
+
+                return $branch->name.' ('.$this->summarizeTableCodes($branchResult['created_codes']).')';
+            })
+            ->all();
+
+        return $this->success(
+            action: 'create',
+            resource: 'dining_table',
+            id: (int) $firstTable->id,
+            name: "{$createdCount} dining tables",
+            message: "Created {$createdCount} dining tables across ".$createdByBranch->count().' branches: '.implode('; ', $branchSummaries).'.',
+            url: route('dining-tables.index', BranchUrlScope::query($firstBranchResult['branch']), false),
+            details: [
+                'created_count' => $createdCount,
+                'branch_count' => $createdByBranch->count(),
+                'branches' => $createdByBranch
+                    ->map(function (array $branchResult): array {
+                        /** @var Branch $branch */
+                        $branch = $branchResult['branch'];
+
+                        return [
+                            'branch_id' => (int) $branch->id,
+                            'branch_name' => $branch->name,
+                            'created_count' => $branchResult['created_tables']->count(),
+                            'created_tables' => $branchResult['created_tables']
+                                ->map(fn (DiningTable $table): array => [
+                                    'id' => (int) $table->id,
+                                    'code' => $table->code,
+                                    'qr_url' => route('qr-menu.show', ['dining_table' => $table->qr_token], false),
+                                    'seats' => (int) $table->seats,
+                                    'status' => $table->status,
+                                ])
+                                ->all(),
+                        ];
+                    })
+                    ->all(),
+            ],
+        );
+    }
+
+    /**
+     * @param  array<int, array{code: string, seats: int, status: string}>  $specs
+     * @return array<string, mixed>|null
+     */
+    private function validateDiningTableCreation(Branch $branch, array $specs): ?array
+    {
+        $normalizedCodes = collect($specs)
+            ->pluck('code')
+            ->map(fn (string $code): string => Str::lower($code))
+            ->values();
+        $duplicateCodes = $normalizedCodes
+            ->duplicates()
+            ->map(fn (string $code): string => Str::upper($code))
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($duplicateCodes !== []) {
+            return $this->error('Duplicate table codes were requested for '.$branch->name.': '.implode(', ', $duplicateCodes).'.');
+        }
+
+        $existingCodes = DiningTable::query()
+            ->where('branch_id', (int) $branch->id)
+            ->whereIn(DB::raw('LOWER(code)'), $normalizedCodes->all())
+            ->pluck('code')
+            ->map(fn (string $code): string => Str::upper($code))
+            ->values()
+            ->all();
+
+        if ($existingCodes !== []) {
+            return $this->error('These tables already exist in '.$branch->name.': '.implode(', ', $existingCodes).'.');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, array{code: string, seats: int, status: string}>  $specs
+     * @return Collection<int, DiningTable>
+     */
+    private function persistDiningTables(Branch $branch, array $specs): Collection
+    {
+        return collect($specs)
+            ->map(function (array $spec) use ($branch): DiningTable {
+                return DiningTable::query()->create([
+                    'branch_id' => (int) $branch->id,
+                    'code' => $spec['code'],
+                    'qr_token' => $this->uniqueQrToken(),
+                    'seats' => $spec['seats'],
+                    'status' => $spec['status'],
+                ]);
+            })
+            ->values();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function branchTargetFromMixed(mixed $value): ?array
+    {
+        if (is_string($value)) {
+            $branchName = $this->nullableString($value);
+
+            return $branchName === null ? null : ['branch_name' => $branchName];
+        }
+
+        $target = $this->arrayFromMixed($value);
+
+        if ($target === null) {
+            return null;
+        }
+
+        if ($this->positiveInteger($target['branch_id'] ?? null) === null
+            && $this->nullableString($target['branch_name'] ?? null) === null) {
+            return null;
+        }
+
+        return $target;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $target
+     * @return array<string, mixed>
+     */
+    private function branchTargetInput(array $input, array $target): array
+    {
+        $targetInput = $input;
+        unset($targetInput['branch_targets'], $targetInput['branch_id'], $targetInput['branch_name']);
+
+        foreach ([
+            'branch_id',
+            'branch_name',
+            'code',
+            'code_range',
+            'table_codes',
+            'code_ranges',
+            'table_groups',
+            'prefix',
+            'start_number',
+            'end_number',
+            'seats',
+            'status',
+            'menu_items',
+        ] as $key) {
+            if (array_key_exists($key, $target) && $this->hasBranchTargetValue($target[$key])) {
+                $targetInput[$key] = $target[$key];
+            }
+        }
+
+        return $targetInput;
+    }
+
+    private function hasBranchTargetValue(mixed $value): bool
+    {
+        if ($value === null) {
+            return false;
+        }
+
+        if (is_string($value)) {
+            return trim($value) !== '';
+        }
+
+        if (is_array($value)) {
+            return $value !== [];
+        }
+
+        return true;
     }
 
     /**
@@ -677,6 +905,11 @@ class QrasaCrudOperator
     private function handleMenuItem(string $action, array $input): array
     {
         if ($action === 'create') {
+            if ($this->arrayList($input['menu_items'] ?? null) !== []
+                || $this->arrayList($input['branch_targets'] ?? null) !== []) {
+                return $this->createMenuItemsForTargets($input);
+            }
+
             $branch = $this->resolveBranchForPermission($input, 'manage-menu');
 
             if (! $branch instanceof Branch) {
@@ -845,6 +1078,352 @@ class QrasaCrudOperator
                 'is_available' => (bool) $item->is_available,
             ],
         );
+    }
+
+    /**
+     * Create menu item batches for one or more branches in one guarded request.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function createMenuItemsForTargets(array $input): array
+    {
+        $branchSpecs = [];
+        $branchTargets = $this->arrayList($input['branch_targets'] ?? null);
+
+        if ($branchTargets === []) {
+            $branch = $this->resolveBranchForPermission($input, 'manage-menu');
+
+            if (! $branch instanceof Branch) {
+                return $branch;
+            }
+
+            $specs = $this->menuItemCreationSpecs($input, $branch);
+
+            if ($this->isToolResponse($specs)) {
+                return $specs;
+            }
+
+            $branchSpecs[(string) $branch->id] = [
+                'branch' => $branch,
+                'specs' => $specs,
+            ];
+        }
+
+        foreach ($branchTargets as $rawTarget) {
+            $target = $this->branchTargetFromMixed($rawTarget);
+
+            if ($target === null) {
+                return $this->error('Each branch target must include branch_id or branch_name.');
+            }
+
+            $targetInput = $this->branchTargetInput($input, $target);
+            $branch = $this->resolveBranchForPermission($targetInput, 'manage-menu');
+
+            if (! $branch instanceof Branch) {
+                return $branch;
+            }
+
+            $specs = $this->menuItemCreationSpecs($targetInput, $branch);
+
+            if ($this->isToolResponse($specs)) {
+                return $specs;
+            }
+
+            $branchSpecs[(string) $branch->id] = [
+                'branch' => $branch,
+                'specs' => $specs,
+            ];
+        }
+
+        foreach ($branchSpecs as $branchSpec) {
+            /** @var Branch $branch */
+            $branch = $branchSpec['branch'];
+            $validationError = $this->validateMenuItemCreation($branch, $branchSpec['specs']);
+
+            if ($validationError !== null) {
+                return $validationError;
+            }
+        }
+
+        $createdByBranch = collect($branchSpecs)
+            ->map(function (array $branchSpec): array {
+                /** @var Branch $branch */
+                $branch = $branchSpec['branch'];
+                $createdItems = $this->persistMenuItems($branch, $branchSpec['specs']);
+
+                return [
+                    'branch' => $branch,
+                    'created_items' => $createdItems,
+                ];
+            })
+            ->values();
+
+        $createdCount = (int) $createdByBranch
+            ->sum(fn (array $branchResult): int => $branchResult['created_items']->count());
+        $firstBranchResult = $createdByBranch->first();
+        /** @var MenuItem $firstItem */
+        $firstItem = $firstBranchResult['created_items']->first();
+        $branchSummaries = $createdByBranch
+            ->map(function (array $branchResult): string {
+                /** @var Branch $branch */
+                $branch = $branchResult['branch'];
+                $itemNames = $branchResult['created_items']
+                    ->pluck('name')
+                    ->values()
+                    ->all();
+
+                return $branch->name.' ('.$this->summarizeNames($itemNames).')';
+            })
+            ->all();
+
+        return $this->success(
+            action: 'create',
+            resource: 'menu_item',
+            id: (int) $firstItem->id,
+            name: "{$createdCount} menu items",
+            message: "Created {$createdCount} menu items across ".$createdByBranch->count().' branches: '.implode('; ', $branchSummaries).'.',
+            url: route('menu.index', BranchUrlScope::query($firstBranchResult['branch'], ['tab' => 'items']), false),
+            details: [
+                'created_count' => $createdCount,
+                'branch_count' => $createdByBranch->count(),
+                'branches' => $createdByBranch
+                    ->map(function (array $branchResult): array {
+                        /** @var Branch $branch */
+                        $branch = $branchResult['branch'];
+
+                        return [
+                            'branch_id' => (int) $branch->id,
+                            'branch_name' => $branch->name,
+                            'currency_code' => $branch->currency_code,
+                            'created_count' => $branchResult['created_items']->count(),
+                            'created_items' => $branchResult['created_items']
+                                ->map(fn (MenuItem $item): array => [
+                                    'id' => (int) $item->id,
+                                    'name' => $item->name,
+                                    'category_name' => $item->category?->name,
+                                    'price' => (float) $item->price,
+                                    'customization_options' => $item->customization_options ?? [],
+                                    'is_available' => (bool) $item->is_available,
+                                ])
+                                ->all(),
+                        ];
+                    })
+                    ->all(),
+            ],
+        );
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>|array<string, mixed>
+     */
+    private function menuItemCreationSpecs(array $input, Branch $branch): array
+    {
+        $rawItems = $this->arrayList($input['menu_items'] ?? null);
+
+        if ($rawItems === []) {
+            $rawItems = [$input];
+        }
+
+        $useDefaultPrices = $this->booleanValue($input, 'use_default_prices', false);
+        $specs = [];
+
+        foreach ($rawItems as $rawItem) {
+            $item = $this->arrayFromMixed($rawItem);
+
+            if ($item === null) {
+                return $this->error('Each menu item must be an object with a name.');
+            }
+
+            $name = $this->nullableString($item['name'] ?? null);
+
+            if ($name === null) {
+                return $this->needsClarification('Menu item name is required first.', ['name']);
+            }
+
+            $categoryName = $this->nullableString($item['category_name'] ?? $input['category_name'] ?? null)
+                ?? $this->defaultMenuCategoryName($name);
+            $hasExplicitPrice = $this->hasValue($item, 'price') || $this->hasValue($input, 'price');
+
+            if (! $hasExplicitPrice && ! $useDefaultPrices) {
+                return $this->needsClarification('Menu item price is required first.', ['price']);
+            }
+
+            $price = $hasExplicitPrice
+                ? $this->decimalValue($item['price'] ?? $input['price'] ?? null)
+                : $this->defaultMenuItemPrice($branch, $name, $categoryName);
+
+            if ($price < 0) {
+                return $this->error('Menu item price cannot be negative.');
+            }
+
+            $trackInventory = $this->booleanValue($item, 'track_inventory', $this->booleanValue($input, 'track_inventory', false));
+
+            $specs[] = [
+                'name' => $name,
+                'category_name' => $categoryName,
+                'description' => $this->nullableString($item['description'] ?? $input['description'] ?? null),
+                'price' => $price,
+                'is_available' => $this->booleanValue($item, 'is_available', $this->booleanValue($input, 'is_available', true)),
+                'track_inventory' => $trackInventory,
+                'stock_quantity' => $trackInventory
+                    ? $this->integerValue($item['stock_quantity'] ?? $input['stock_quantity'] ?? null, 0)
+                    : null,
+                'customization_options' => $this->customizationOptions($item['customization_options'] ?? $input['customization_options'] ?? null),
+            ];
+        }
+
+        return $specs;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $specs
+     * @return array<string, mixed>|null
+     */
+    private function validateMenuItemCreation(Branch $branch, array $specs): ?array
+    {
+        $normalizedNames = collect($specs)
+            ->pluck('name')
+            ->map(fn (string $name): string => Str::lower($name))
+            ->values();
+        $duplicateNames = $normalizedNames
+            ->duplicates()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($duplicateNames !== []) {
+            return $this->error('Duplicate menu items were requested for '.$branch->name.': '.implode(', ', $duplicateNames).'.');
+        }
+
+        $existingNames = MenuItem::query()
+            ->where('branch_id', (int) $branch->id)
+            ->whereIn(DB::raw('LOWER(name)'), $normalizedNames->all())
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        if ($existingNames !== []) {
+            return $this->error('These menu items already exist in '.$branch->name.': '.implode(', ', $existingNames).'.');
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $specs
+     * @return Collection<int, MenuItem>
+     */
+    private function persistMenuItems(Branch $branch, array $specs): Collection
+    {
+        return collect($specs)
+            ->map(function (array $spec) use ($branch): MenuItem {
+                $category = $this->resolveCategoryForMenuItem($branch, [
+                    'category_name' => $spec['category_name'],
+                ], createWhenNamed: true);
+
+                if (! $category instanceof MenuCategory) {
+                    throw new \RuntimeException('Menu category could not be created.');
+                }
+
+                return MenuItem::query()->create([
+                    'branch_id' => (int) $branch->id,
+                    'menu_category_id' => (int) $category->id,
+                    'name' => $spec['name'],
+                    'slug' => $this->uniqueMenuItemSlug((int) $branch->id, $spec['name']),
+                    'description' => $spec['description'],
+                    'price' => $spec['price'],
+                    'is_available' => $spec['is_available'],
+                    'track_inventory' => $spec['track_inventory'],
+                    'stock_quantity' => $spec['stock_quantity'],
+                    'customization_options' => $spec['customization_options'],
+                ])->load('category');
+            })
+            ->values();
+    }
+
+    private function defaultMenuCategoryName(string $name): string
+    {
+        $normalizedName = Str::of($name)->lower()->toString();
+
+        if (preg_match('/\b(es|teh|jeruk|tomat|minum|minuman)\b/u', $normalizedName) === 1) {
+            return 'Drinks';
+        }
+
+        if (str_contains($normalizedName, 'semangka')) {
+            return 'Fruit';
+        }
+
+        return 'Food';
+    }
+
+    private function defaultMenuItemPrice(Branch $branch, string $name, string $categoryName): float
+    {
+        $currencyCode = Str::upper((string) ($branch->currency_code ?? 'USD'));
+        $normalizedName = Str::of($name)->lower()->toString();
+        $normalizedCategory = Str::of($categoryName)->lower()->toString();
+        $isDrink = str_contains($normalizedCategory, 'drink')
+            || preg_match('/\b(es|teh|jeruk|tomat)\b/u', $normalizedName) === 1;
+        $isFruit = str_contains($normalizedCategory, 'fruit')
+            || str_contains($normalizedName, 'semangka');
+
+        if ($currencyCode === 'IDR') {
+            if (str_contains($normalizedName, 'nasgor')) {
+                return 35000.0;
+            }
+
+            if (str_contains($normalizedName, 'ayam bakar')) {
+                return 38000.0;
+            }
+
+            if (str_contains($normalizedName, 'ayam goreng')) {
+                return 35000.0;
+            }
+
+            if (str_contains($normalizedName, 'es teh')) {
+                return 10000.0;
+            }
+
+            if ($isDrink) {
+                return 12000.0;
+            }
+
+            return $isFruit ? 15000.0 : 30000.0;
+        }
+
+        if (str_contains($normalizedName, 'nasgor')) {
+            return 8.0;
+        }
+
+        if (str_contains($normalizedName, 'ayam bakar')) {
+            return 9.0;
+        }
+
+        if (str_contains($normalizedName, 'ayam goreng')) {
+            return 8.5;
+        }
+
+        if (str_contains($normalizedName, 'es teh')) {
+            return 2.5;
+        }
+
+        if ($isDrink) {
+            return 3.0;
+        }
+
+        return $isFruit ? 3.5 : 7.0;
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     */
+    private function summarizeNames(array $names): string
+    {
+        if (count($names) <= 6) {
+            return implode(', ', $names);
+        }
+
+        return implode(', ', array_slice($names, 0, 4)).', and '.(count($names) - 4).' more';
     }
 
     /**
@@ -1109,7 +1688,7 @@ class QrasaCrudOperator
 
     /**
      * @param  Collection<int, Branch>  $branches
-     * @return array<int, array{id: int, name: string}>
+     * @return array<int, array{id: int, name: string, currency_code: string|null}>
      */
     private function branchOptions(Collection $branches): array
     {
@@ -1117,6 +1696,7 @@ class QrasaCrudOperator
             ->map(fn (Branch $branch): array => [
                 'id' => (int) $branch->id,
                 'name' => $branch->name,
+                'currency_code' => $branch->currency_code,
             ])
             ->values()
             ->all();

@@ -17,6 +17,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Services\OwnerAssistant\QrasaCrudOperator;
 use App\Services\OwnerAssistant\QrasaSupplyChainOperator;
+use App\Services\OwnerAssistantChatHistory;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Str;
 use Laravel\Ai\ObjectSchema;
@@ -275,9 +276,9 @@ test('owner assistant creates dining table ranges through the fast path without 
         ->assertJsonPath('tool_result.details.created_count', 20);
 
     expect($response->json('message'))
-        ->toContain('Created 20 dining tables')
-        ->not->toContain('meja')
-        ->not->toContain('berhasil');
+        ->toContain('20 meja berhasil dibuat')
+        ->toContain('Rencana aksi')
+        ->not->toContain('Created 20 dining tables');
 
     foreach (range(1, 10) as $number) {
         $this->assertDatabaseHas('dining_tables', [
@@ -296,6 +297,294 @@ test('owner assistant creates dining table ranges through the fast path without 
             'status' => 'available',
         ]);
     }
+});
+
+test('owner assistant can force english for localized fast path replies', function () {
+    $owner = User::factory()->create();
+    $branch = $owner->branches()->firstOrFail();
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'tambah meja B1 sampai B2 untuk 2 orang',
+            'branch_id' => $branch->id,
+            'request_id' => (string) Str::uuid(),
+            'response_language' => 'en',
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', true)
+        ->assertJsonPath('tool_result.resource', 'dining_table')
+        ->assertJsonPath('tool_result.details.created_count', 2);
+
+    expect($response->json('message'))
+        ->toContain('Created 2 dining tables')
+        ->toContain('Action plan')
+        ->not->toContain('berhasil dibuat');
+});
+
+test('owner assistant can create the same table codes in multiple branches', function () {
+    $owner = User::factory()->create();
+    $amrikBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Amrik',
+        'slug' => 'cabang-amrik',
+    ]);
+    $indoBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Indo',
+        'slug' => 'cabang-indo',
+    ]);
+    $operator = new QrasaCrudOperator($owner);
+
+    $result = $operator->handle([
+        'action' => 'create',
+        'resource' => 'dining_table',
+        'seats' => 4,
+        'code_ranges' => ['A1-A10'],
+        'branch_targets' => [
+            [
+                'branch_name' => 'Cabang Amrik',
+            ],
+            [
+                'branch_name' => 'Cabang Indo',
+            ],
+        ],
+    ]);
+
+    expect($result['ok'])->toBeTrue()
+        ->and($result['details']['created_count'])->toBe(20)
+        ->and($result['details']['branch_count'])->toBe(2)
+        ->and($result['message'])->toContain('Cabang Amrik')
+        ->and($result['message'])->toContain('Cabang Indo');
+
+    foreach (range(1, 10) as $number) {
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $amrikBranch->id,
+            'code' => 'A'.$number,
+            'seats' => 4,
+            'status' => 'available',
+        ]);
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $indoBranch->id,
+            'code' => 'A'.$number,
+            'seats' => 4,
+            'status' => 'available',
+        ]);
+    }
+});
+
+test('owner assistant fast path creates same table codes in named branches from all branch chat', function () {
+    $owner = User::factory()->create();
+    $amrikBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Amrik',
+        'slug' => 'cabang-amrik',
+    ]);
+    $indoBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Indo',
+        'slug' => 'cabang-indo',
+    ]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'buatin table A1 sampe A10 untuk cabang amrik dan cabang indo untuk 4 orang',
+            'include_all_branches' => true,
+            'request_id' => (string) Str::uuid(),
+            'response_language' => 'id',
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', true)
+        ->assertJsonPath('tool_result.resource', 'dining_table')
+        ->assertJsonPath('tool_result.details.created_count', 20)
+        ->assertJsonPath('tool_result.details.branch_count', 2);
+
+    expect($response->json('message'))
+        ->toContain('20 meja berhasil dibuat')
+        ->toContain('Cabang Amrik')
+        ->toContain('Cabang Indo');
+
+    foreach (range(1, 10) as $number) {
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $amrikBranch->id,
+            'code' => 'A'.$number,
+            'seats' => 4,
+        ]);
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $indoBranch->id,
+            'code' => 'A'.$number,
+            'seats' => 4,
+        ]);
+    }
+});
+
+test('owner assistant fast path can retry table creation from recent conversation context', function () {
+    $owner = User::factory()->create();
+    $amrikBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Amrik',
+        'slug' => 'cabang-amrik',
+    ]);
+    $indoBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Indo',
+        'slug' => 'cabang-indo',
+    ]);
+    $conversationId = (string) Str::uuid();
+
+    app(OwnerAssistantChatHistory::class)->storeExchange(
+        user: $owner,
+        conversationId: $conversationId,
+        requestId: (string) Str::uuid(),
+        branchId: null,
+        includeAllBranches: true,
+        period: '7d',
+        prompt: 'buatin table A1 sampe A10 untuk cabang amrik dan cabang indo untuk 4 orang',
+        response: 'Sistem menolak karena mendeteksi kode duplikat.',
+    );
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'coba dong buatin bisa gak sekarang',
+            'conversation_id' => $conversationId,
+            'include_all_branches' => true,
+            'request_id' => (string) Str::uuid(),
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', true)
+        ->assertJsonPath('tool_result.details.created_count', 20)
+        ->assertJsonPath('tool_result.details.branch_count', 2);
+
+    expect($response->json('message'))
+        ->toContain('20 meja berhasil dibuat')
+        ->toContain('Cabang Amrik')
+        ->toContain('Cabang Indo');
+
+    foreach (range(1, 10) as $number) {
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $amrikBranch->id,
+            'code' => 'A'.$number,
+        ]);
+        $this->assertDatabaseHas('dining_tables', [
+            'branch_id' => $indoBranch->id,
+            'code' => 'A'.$number,
+        ]);
+    }
+});
+
+test('owner assistant fast path creates menus in both branches after default price approval', function () {
+    $owner = User::factory()->create();
+    $owner->branches()->delete();
+    $amrikBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Amrik',
+        'slug' => 'cabang-amrik',
+        'currency_code' => 'USD',
+    ]);
+    $indoBranch = Branch::factory()->create([
+        'user_id' => $owner->id,
+        'name' => 'Cabang Indo',
+        'slug' => 'cabang-indo',
+        'currency_code' => 'IDR',
+    ]);
+    $conversationId = (string) Str::uuid();
+    $menuPrompt = <<<'PROMPT'
+input menu dong di kedua cabang nanti image nya nyusul
+
+1. nasgor special, tipe nasi putih dan merah level pedas tidak pedas, sedeng, pedas
+2. es teh manis tipenya normal sama less sugar
+3. nasi ayam bakar
+4. nasi ayam goreng
+5. es jeruk
+6. es tomat
+7. semangka
+PROMPT;
+
+    app(OwnerAssistantChatHistory::class)->storeExchange(
+        user: $owner,
+        conversationId: $conversationId,
+        requestId: (string) Str::uuid(),
+        branchId: null,
+        includeAllBranches: true,
+        period: '7d',
+        prompt: $menuPrompt,
+        response: 'Please provide menu prices per branch.',
+    );
+
+    $response = $this
+        ->actingAs($owner)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'harganya terserah kamu aja',
+            'conversation_id' => $conversationId,
+            'include_all_branches' => true,
+            'request_id' => (string) Str::uuid(),
+            'response_language' => 'id',
+        ]);
+
+    $response
+        ->assertOk()
+        ->assertJsonPath('tool_result.ok', true)
+        ->assertJsonPath('tool_result.resource', 'menu_item')
+        ->assertJsonPath('tool_result.details.created_count', 14)
+        ->assertJsonPath('tool_result.details.branch_count', 2);
+
+    expect($response->json('message'))
+        ->toContain('14 menu berhasil dibuat')
+        ->toContain('Cabang Amrik')
+        ->toContain('Cabang Indo');
+
+    $expectedNames = [
+        'Nasgor Special',
+        'Es Teh Manis',
+        'Nasi Ayam Bakar',
+        'Nasi Ayam Goreng',
+        'Es Jeruk',
+        'Es Tomat',
+        'Semangka',
+    ];
+
+    foreach ([$amrikBranch, $indoBranch] as $branch) {
+        foreach ($expectedNames as $name) {
+            $this->assertDatabaseHas('menu_items', [
+                'branch_id' => $branch->id,
+                'name' => $name,
+                'is_available' => true,
+            ]);
+        }
+    }
+
+    $amrikNasgor = MenuItem::query()
+        ->where('branch_id', $amrikBranch->id)
+        ->where('name', 'Nasgor Special')
+        ->firstOrFail();
+    $indoNasgor = MenuItem::query()
+        ->where('branch_id', $indoBranch->id)
+        ->where('name', 'Nasgor Special')
+        ->firstOrFail();
+    $esTeh = MenuItem::query()
+        ->where('branch_id', $indoBranch->id)
+        ->where('name', 'Es Teh Manis')
+        ->firstOrFail();
+
+    expect((float) $amrikNasgor->price)->toBe(8.0)
+        ->and((float) $indoNasgor->price)->toBe(35000.0)
+        ->and($amrikNasgor->category()->first()?->name)->toBe('Food')
+        ->and($esTeh->category()->first()?->name)->toBe('Drinks')
+        ->and($amrikNasgor->customization_options)->toBe([
+            ['label' => 'Rice Type', 'values' => ['Nasi Putih', 'Nasi Merah']],
+            ['label' => 'Spice Level', 'values' => ['Tidak Pedas', 'Sedeng', 'Pedas']],
+        ])
+        ->and($esTeh->customization_options)->toBe([
+            ['label' => 'Sugar Level', 'values' => ['Normal', 'Less Sugar']],
+        ]);
 });
 
 test('owner assistant asks for a branch before creating tables when chat scope is all branches', function () {

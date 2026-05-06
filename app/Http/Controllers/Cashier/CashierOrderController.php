@@ -47,7 +47,7 @@ class CashierOrderController extends Controller
         return $user
             ->accessibleBranchesQuery()
             ->orderBy('name')
-            ->get(['id', 'name', 'slug', 'user_id']);
+            ->get(['id', 'name', 'slug', 'user_id', 'currency_code']);
     }
 
     /**

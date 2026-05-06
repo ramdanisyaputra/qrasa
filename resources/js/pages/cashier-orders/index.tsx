@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { resolveBestAutomaticPromoPreview } from '@/lib/promo-preview';
 import type { ActivePromoPreview } from '@/lib/promo-preview';
 import {
@@ -116,12 +117,6 @@ type CartLine = {
 type CashierOrderFlash = {
     receiptUrl?: string;
 };
-
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
 
 const tableStatusLabels: Record<TableOption['status'], string> = {
     available: 'Available',
@@ -265,6 +260,7 @@ function CashierOrdersContent({
     canCreateCashierOrders,
     canRecordPayments,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const [search, setSearch] = useState('');
     const [activeItemId, setActiveItemId] = useState<number | null>(null);
     const [activeItemQuantity, setActiveItemQuantity] = useState(1);

@@ -28,6 +28,7 @@ import {
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useCurrencyFormatter } from '@/lib/currency';
 import supplyChainReports, { index as supplyChainReportsIndex } from '@/routes/supply-chain/reports';
 
 type BranchOption = {
@@ -171,22 +172,11 @@ type Props = {
     insights: Insights;
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 3,
 });
 
 const integerFormatter = new Intl.NumberFormat('id-ID');
-
-const currencyShortFormatter = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-});
 
 const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
@@ -209,6 +199,11 @@ export default function SupplyChainReportsIndex({
     latestTransactions,
     insights,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
+    const currencyShortFormatter = useCurrencyFormatter(undefined, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+    });
     const exportUrl = supplyChainReports.export.url({
         query: {
             branch_id: filters.branch_id ?? undefined,

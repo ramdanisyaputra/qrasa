@@ -155,7 +155,7 @@ class QrasaReportTool implements Tool
             'chart_block' => $chart === null
                 ? null
                 : "```qrasa-chart\n".json_encode($chart, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n```",
-            'assistant_instruction' => 'Explain concisely in English. If chart_block is not null and the user asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
+            'assistant_instruction' => 'Explain concisely in the requested response language from the latest assistant prompt. If chart_block is not null and the user asked for a chart or visual, include that chart_block exactly once at the end of the answer.',
         ];
     }
 

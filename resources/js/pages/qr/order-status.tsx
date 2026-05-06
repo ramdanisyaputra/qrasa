@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { CheckCircle2, Clock3, UtensilsCrossed } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { getCurrencyFormatter } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { show as showQrMenu } from '@/routes/qr-menu';
 
@@ -28,6 +29,7 @@ type Props = {
     };
     branch: {
         name: string | null;
+        currency_code: string | null;
     };
     order: {
         public_token: string;
@@ -49,18 +51,17 @@ type Props = {
     statusTimeline: StatusTimeline[];
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 export default function QrOrderStatus({
     table,
     branch,
     order,
     statusTimeline,
 }: Props) {
+    const currencyFormatter = useMemo(
+        () => getCurrencyFormatter(branch.currency_code),
+        [branch.currency_code],
+    );
+
     useEffect(() => {
         const echo = getEcho();
 

@@ -76,7 +76,7 @@ class QrasaSupplyChainTool implements Tool
             'unit' => $optional($schema->string())
                 ->description('Ingredient stock unit or recipe line unit, for example kg, gram, liter, ml, pcs.'),
             'unit_cost' => $optional($schema->number())
-                ->description('Ingredient unit cost in IDR.'),
+                ->description('Ingredient unit cost in the selected branch currency.'),
             'stock_quantity' => $optional($schema->number())
                 ->description('Ingredient current/target stock quantity. For stock_adjustment, this means target stock quantity.'),
             'initial_stock_quantity' => $optional($schema->number())

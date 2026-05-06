@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     Bot,
     Building2,
+    Languages,
     LoaderCircle,
     Maximize2,
     MessageCircle,
@@ -24,6 +25,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { cn } from '@/lib/utils';
 import { ask } from '@/routes/assistant';
@@ -69,6 +71,8 @@ type AssistantScope = {
     label: string;
 };
 
+type AssistantResponseLanguage = 'auto' | 'en' | 'id';
+
 type AssistantResponsePayload = {
     request_id: string;
     message: string;
@@ -104,7 +108,26 @@ const emptyHistory: AssistantHistory = {
 
 const ALL_BRANCH_SCOPE_KEY = 'all';
 
+const ASSISTANT_LANGUAGE_STORAGE_KEY = 'qrasa.assistant.response_language';
+
+const assistantLanguageOptions: {
+    value: AssistantResponseLanguage;
+    label: string;
+}[] = [
+    { value: 'auto', label: 'Auto language' },
+    { value: 'en', label: 'English' },
+    { value: 'id', label: 'Bahasa Indonesia' },
+];
+
 const branchScopeKey = (branchId: number): string => `branch-${branchId}`;
+
+const normalizeAssistantResponseLanguage = (
+    value: unknown,
+): AssistantResponseLanguage => {
+    return value === 'en' || value === 'id' || value === 'auto'
+        ? value
+        : 'auto';
+};
 
 const generateRequestId = (): string => {
     if (
@@ -295,13 +318,10 @@ const extractAssistantCharts = (
 const formatChartValue = (
     value: number,
     valueKind: AssistantChart['value_kind'],
+    currencyFormatter: Intl.NumberFormat,
 ): string => {
     if (valueKind === 'currency') {
-        return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            maximumFractionDigits: 0,
-        }).format(value);
+        return currencyFormatter.format(value);
     }
 
     return new Intl.NumberFormat('id-ID').format(value);
@@ -310,23 +330,10 @@ const formatChartValue = (
 const formatCompactChartValue = (
     value: number,
     valueKind: AssistantChart['value_kind'],
+    currencyCompactFormatter: Intl.NumberFormat,
 ): string => {
     if (valueKind === 'currency') {
-        if (Math.abs(value) >= 1_000_000) {
-            return `Rp${new Intl.NumberFormat('id-ID', {
-                maximumFractionDigits: 1,
-            }).format(value / 1_000_000)}jt`;
-        }
-
-        if (Math.abs(value) >= 1_000) {
-            return `Rp${new Intl.NumberFormat('id-ID', {
-                maximumFractionDigits: 0,
-            }).format(value / 1_000)}rb`;
-        }
-
-        return `Rp${new Intl.NumberFormat('id-ID', {
-            maximumFractionDigits: 0,
-        }).format(value)}`;
+        return currencyCompactFormatter.format(value);
     }
 
     return new Intl.NumberFormat('id-ID', {
@@ -336,6 +343,11 @@ const formatCompactChartValue = (
 };
 
 function AssistantChartCard({ chart }: { chart: AssistantChart }) {
+    const currencyFormatter = useCurrencyFormatter();
+    const currencyCompactFormatter = useCurrencyFormatter(undefined, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+    });
     const chartData = chart.data.filter((item) => Number.isFinite(item.value));
     const valueKind = chart.value_kind ?? 'number';
 
@@ -386,6 +398,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                         formatCompactChartValue(
                                             Number(value),
                                             valueKind,
+                                            currencyCompactFormatter,
                                         )
                                     }
                                 />
@@ -394,6 +407,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                         formatChartValue(
                                             Number(value),
                                             valueKind,
+                                            currencyFormatter,
                                         ),
                                         valueKind === 'currency'
                                             ? 'Amount'
@@ -452,6 +466,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                         formatCompactChartValue(
                                             Number(value),
                                             valueKind,
+                                            currencyCompactFormatter,
                                         )
                                     }
                                 />
@@ -460,6 +475,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                                         formatChartValue(
                                             Number(value),
                                             valueKind,
+                                            currencyFormatter,
                                         ),
                                         valueKind === 'currency'
                                             ? 'Amount'
@@ -483,7 +499,7 @@ function AssistantChartCard({ chart }: { chart: AssistantChart }) {
                 </div>
             ) : (
                 <p className="rounded-lg bg-white px-3 py-2 text-xs text-neutral-500">
-                    No data for grafik ini.
+                    No data for this chart.
                 </p>
             )}
         </div>
@@ -812,6 +828,16 @@ export function OwnerAssistantWidget() {
     const [isAskingAssistant, setIsAskingAssistant] = useState(false);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
     const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
+    const [responseLanguage, setResponseLanguage] =
+        useState<AssistantResponseLanguage>(() => {
+            if (typeof window === 'undefined') {
+                return 'auto';
+            }
+
+            return normalizeAssistantResponseLanguage(
+                window.localStorage.getItem(ASSISTANT_LANGUAGE_STORAGE_KEY),
+            );
+        });
 
     useEffect(() => {
         if (
@@ -821,6 +847,17 @@ export function OwnerAssistantWidget() {
             setSelectedScopeKey(null);
         }
     }, [scopeOptions, selectedScopeKey]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return;
+        }
+
+        window.localStorage.setItem(
+            ASSISTANT_LANGUAGE_STORAGE_KEY,
+            responseLanguage,
+        );
+    }, [responseLanguage]);
 
     const loadHistory = useCallback(async () => {
         if (!userId || isLoadingHistory) {
@@ -1070,6 +1107,7 @@ export function OwnerAssistantWidget() {
                     period,
                     branch_id: scope.branchId,
                     include_all_branches: scope.includeAllBranches,
+                    response_language: responseLanguage,
                 }),
             });
 
@@ -1186,6 +1224,14 @@ export function OwnerAssistantWidget() {
         }
 
         setSelectedScopeKey(nextScopeKey);
+    };
+
+    const handleResponseLanguageChange = (
+        event: ChangeEvent<HTMLSelectElement>,
+    ): void => {
+        setResponseLanguage(
+            normalizeAssistantResponseLanguage(event.target.value),
+        );
     };
 
     if (typeof userId !== 'number') {
@@ -1413,32 +1459,77 @@ export function OwnerAssistantWidget() {
                                     ) : null}
 
                                     <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-neutral-500">
-                                            <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
-                                            <label
-                                                htmlFor="assistant_scope"
-                                                className="flex items-center gap-1 font-medium text-neutral-600"
-                                            >
-                                                <Building2 className="size-3.5 text-[#8f1e31]" />
-                                                Scope
-                                            </label>
-                                            {scopeOptions.length > 0 ? (
-                                                <select
-                                                    id="assistant_scope"
-                                                    value={scope.key}
-                                                    onChange={handleScopeChange}
-                                                    disabled={
-                                                        isAskingAssistant ||
-                                                        scopeOptions.length <= 1
-                                                    }
-                                                    className="h-9 max-w-[14rem] rounded-lg border border-[#ebd5d9] bg-white px-2.5 text-xs font-semibold text-[#7d1120] transition outline-none focus:border-[#b11226] focus:ring-2 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:opacity-70"
+                                        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-neutral-500">
+                                            <div className="flex min-w-0 items-center gap-2">
+                                                <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                                                <label
+                                                    htmlFor="assistant_scope"
+                                                    className="flex items-center gap-1 font-medium text-neutral-600"
                                                 >
-                                                    {scopeOptions.map(
+                                                    <Building2 className="size-3.5 text-[#8f1e31]" />
+                                                    Scope
+                                                </label>
+                                                {scopeOptions.length > 0 ? (
+                                                    <select
+                                                        id="assistant_scope"
+                                                        value={scope.key}
+                                                        onChange={
+                                                            handleScopeChange
+                                                        }
+                                                        disabled={
+                                                            isAskingAssistant ||
+                                                            scopeOptions.length <=
+                                                                1
+                                                        }
+                                                        className="h-9 max-w-[14rem] rounded-lg border border-[#ebd5d9] bg-white px-2.5 text-xs font-semibold text-[#7d1120] transition outline-none focus:border-[#b11226] focus:ring-2 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:opacity-70"
+                                                    >
+                                                        {scopeOptions.map(
+                                                            (option) => (
+                                                                <option
+                                                                    key={
+                                                                        option.key
+                                                                    }
+                                                                    value={
+                                                                        option.key
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        option.label
+                                                                    }
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                ) : (
+                                                    <span>{scope.label}</span>
+                                                )}
+                                            </div>
+
+                                            <div className="flex min-w-0 items-center gap-2">
+                                                <label
+                                                    htmlFor="assistant_language"
+                                                    className="flex items-center gap-1 font-medium text-neutral-600"
+                                                >
+                                                    <Languages className="size-3.5 text-[#8f1e31]" />
+                                                    Language
+                                                </label>
+                                                <select
+                                                    id="assistant_language"
+                                                    value={responseLanguage}
+                                                    onChange={
+                                                        handleResponseLanguageChange
+                                                    }
+                                                    disabled={isAskingAssistant}
+                                                    className="h-9 max-w-[12rem] rounded-lg border border-[#ebd5d9] bg-white px-2.5 text-xs font-semibold text-[#7d1120] transition outline-none focus:border-[#b11226] focus:ring-2 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:opacity-70"
+                                                >
+                                                    {assistantLanguageOptions.map(
                                                         (option) => (
                                                             <option
-                                                                key={option.key}
+                                                                key={
+                                                                    option.value
+                                                                }
                                                                 value={
-                                                                    option.key
+                                                                    option.value
                                                                 }
                                                             >
                                                                 {option.label}
@@ -1446,9 +1537,7 @@ export function OwnerAssistantWidget() {
                                                         ),
                                                     )}
                                                 </select>
-                                            ) : (
-                                                <span>{scope.label}</span>
-                                            )}
+                                            </div>
                                         </div>
                                         <button
                                             type="submit"

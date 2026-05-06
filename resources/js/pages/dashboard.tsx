@@ -24,6 +24,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { dashboard } from '@/routes';
 
@@ -139,18 +140,7 @@ const chartColors = [
     '#7a52d0',
 ];
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat('id-ID');
-
-const currencyCompactFormatter = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-});
 
 const statusBadgeClass: Record<string, string> = {
     new: 'bg-sky-600 text-white',
@@ -224,6 +214,11 @@ function ChartEmptyState({ message }: { message: string }) {
 }
 
 export default function DashboardPage() {
+    const currencyFormatter = useCurrencyFormatter();
+    const currencyCompactFormatter = useCurrencyFormatter(undefined, {
+        notation: 'compact',
+        maximumFractionDigits: 1,
+    });
     const {
         branches,
         selectedBranch,

@@ -24,6 +24,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { getEcho } from '@/lib/echo';
 import { index as ordersIndex, updateStatus } from '@/routes/orders';
 
@@ -96,12 +97,6 @@ type OperationsUpdatedPayload = {
     updated_at: string;
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const statusColorMap: Record<string, string> = {
     new: 'bg-sky-600 text-white',
     confirmed: 'bg-indigo-600 text-white',
@@ -137,6 +132,7 @@ export default function OrdersIndex({
     metrics,
     canUpdateOrders,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const {
         auth: {
             user: { id: userId },

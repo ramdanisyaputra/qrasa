@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\TaxServiceChargeService;
+use App\Support\CurrencyFormatter;
 use App\Support\PreferredBranchResolver;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -256,6 +257,7 @@ class BranchReportService
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
                     'slug' => $branch->slug,
+                    'currency_code' => $branch->currency_code,
                 ])
                 ->values()
                 ->all(),
@@ -263,6 +265,7 @@ class BranchReportService
                 'id' => (int) $selectedBranch->id,
                 'name' => $selectedBranch->name,
                 'slug' => $selectedBranch->slug,
+                'currency_code' => $selectedBranch->currency_code,
             ],
             'filters' => [
                 'branch_id' => $selectedBranchId,
@@ -313,13 +316,13 @@ class BranchReportService
                 'tax_label' => $taxConfiguration->is_tax_active
                     ? ($taxConfiguration->tax_type === 'percent'
                         ? sprintf('Tax %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->tax_rate, 2, '.', ''), '0'), '.'))
-                        : 'Fixed tax Rp'.number_format((float) $taxConfiguration->tax_rate, 0, ',', '.'))
+                        : 'Fixed tax '.CurrencyFormatter::format($taxConfiguration->tax_rate, $selectedBranch->currency_code))
                     : 'Tax inactive',
                 'service_label' => $taxConfiguration->is_service_charge_active
                     ? ($taxConfiguration->service_charge_type === 'percent'
                         ? sprintf('Service %s%%', rtrim(rtrim(number_format((float) $taxConfiguration->service_charge_rate, 2, '.', ''), '0'), '.'))
-                        : 'Service nominal Rp'.number_format((float) $taxConfiguration->service_charge_rate, 0, ',', '.'))
-                    : 'Service charge nonaktif',
+                        : 'Fixed service charge '.CurrencyFormatter::format($taxConfiguration->service_charge_rate, $selectedBranch->currency_code))
+                    : 'Service charge inactive',
                 'is_tax_active' => $taxConfiguration->is_tax_active,
                 'is_service_charge_active' => $taxConfiguration->is_service_charge_active,
                 'can_manage' => $canManageTaxSettings,

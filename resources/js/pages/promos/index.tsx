@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { destroy, index as promosIndex, store, update } from '@/routes/promos';
 
 type BranchOption = {
@@ -99,12 +100,6 @@ type PromoFormState = {
     required_completed_orders: string;
     lookback_days: string;
 };
-
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
 
 const priceInputFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 0,
@@ -227,6 +222,7 @@ export default function PromosIndex({
     campaignTypeOptions,
     sourceOptions,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const [showForm, setShowForm] = useState(promos.length === 0);
     const [editingPromoId, setEditingPromoId] = useState<number | null>(null);
 
@@ -549,7 +545,9 @@ export default function PromosIndex({
                                             className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
                                         >
                                             <option value="percent">Percentage (%)</option>
-                                            <option value="nominal">Amount (Rp)</option>
+                                            <option value="nominal">
+                                                Amount ({currencyFormatter.resolvedOptions().currency})
+                                            </option>
                                         </select>
                                         {form.errors.type ? <p className="text-sm text-red-600">{form.errors.type}</p> : null}
                                     </div>

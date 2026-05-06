@@ -100,6 +100,29 @@ class OwnerAssistantChatHistory
     }
 
     /**
+     * Return recent user prompts from the same scoped conversation.
+     *
+     * @return array<int, string>
+     */
+    public function latestUserPromptsForConversation(
+        User $user,
+        string $conversationId,
+        ?int $branchId,
+        bool $includeAllBranches,
+        int $limit = 4,
+    ): array {
+        return $this->scopeQuery($user, $branchId, $includeAllBranches)
+            ->where('conversation_id', $conversationId)
+            ->where('role', 'user')
+            ->latest('id')
+            ->limit($limit)
+            ->pluck('content')
+            ->reverse()
+            ->values()
+            ->all();
+    }
+
+    /**
      * @return Builder<OwnerAssistantMessage>
      */
     private function scopeQuery(User $user, ?int $branchId, bool $includeAllBranches): Builder

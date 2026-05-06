@@ -72,7 +72,7 @@ class QrasaCrudTool implements Tool
                 ->description('Multiple dining table codes to create in a single call, for example ["A1", "A2", "A3"]. Use with resource=dining_table and action=create.'),
             'code_ranges' => $optional($schema->array()
                 ->items($schema->string()))
-                ->description('Dining table code ranges to create in one call, for example ["A1-A10", "A11-A20"]. Shared seats/status apply unless table_groups is used.'),
+                ->description('Dining table code ranges to create in one call, for example ["A1-A10", "A11-A20"]. Shared seats/status apply unless table_groups is used. When branch_targets is present, these ranges apply to each target branch that does not provide its own codes.'),
             'table_groups' => $optional($schema->array()
                 ->items($schema->object([
                     'code_range' => $optional($schema->string())
@@ -92,6 +92,67 @@ class QrasaCrudTool implements Tool
                         ->description('Status for this group.'),
                 ])))
                 ->description('Grouped dining table bulk creation. Use this for requests like A1-A10 with 4 seats and A11-A20 with 2 seats so all tables are created by one tool call.'),
+            'branch_targets' => $optional($schema->array()
+                ->items($schema->object([
+                    'branch_id' => $optional($schema->integer())
+                        ->description('Target branch id for this batch.'),
+                    'branch_name' => $optional($schema->string())
+                        ->description('Target branch name or slug when branch_id is unknown.'),
+                    'code_range' => $optional($schema->string())
+                        ->description('A dining table code range for this branch, such as A1-A10 or A1 to A10.'),
+                    'table_codes' => $optional($schema->array()
+                        ->items($schema->string()))
+                        ->description('Explicit dining table codes for this branch.'),
+                    'code_ranges' => $optional($schema->array()
+                        ->items($schema->string()))
+                        ->description('Dining table code ranges for this branch.'),
+                    'table_groups' => $optional($schema->array()
+                        ->items($schema->object([
+                            'code_range' => $optional($schema->string())
+                                ->description('A dining table code range such as A1-A10 or A1 to A10.'),
+                            'table_codes' => $optional($schema->array()
+                                ->items($schema->string()))
+                                ->description('Explicit dining table codes for this group.'),
+                            'prefix' => $optional($schema->string())
+                                ->description('Table code prefix for generated ranges, for example A.'),
+                            'start_number' => $optional($schema->integer())
+                                ->description('First table number for generated ranges.'),
+                            'end_number' => $optional($schema->integer())
+                                ->description('Last table number for generated ranges.'),
+                            'seats' => $optional($schema->integer())
+                                ->description('Seat count for this group.'),
+                            'status' => $optional($schema->string()->enum($nullableEnum(['available', 'occupied', 'reserved', 'maintenance'])))
+                                ->description('Status for this group.'),
+                        ])))
+                        ->description('Grouped dining table bulk creation for this branch.'),
+                    'prefix' => $optional($schema->string())
+                        ->description('Table code prefix for generated ranges in this branch, for example A.'),
+                    'start_number' => $optional($schema->integer())
+                        ->description('First table number for generated ranges in this branch.'),
+                    'end_number' => $optional($schema->integer())
+                        ->description('Last table number for generated ranges in this branch.'),
+                    'seats' => $optional($schema->integer())
+                        ->description('Default seat count for this branch target.'),
+                    'status' => $optional($schema->string()->enum($nullableEnum(['available', 'occupied', 'reserved', 'maintenance'])))
+                        ->description('Default status for this branch target.'),
+                    'menu_items' => $optional($schema->array()
+                        ->items($schema->object([
+                            'name' => $optional($schema->string())
+                                ->description('Menu item name for this branch.'),
+                            'category_name' => $optional($schema->string())
+                                ->description('Menu category name for this branch.'),
+                            'description' => $optional($schema->string())
+                                ->description('Menu item description for this branch.'),
+                            'price' => $optional($schema->number())
+                                ->description('Explicit menu item price for this branch.'),
+                            'is_available' => $optional($schema->boolean())
+                                ->description('Whether this menu item is available to order.'),
+                            'customization_options' => $optional($schema->string())
+                                ->description('Menu customization options for this branch item.'),
+                        ])))
+                        ->description('Branch-specific menu items. If omitted, top-level menu_items are applied to this branch.'),
+                ])))
+                ->description('Use for one request that creates branch-scoped data in multiple branches, especially dining tables or menu items. Table codes and menu names may be the same across different branch targets because they are unique within each branch.'),
             'menu_category_id' => $optional($schema->integer())
                 ->description('Menu category id for menu item create/update.'),
             'category_name' => $optional($schema->string())
@@ -101,7 +162,29 @@ class QrasaCrudTool implements Tool
             'description' => $optional($schema->string())
                 ->description('Menu item or promo description.'),
             'price' => $optional($schema->number())
-                ->description('Menu item price in IDR.'),
+                ->description('Menu item price in the selected branch currency.'),
+            'use_default_prices' => $optional($schema->boolean())
+                ->description('For menu item bulk creation only. Set true when the owner explicitly says pricing is up to the assistant/defaults are okay. The system will pick sensible starter prices per branch currency.'),
+            'menu_items' => $optional($schema->array()
+                ->items($schema->object([
+                    'name' => $optional($schema->string())
+                        ->description('Menu item name.'),
+                    'category_name' => $optional($schema->string())
+                        ->description('Menu category name. Created in the branch when missing.'),
+                    'description' => $optional($schema->string())
+                        ->description('Menu item description.'),
+                    'price' => $optional($schema->number())
+                        ->description('Explicit menu item price for this item. Omit only when use_default_prices is true.'),
+                    'is_available' => $optional($schema->boolean())
+                        ->description('Whether this menu item is available to order.'),
+                    'track_inventory' => $optional($schema->boolean())
+                        ->description('Whether this menu item tracks stock.'),
+                    'stock_quantity' => $optional($schema->integer())
+                        ->description('Menu item stock quantity.'),
+                    'customization_options' => $optional($schema->string())
+                        ->description('Menu customization options as lines like "Rice Type: Nasi Putih, Nasi Merah".'),
+                ])))
+                ->description('Bulk menu items to create in one request. Use with resource=menu_item and action=create, especially when creating the same menu in multiple branch_targets.'),
             'is_available' => $optional($schema->boolean())
                 ->description('Whether a menu item is available to order.'),
             'track_inventory' => $optional($schema->boolean())

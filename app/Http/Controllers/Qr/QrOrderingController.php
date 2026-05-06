@@ -94,6 +94,7 @@ class QrOrderingController extends Controller
                 'id' => $branch->id,
                 'name' => $branch->name,
                 'address' => $branch->address,
+                'currency_code' => $branch->currency_code,
             ],
             'categories' => $categories,
         ]);
@@ -123,6 +124,7 @@ class QrOrderingController extends Controller
                 'id' => $branch->id,
                 'name' => $branch->name,
                 'address' => $branch->address,
+                'currency_code' => $branch->currency_code,
             ],
             'activePromos' => $promoService->buildActivePromoDisplayPayload($branch)->all(),
             'taxServiceCharge' => [
@@ -405,6 +407,7 @@ class QrOrderingController extends Controller
             ],
             'branch' => [
                 'name' => $dining_table->branch?->name,
+                'currency_code' => $dining_table->branch?->currency_code,
             ],
             'order' => [
                 'public_token' => $order->public_token,

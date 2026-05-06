@@ -312,6 +312,7 @@ class SupplyChainReportService
                     'id' => (int) $branch->id,
                     'name' => $branch->name,
                     'slug' => $branch->slug,
+                    'currency_code' => $branch->currency_code,
                 ])
                 ->values()
                 ->all(),
@@ -319,6 +320,7 @@ class SupplyChainReportService
                 'id' => (int) $selectedBranch->id,
                 'name' => $selectedBranch->name,
                 'slug' => $selectedBranch->slug,
+                'currency_code' => $selectedBranch->currency_code,
             ],
             'filters' => [
                 'branch_id' => $selectedBranchId,

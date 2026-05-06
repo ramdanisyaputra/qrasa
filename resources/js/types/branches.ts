@@ -4,5 +4,6 @@ export type Branch = {
     slug: string;
     phone: string | null;
     address: string | null;
+    currency_code: string;
     is_active: boolean;
 };

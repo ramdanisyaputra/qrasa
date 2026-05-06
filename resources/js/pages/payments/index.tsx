@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import { index as ordersIndex } from '@/routes/orders';
 import { index as paymentsIndex, receipt as paymentsReceipt, store as paymentsStore } from '@/routes/payments';
 
@@ -88,12 +89,6 @@ type PaymentFlash = {
     receiptUrl?: string;
 };
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const paymentStatusClasses: Record<string, string> = {
     pending: 'bg-amber-500 text-white',
     paid: 'bg-emerald-600 text-white',
@@ -110,6 +105,7 @@ export default function PaymentsIndex({
     metrics,
     canRecordPayments,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const mobileRowPreviewLimit = 4;
     const pendingReceiptWindowRef = useRef<Window | null>(null);
     const expectsReceiptRef = useRef(false);

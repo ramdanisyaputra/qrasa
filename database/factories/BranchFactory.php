@@ -24,6 +24,7 @@ class BranchFactory extends Factory
             'slug' => fake()->unique()->lexify('branch-??????'),
             'phone' => fake()->numerify('08##########'),
             'address' => fake()->address(),
+            'currency_code' => 'IDR',
             'is_active' => true,
         ];
     }

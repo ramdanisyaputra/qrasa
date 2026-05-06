@@ -208,7 +208,8 @@
     @php
         $printedAt = $payment->paid_at ?? $payment->created_at;
         $cashierName = auth()->user()?->name ?? 'Cashier';
-        $formatCurrency = static fn (float|int|string $amount): string => 'Rp '.number_format((float) $amount, 0, ',', '.');
+        $currencyCode = $order->branch?->currency_code ?? \App\Support\CurrencyOptions::DEFAULT_CODE;
+        $formatCurrency = static fn (float|int|string $amount): string => \App\Support\CurrencyFormatter::format($amount, $currencyCode);
     @endphp
 
     <main class="wrapper">

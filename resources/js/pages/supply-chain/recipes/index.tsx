@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCurrencyFormatter } from '@/lib/currency';
 import {
     destroy as destroyRecipe,
     upsert as upsertRecipe,
@@ -94,12 +95,6 @@ const createBlankRecipeForm = (): RecipeForm => ({
     ingredients: [createBlankLine()],
 });
 
-const currencyFormatter = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-});
-
 const numberFormatter = new Intl.NumberFormat('id-ID', {
     maximumFractionDigits: 3,
 });
@@ -148,6 +143,7 @@ export default function RecipesIndex({
     ingredients,
     metrics,
 }: Props) {
+    const currencyFormatter = useCurrencyFormatter();
     const [selectedMenuItemId, setSelectedMenuItemId] = useState<number | null>(
         initialSelectedMenuItemId ?? menuItems[0]?.id ?? null,
     );

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Branches;
 
+use App\Support\CurrencyOptions;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,7 @@ class SaveBranchRequest extends FormRequest
             ],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:500'],
+            'currency_code' => ['nullable', 'string', 'size:3', Rule::in(CurrencyOptions::codes())],
             'is_active' => ['nullable', 'boolean'],
         ];
     }
