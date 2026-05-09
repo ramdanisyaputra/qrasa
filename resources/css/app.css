@@ -194,22 +194,30 @@
             var(--qrasa-brand-primary) 22%,
             transparent
         );
+        --qrasa-brand-primary-hover: color-mix(
+            in srgb,
+            var(--qrasa-brand-primary) 88%,
+            black
+        );
         --qrasa-brand-shadow: color-mix(
             in srgb,
             var(--qrasa-brand-primary) 48%,
             transparent
         );
         --primary: var(--qrasa-brand-primary);
-        --primary-foreground: #ffffff;
+        --primary-foreground: var(--qrasa-brand-primary-foreground, #ffffff);
         --secondary: var(--qrasa-brand-soft);
-        --secondary-foreground: var(--qrasa-brand-secondary);
+        --secondary-foreground: var(--qrasa-brand-primary);
         --accent: var(--qrasa-brand-soft);
         --accent-foreground: var(--qrasa-brand-primary);
         --border: var(--qrasa-brand-border);
         --input: var(--qrasa-brand-border);
         --ring: var(--qrasa-brand-primary);
         --sidebar-primary: var(--qrasa-brand-primary);
-        --sidebar-primary-foreground: #ffffff;
+        --sidebar-primary-foreground: var(
+            --qrasa-brand-primary-foreground,
+            #ffffff
+        );
         --sidebar-accent: color-mix(
             in srgb,
             var(--qrasa-brand-primary) 15%,
@@ -378,13 +386,15 @@
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='bg-[#920f1f]'] {
         background-color: var(--qrasa-brand-primary) !important;
+        color: var(--qrasa-brand-primary-foreground, #ffffff) !important;
     }
 
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='hover:bg-[#920f1f]']:hover,
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='hover:bg-[#8f1020]']:hover {
-        background-color: var(--qrasa-brand-secondary) !important;
+        background-color: var(--qrasa-brand-primary-hover) !important;
+        color: var(--qrasa-brand-primary-foreground, #ffffff) !important;
     }
 
     :where(
@@ -533,6 +543,73 @@
     }
 
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#e3bcc4]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#e4bcc4]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#e6bfc7]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#e9c3cb]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#ecd6db]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#edd4d9]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f0d3d8]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f2d4da]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f2d7dc]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f3d6db]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f3dce0]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#f4d5da]'] {
+        border-color: var(--qrasa-brand-border) !important;
+    }
+
+    :where(
+        .qrasa-brand-theme,
+        .qrasa-guest-theme,
+        .qrasa-auth-theme
+    )[class~='border-[#b11226]'],
+    :where(
+        .qrasa-brand-theme,
+        .qrasa-guest-theme,
+        .qrasa-auth-theme
+    )[class~='border-[#8f1020]'],
+    :where(
+        .qrasa-brand-theme,
+        .qrasa-guest-theme,
+        .qrasa-auth-theme
+    )[class~='border-[#920f1f]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#b11226]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#8f1020]'],
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='border-[#920f1f]'] {
+        border-color: var(--qrasa-brand-primary) !important;
+    }
+
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='hover:border-[#b11226]']:hover,
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='hover:border-[#8f1020]']:hover,
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='hover:border-[#920f1f]']:hover {
+        border-color: var(--qrasa-brand-primary) !important;
+    }
+
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='hover:border-[#f0d4d9]']:hover,
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='hover:border-[#f5c8ce]']:hover {
+        border-color: var(--qrasa-brand-border-strong) !important;
+    }
+
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='divide-[#f3dee2]']
         > :not([hidden])
         ~ :not([hidden]),
@@ -550,6 +627,8 @@
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='focus:border-[#b11226]']:focus,
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='focus-within:border-[#b11226]']:focus-within,
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='focus-visible:border-[#b11226]']:focus-visible {
         border-color: var(--qrasa-brand-primary) !important;
     }
@@ -558,6 +637,8 @@
         [class~='focus:ring-[#b11226]/10']:focus,
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='focus:ring-[#b11226]/20']:focus,
+    :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
+        [class~='focus-within:ring-[#b11226]/20']:focus-within,
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)
         [class~='focus-visible:ring-[#b11226]/10']:focus-visible,
     :where(.qrasa-brand-theme, .qrasa-guest-theme, .qrasa-auth-theme)

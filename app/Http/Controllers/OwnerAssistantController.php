@@ -221,6 +221,9 @@ class OwnerAssistantController extends Controller
         $payload = $request->validate([
             'branch_id' => ['nullable'],
             'include_all_branches' => ['nullable', 'boolean'],
+            'conversation_id' => ['nullable', 'string', 'uuid'],
+            'before_id' => ['nullable', 'integer', 'min:1'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
         $requestedBranch = $payload['branch_id'] ?? null;
@@ -237,6 +240,11 @@ class OwnerAssistantController extends Controller
             user: $user,
             branchId: $branchId,
             includeAllBranches: $includeAllBranches,
+            limit: (int) ($payload['limit'] ?? OwnerAssistantChatHistory::MESSAGE_LIMIT),
+            conversationId: is_string($payload['conversation_id'] ?? null)
+                ? $payload['conversation_id']
+                : null,
+            beforeId: isset($payload['before_id']) ? (int) $payload['before_id'] : null,
         ));
     }
 

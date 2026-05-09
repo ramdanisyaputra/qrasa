@@ -55,18 +55,21 @@ class OwnerAssistantChatHistory
     }
 
     /**
-     * Load the most recent messages for the latest conversation in a dashboard scope.
+     * Load a page of messages for the latest or requested conversation in a dashboard scope.
      *
-     * @return array{conversation_id: ?string, messages: array<int, array{id: string, role: string, content: string}>}
+     * @return array{conversation_id: ?string, messages: array<int, array{id: string, role: string, content: string}>, has_more: bool, next_before_id: ?int}
      */
     public function latestForScope(
         User $user,
         ?int $branchId,
         bool $includeAllBranches,
         int $limit = self::MESSAGE_LIMIT,
+        ?string $conversationId = null,
+        ?int $beforeId = null,
     ): array {
         $scopeQuery = $this->scopeQuery($user, $branchId, $includeAllBranches);
-        $conversationId = (clone $scopeQuery)
+        $limit = max(1, min($limit, 50));
+        $conversationId ??= (clone $scopeQuery)
             ->whereNotNull('conversation_id')
             ->latest('id')
             ->value('conversation_id');
@@ -75,15 +78,28 @@ class OwnerAssistantChatHistory
             return [
                 'conversation_id' => null,
                 'messages' => [],
+                'has_more' => false,
+                'next_before_id' => null,
             ];
         }
 
-        $messages = $this->scopeQuery($user, $branchId, $includeAllBranches)
+        $messageQuery = $this->scopeQuery($user, $branchId, $includeAllBranches)
             ->where('conversation_id', $conversationId)
-            ->whereIn('role', ['user', 'assistant'])
+            ->whereIn('role', ['user', 'assistant']);
+
+        if ($beforeId !== null) {
+            $messageQuery->where('id', '<', $beforeId);
+        }
+
+        $records = $messageQuery
             ->latest('id')
-            ->limit($limit)
-            ->get(['id', 'role', 'content'])
+            ->limit($limit + 1)
+            ->get(['id', 'role', 'content']);
+
+        $hasMore = $records->count() > $limit;
+        $pageRecords = $records->take($limit);
+        $nextBeforeId = $hasMore ? (int) $pageRecords->last()?->id : null;
+        $messages = $pageRecords
             ->reverse()
             ->values()
             ->map(fn (OwnerAssistantMessage $message): array => [
@@ -96,6 +112,8 @@ class OwnerAssistantChatHistory
         return [
             'conversation_id' => $conversationId,
             'messages' => $messages,
+            'has_more' => $hasMore,
+            'next_before_id' => $nextBeforeId,
         ];
     }
 

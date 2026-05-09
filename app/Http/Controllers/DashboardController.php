@@ -479,6 +479,8 @@ class DashboardController extends Controller
             'assistantHistory' => [
                 'conversation_id' => null,
                 'messages' => [],
+                'has_more' => false,
+                'next_before_id' => null,
             ],
         ];
     }

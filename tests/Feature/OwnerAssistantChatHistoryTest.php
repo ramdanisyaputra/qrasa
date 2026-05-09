@@ -101,7 +101,56 @@ test('assistant history endpoint returns the latest messages for the requested s
         ->assertJsonPath('conversation_id', $conversationId)
         ->assertJsonCount(10, 'messages')
         ->assertJsonPath('messages.0.content', 'Pertanyaan 2')
-        ->assertJsonPath('messages.9.content', 'Jawaban 6');
+        ->assertJsonPath('messages.9.content', 'Jawaban 6')
+        ->assertJsonPath('has_more', true);
+});
+
+test('assistant history endpoint paginates older messages for the requested conversation', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $conversationId = (string) Str::uuid();
+    $chatHistory = app(OwnerAssistantChatHistory::class);
+
+    foreach (range(1, 8) as $index) {
+        $chatHistory->storeExchange(
+            user: $user,
+            conversationId: $conversationId,
+            requestId: (string) Str::uuid(),
+            branchId: $branch->id,
+            includeAllBranches: false,
+            period: '7d',
+            prompt: "Pertanyaan {$index}",
+            response: "Jawaban {$index}",
+        );
+    }
+
+    $latestResponse = $this->actingAs($user)
+        ->getJson(route('assistant.history', ['branch_id' => $branch->id]))
+        ->assertOk()
+        ->assertJsonCount(10, 'messages')
+        ->assertJsonPath('messages.0.content', 'Pertanyaan 4')
+        ->assertJsonPath('messages.9.content', 'Jawaban 8')
+        ->assertJsonPath('has_more', true);
+
+    $beforeId = $latestResponse->json('next_before_id');
+
+    expect(is_int($beforeId))->toBeTrue();
+
+    $this->actingAs($user)
+        ->getJson(route('assistant.history', [
+            'branch_id' => $branch->id,
+            'conversation_id' => $conversationId,
+            'before_id' => $beforeId,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('conversation_id', $conversationId)
+        ->assertJsonCount(6, 'messages')
+        ->assertJsonPath('messages.0.content', 'Pertanyaan 1')
+        ->assertJsonPath('messages.5.content', 'Jawaban 3')
+        ->assertJsonPath('has_more', false)
+        ->assertJsonPath('next_before_id', null);
 });
 
 test('owner assistant can stream response chunks and save the exchange', function () {

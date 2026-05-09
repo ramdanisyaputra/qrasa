@@ -33,6 +33,31 @@ const normalizeHexColor = (value: string, fallback: string): string => {
     return `#${toHexChannel(parsedColor.red)}${toHexChannel(parsedColor.green)}${toHexChannel(parsedColor.blue)}`;
 };
 
+const colorChannelToLinear = (value: number): number => {
+    const normalizedValue = value / 255;
+
+    return normalizedValue <= 0.03928
+        ? normalizedValue / 12.92
+        : ((normalizedValue + 0.055) / 1.055) ** 2.4;
+};
+
+const relativeLuminance = (color: string): number => {
+    const parsedColor = parseHexColor(color);
+
+    if (parsedColor === null) {
+        return 0;
+    }
+
+    return (
+        0.2126 * colorChannelToLinear(parsedColor.red) +
+        0.7152 * colorChannelToLinear(parsedColor.green) +
+        0.0722 * colorChannelToLinear(parsedColor.blue)
+    );
+};
+
+const contrastAgainstWhite = (color: string): number =>
+    1.05 / (relativeLuminance(color) + 0.05);
+
 export const mixHexColors = (
     color: string,
     targetColor: string,
@@ -48,6 +73,25 @@ export const mixHexColors = (
     const sourceWeight = 1 - targetWeight;
 
     return `#${toHexChannel(source.red * sourceWeight + target.red * targetWeight)}${toHexChannel(source.green * sourceWeight + target.green * targetWeight)}${toHexChannel(source.blue * sourceWeight + target.blue * targetWeight)}`;
+};
+
+const ensureVisibleOnLightSurface = (
+    color: string,
+    fallbackColor: string,
+): string => {
+    let visibleColor = normalizeHexColor(color, fallbackColor);
+
+    if (contrastAgainstWhite(visibleColor) >= 2.2) {
+        return visibleColor;
+    }
+
+    visibleColor = mixHexColors(visibleColor, '#111827', 0.22);
+
+    if (contrastAgainstWhite(visibleColor) >= 2.2) {
+        return visibleColor;
+    }
+
+    return mixHexColors(fallbackColor, '#111827', 0.2);
 };
 
 export const buildBrandChartPalette = (
@@ -67,15 +111,34 @@ export const buildBrandChartPalette = (
         rawSecondary.toLowerCase() === defaultBranchBranding.secondary_color
             ? mixHexColors(primary, '#111827', 0.18)
             : rawSecondary;
+    const visibleSecondary = ensureVisibleOnLightSurface(secondary, primary);
 
     return [
-        primary,
-        secondary,
-        mixHexColors(primary, '#ffffff', 0.36),
-        mixHexColors(secondary, '#ffffff', 0.36),
-        mixHexColors(primary, '#111827', 0.22),
-        mixHexColors(secondary, '#111827', 0.22),
-        mixHexColors(primary, secondary, 0.5),
+        ensureVisibleOnLightSurface(
+            primary,
+            defaultBranchBranding.primary_color,
+        ),
+        visibleSecondary,
+        ensureVisibleOnLightSurface(
+            mixHexColors(primary, '#ffffff', 0.32),
+            primary,
+        ),
+        ensureVisibleOnLightSurface(
+            mixHexColors(visibleSecondary, '#ffffff', 0.32),
+            primary,
+        ),
+        ensureVisibleOnLightSurface(
+            mixHexColors(primary, '#111827', 0.22),
+            primary,
+        ),
+        ensureVisibleOnLightSurface(
+            mixHexColors(visibleSecondary, '#111827', 0.22),
+            primary,
+        ),
+        ensureVisibleOnLightSurface(
+            mixHexColors(primary, visibleSecondary, 0.5),
+            primary,
+        ),
     ];
 };
 

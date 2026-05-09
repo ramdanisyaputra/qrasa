@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     Bot,
     Building2,
+    ChevronUp,
     Languages,
     LoaderCircle,
     Maximize2,
@@ -62,6 +63,8 @@ type AssistantChart = {
 type AssistantHistory = {
     conversation_id: string | null;
     messages: ChatMessage[];
+    has_more?: boolean;
+    next_before_id?: number | null;
 };
 
 type AssistantScope = {
@@ -105,6 +108,8 @@ type AssistantPageProps = {
 const emptyHistory: AssistantHistory = {
     conversation_id: null,
     messages: [],
+    has_more: false,
+    next_before_id: null,
 };
 
 const ALL_BRANCH_SCOPE_KEY = 'all';
@@ -789,6 +794,158 @@ const parseSseBlock = (block: string): SseEvent | null => {
     }
 };
 
+const AI_ASSISTANT_UNAVAILABLE_MESSAGE =
+    'AI assistant is not available right now. Please try again in a moment.';
+
+const CHAT_HISTORY_UNAVAILABLE_MESSAGE =
+    'Chat history could not be loaded yet.';
+
+const mergeChatMessagePages = (
+    olderMessages: ChatMessage[],
+    currentMessages: ChatMessage[],
+): ChatMessage[] => {
+    const seenMessageIds = new Set<string>();
+
+    return [...olderMessages, ...currentMessages].filter((message) => {
+        if (seenMessageIds.has(message.id)) {
+            return false;
+        }
+
+        seenMessageIds.add(message.id);
+
+        return true;
+    });
+};
+
+const stringFromUnknown = (value: unknown): string | null => {
+    return typeof value === 'string' && value.trim() !== ''
+        ? value.trim()
+        : null;
+};
+
+const objectRecordFromUnknown = (
+    value: unknown,
+): Record<string, unknown> | null =>
+    value !== null && typeof value === 'object'
+        ? (value as Record<string, unknown>)
+        : null;
+
+const messageFromJsonPayload = (value: unknown): string | null => {
+    const payload = objectRecordFromUnknown(value);
+
+    if (payload === null) {
+        return null;
+    }
+
+    const directMessage = stringFromUnknown(payload.message);
+
+    if (directMessage !== null) {
+        return directMessage;
+    }
+
+    const errors = objectRecordFromUnknown(payload.errors);
+
+    if (errors === null) {
+        return null;
+    }
+
+    const firstError = Object.values(errors).find((error) => {
+        return (
+            stringFromUnknown(error) !== null ||
+            (Array.isArray(error) &&
+                error.some((item) => stringFromUnknown(item) !== null))
+        );
+    });
+
+    if (Array.isArray(firstError)) {
+        return (
+            firstError
+                .map(stringFromUnknown)
+                .find((message): message is string => message !== null) ?? null
+        );
+    }
+
+    return stringFromUnknown(firstError);
+};
+
+const fallbackForHttpStatus = (
+    response: Response,
+    fallbackMessage: string,
+): string => {
+    if (response.status === 401) {
+        return 'Your session has expired. Please refresh and sign in again.';
+    }
+
+    if (response.status === 419) {
+        return 'Your session token expired. Please refresh and try again.';
+    }
+
+    if (response.status >= 500) {
+        return `${fallbackMessage} The server returned HTTP ${response.status}.`;
+    }
+
+    return fallbackMessage;
+};
+
+const readableResponseMessage = (
+    response: Response,
+    body: string,
+    fallbackMessage: string,
+): string => {
+    const statusFallback = fallbackForHttpStatus(response, fallbackMessage);
+    const trimmedBody = body.trim();
+
+    if (trimmedBody === '') {
+        return statusFallback;
+    }
+
+    if (
+        /^<!doctype html/i.test(trimmedBody) ||
+        /^<html[\s>]/i.test(trimmedBody)
+    ) {
+        return statusFallback;
+    }
+
+    const compactBody = trimmedBody.replace(/\s+/g, ' ').slice(0, 220);
+
+    return compactBody || statusFallback;
+};
+
+const parseJsonResponse = async <T,>(
+    response: Response,
+    fallbackMessage: string,
+): Promise<T> => {
+    const body = await response.text();
+
+    try {
+        return JSON.parse(body) as T;
+    } catch {
+        throw new Error(
+            readableResponseMessage(response, body, fallbackMessage),
+        );
+    }
+};
+
+const readResponseError = async (
+    response: Response,
+    fallbackMessage: string,
+): Promise<string> => {
+    const body = await response.text().catch(() => '');
+
+    try {
+        const parsed = JSON.parse(body) as unknown;
+        const payloadMessage = messageFromJsonPayload(parsed);
+
+        if (payloadMessage !== null) {
+            return payloadMessage;
+        }
+    } catch {
+        // Fall back to a compact non-JSON message below.
+    }
+
+    return readableResponseMessage(response, body, fallbackMessage);
+};
+
 export function OwnerAssistantWidget() {
     const page = usePage();
     const props = page.props as AssistantPageProps;
@@ -824,6 +981,10 @@ export function OwnerAssistantWidget() {
         [pageScope, scopeOptions, selectedScopeKey],
     );
     const scrollRef = useRef<HTMLDivElement | null>(null);
+    const pendingHistoryScrollRestoreRef = useRef<{
+        previousHeight: number;
+        previousTop: number;
+    } | null>(null);
     const [chatOpen, setChatOpen] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const [assistantPrompt, setAssistantPrompt] = useState('');
@@ -832,6 +993,11 @@ export function OwnerAssistantWidget() {
     const [assistantError, setAssistantError] = useState('');
     const [isAskingAssistant, setIsAskingAssistant] = useState(false);
     const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+    const [isLoadingOlderHistory, setIsLoadingOlderHistory] = useState(false);
+    const [hasOlderMessages, setHasOlderMessages] = useState(false);
+    const [nextHistoryBeforeId, setNextHistoryBeforeId] = useState<
+        number | null
+    >(null);
     const [loadedScopeKey, setLoadedScopeKey] = useState<string | null>(null);
     const [responseLanguage, setResponseLanguage] =
         useState<AssistantResponseLanguage>(() => {
@@ -865,14 +1031,11 @@ export function OwnerAssistantWidget() {
         );
     }, [responseLanguage]);
 
-    const loadHistory = useCallback(async () => {
-        if (!userId || isLoadingHistory) {
-            return;
-        }
-
-        setIsLoadingHistory(true);
-
-        try {
+    const buildHistoryUrl = useCallback(
+        (options?: {
+            beforeId?: number | null;
+            conversationId?: string | null;
+        }): URL => {
             const url = new URL('/assistant/history', window.location.origin);
 
             if (scope.includeAllBranches) {
@@ -882,35 +1045,142 @@ export function OwnerAssistantWidget() {
                 url.searchParams.set('branch_id', String(scope.branchId));
             }
 
-            const response = await fetch(url, {
+            if (options?.conversationId) {
+                url.searchParams.set('conversation_id', options.conversationId);
+            }
+
+            if (typeof options?.beforeId === 'number') {
+                url.searchParams.set('before_id', String(options.beforeId));
+            }
+
+            return url;
+        },
+        [scope.branchId, scope.includeAllBranches],
+    );
+
+    const loadHistory = useCallback(async () => {
+        if (!userId || isLoadingHistory) {
+            return;
+        }
+
+        setIsLoadingHistory(true);
+
+        try {
+            const response = await fetch(buildHistoryUrl(), {
                 headers: {
                     Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
                 },
             });
 
             if (!response.ok) {
-                throw new Error('Chat history could not be loaded yet.');
+                throw new Error(
+                    await readResponseError(
+                        response,
+                        CHAT_HISTORY_UNAVAILABLE_MESSAGE,
+                    ),
+                );
             }
 
-            const history = (await response.json()) as AssistantHistory;
+            const history = await parseJsonResponse<AssistantHistory>(
+                response,
+                CHAT_HISTORY_UNAVAILABLE_MESSAGE,
+            );
 
             setConversationId(history.conversation_id);
             setChatMessages(history.messages ?? emptyHistory.messages);
+            setHasOlderMessages(Boolean(history.has_more));
+            setNextHistoryBeforeId(history.next_before_id ?? null);
             setLoadedScopeKey(scope.key);
         } catch (error) {
             setAssistantError(
                 error instanceof Error
                     ? error.message
-                    : 'Chat history could not be loaded yet.',
+                    : CHAT_HISTORY_UNAVAILABLE_MESSAGE,
             );
         } finally {
             setIsLoadingHistory(false);
         }
+    }, [buildHistoryUrl, isLoadingHistory, scope.key, userId]);
+
+    const loadOlderHistory = useCallback(async () => {
+        if (
+            !userId ||
+            conversationId === null ||
+            nextHistoryBeforeId === null ||
+            !hasOlderMessages ||
+            isLoadingOlderHistory
+        ) {
+            return;
+        }
+
+        const scrollElement = scrollRef.current;
+
+        if (scrollElement !== null) {
+            pendingHistoryScrollRestoreRef.current = {
+                previousHeight: scrollElement.scrollHeight,
+                previousTop: scrollElement.scrollTop,
+            };
+        }
+
+        setIsLoadingOlderHistory(true);
+        setAssistantError('');
+
+        try {
+            const response = await fetch(
+                buildHistoryUrl({
+                    beforeId: nextHistoryBeforeId,
+                    conversationId,
+                }),
+                {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                },
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    await readResponseError(
+                        response,
+                        CHAT_HISTORY_UNAVAILABLE_MESSAGE,
+                    ),
+                );
+            }
+
+            const history = await parseJsonResponse<AssistantHistory>(
+                response,
+                CHAT_HISTORY_UNAVAILABLE_MESSAGE,
+            );
+            const olderMessages = history.messages ?? [];
+
+            if (olderMessages.length > 0) {
+                setChatMessages((previousMessages) =>
+                    mergeChatMessagePages(olderMessages, previousMessages),
+                );
+            } else {
+                pendingHistoryScrollRestoreRef.current = null;
+            }
+
+            setHasOlderMessages(Boolean(history.has_more));
+            setNextHistoryBeforeId(history.next_before_id ?? null);
+        } catch (error) {
+            pendingHistoryScrollRestoreRef.current = null;
+            setAssistantError(
+                error instanceof Error
+                    ? error.message
+                    : CHAT_HISTORY_UNAVAILABLE_MESSAGE,
+            );
+        } finally {
+            setIsLoadingOlderHistory(false);
+        }
     }, [
-        isLoadingHistory,
-        scope.branchId,
-        scope.includeAllBranches,
-        scope.key,
+        buildHistoryUrl,
+        conversationId,
+        hasOlderMessages,
+        isLoadingOlderHistory,
+        nextHistoryBeforeId,
         userId,
     ]);
 
@@ -918,6 +1188,9 @@ export function OwnerAssistantWidget() {
         setConversationId(null);
         setChatMessages([]);
         setAssistantError('');
+        setHasOlderMessages(false);
+        setNextHistoryBeforeId(null);
+        pendingHistoryScrollRestoreRef.current = null;
         setLoadedScopeKey(null);
     }, [scope.key]);
 
@@ -932,8 +1205,26 @@ export function OwnerAssistantWidget() {
             return;
         }
 
-        scrollRef.current?.scrollTo({
-            top: scrollRef.current.scrollHeight,
+        const scrollElement = scrollRef.current;
+
+        if (scrollElement === null) {
+            return;
+        }
+
+        const pendingRestore = pendingHistoryScrollRestoreRef.current;
+
+        if (pendingRestore !== null) {
+            scrollElement.scrollTop =
+                scrollElement.scrollHeight -
+                pendingRestore.previousHeight +
+                pendingRestore.previousTop;
+            pendingHistoryScrollRestoreRef.current = null;
+
+            return;
+        }
+
+        scrollElement.scrollTo({
+            top: scrollElement.scrollHeight,
             behavior: 'auto',
         });
     }, [chatMessages, chatOpen]);
@@ -1088,9 +1379,11 @@ export function OwnerAssistantWidget() {
             streaming: true,
         };
 
-        setChatMessages((previousMessages) =>
-            [...previousMessages, userMessage, assistantPlaceholder].slice(-10),
-        );
+        setChatMessages((previousMessages) => [
+            ...previousMessages,
+            userMessage,
+            assistantPlaceholder,
+        ]);
         setAssistantPrompt('');
 
         try {
@@ -1103,8 +1396,9 @@ export function OwnerAssistantWidget() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Accept: 'text/event-stream',
+                    Accept: 'text/event-stream, application/json',
                     'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
                 },
                 body: JSON.stringify({
                     prompt,
@@ -1118,26 +1412,24 @@ export function OwnerAssistantWidget() {
             });
 
             if (!response.ok) {
-                const payload = (await response.json().catch(() => null)) as {
-                    message?: string;
-                } | null;
-
                 throw new Error(
-                    payload?.message ??
-                        'AI assistant is not available right now.',
+                    await readResponseError(
+                        response,
+                        AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                    ),
                 );
             }
 
             const contentType = response.headers.get('content-type') ?? '';
 
             if (!response.body || !contentType.includes('text/event-stream')) {
-                const payload = (await response.json()) as {
+                const payload = await parseJsonResponse<{
                     message?: string;
                     conversation_id?: string | null;
-                };
+                }>(response, AI_ASSISTANT_UNAVAILABLE_MESSAGE);
 
                 if (!payload.message) {
-                    throw new Error('AI assistant is not available right now.');
+                    throw new Error(AI_ASSISTANT_UNAVAILABLE_MESSAGE);
                 }
 
                 setConversationId(
@@ -1195,7 +1487,7 @@ export function OwnerAssistantWidget() {
             const message =
                 error instanceof Error
                     ? error.message
-                    : 'Something went wrong while calling the AI assistant.';
+                    : AI_ASSISTANT_UNAVAILABLE_MESSAGE;
 
             setAssistantError(message);
             setChatMessages((previousMessages) =>
@@ -1380,6 +1672,31 @@ export function OwnerAssistantWidget() {
                                         <div className="rounded-xl border border-dashed border-[#e8c6cc] bg-white px-3 py-3 text-sm text-neutral-500">
                                             Ask about operations, stock, orders,
                                             payments, or branch performance.
+                                        </div>
+                                    ) : null}
+
+                                    {!isLoadingHistory &&
+                                    chatMessages.length > 0 &&
+                                    hasOlderMessages ? (
+                                        <div className="flex justify-center">
+                                            <button
+                                                type="button"
+                                                onClick={loadOlderHistory}
+                                                disabled={
+                                                    isLoadingOlderHistory ||
+                                                    isAskingAssistant
+                                                }
+                                                className="inline-flex items-center gap-2 rounded-full border border-[#efd3d8] bg-white px-3 py-1.5 text-xs font-semibold text-[#7d1120] transition hover:bg-[#fff5f7] hover:text-[#8f1e31] disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                                {isLoadingOlderHistory ? (
+                                                    <LoaderCircle className="size-3.5 animate-spin" />
+                                                ) : (
+                                                    <ChevronUp className="size-3.5" />
+                                                )}
+                                                {isLoadingOlderHistory
+                                                    ? 'Loading older...'
+                                                    : 'Load older chat'}
+                                            </button>
                                         </div>
                                     ) : null}
 

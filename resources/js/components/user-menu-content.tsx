@@ -7,8 +7,8 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
-import { useAppTranslation } from '@/lib/app-language';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { useAppTranslation } from '@/lib/app-language';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';

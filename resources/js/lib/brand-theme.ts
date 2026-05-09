@@ -21,17 +21,61 @@ export const branchBrandThemeStyle = (
     branding?: Partial<BranchBranding> | null,
 ): CSSProperties => {
     const normalizedBranding = normalizeBranchBranding(branding);
+    const primaryColor = safeHexColor(
+        normalizedBranding.primary_color,
+        defaultBranchBranding.primary_color,
+    );
+    const secondaryColor = safeHexColor(
+        normalizedBranding.secondary_color,
+        defaultBranchBranding.secondary_color,
+    );
+    const primaryForegroundColor = readableForegroundColor(primaryColor);
 
     return {
-        '--qrasa-brand-primary': normalizedBranding.primary_color,
-        '--qrasa-brand-secondary': normalizedBranding.secondary_color,
-        '--qrasa-sidebar-primary': normalizedBranding.primary_color,
-        '--qrasa-sidebar-secondary': normalizedBranding.secondary_color,
+        '--qrasa-brand-primary': primaryColor,
+        '--qrasa-brand-secondary': secondaryColor,
+        '--qrasa-brand-primary-foreground': primaryForegroundColor,
+        '--qrasa-sidebar-primary': primaryColor,
+        '--qrasa-sidebar-secondary': secondaryColor,
     } as CSSProperties;
 };
 
 const safeHexColor = (value: string, fallback: string): string =>
     /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+
+const hexColorToRgb = (
+    value: string,
+): { red: number; green: number; blue: number } => {
+    const hex = value.replace('#', '');
+
+    return {
+        red: Number.parseInt(hex.slice(0, 2), 16),
+        green: Number.parseInt(hex.slice(2, 4), 16),
+        blue: Number.parseInt(hex.slice(4, 6), 16),
+    };
+};
+
+const colorChannelToLinear = (value: number): number => {
+    const normalizedValue = value / 255;
+
+    return normalizedValue <= 0.03928
+        ? normalizedValue / 12.92
+        : ((normalizedValue + 0.055) / 1.055) ** 2.4;
+};
+
+export const readableForegroundColor = (
+    color: string,
+): '#111827' | '#ffffff' => {
+    const rgb = hexColorToRgb(
+        safeHexColor(color, defaultBranchBranding.primary_color),
+    );
+    const luminance =
+        0.2126 * colorChannelToLinear(rgb.red) +
+        0.7152 * colorChannelToLinear(rgb.green) +
+        0.0722 * colorChannelToLinear(rgb.blue);
+
+    return luminance > 0.5 ? '#111827' : '#ffffff';
+};
 
 export const isDefaultBranchLogo = (logoUrl: string): boolean => {
     const normalizedLogoUrl = logoUrl.split('?')[0];

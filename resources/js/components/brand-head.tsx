@@ -5,6 +5,7 @@ import {
     defaultBranchBranding,
     isDefaultBranchLogo,
     normalizeBranchBranding,
+    readableForegroundColor,
 } from '@/lib/brand-theme';
 import type { BranchBranding } from '@/types';
 
@@ -112,8 +113,9 @@ export function BrandHead({ branding }: Props) {
 
     useEffect(() => {
         const root = document.documentElement;
-        const themeMeta =
-            document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+        const themeMeta = document.querySelector<HTMLMetaElement>(
+            'meta[name="theme-color"]',
+        );
 
         root.style.setProperty(
             '--qrasa-brand-primary',
@@ -123,6 +125,11 @@ export function BrandHead({ branding }: Props) {
             '--qrasa-brand-secondary',
             normalizedBranding.secondary_color,
         );
+        root.style.setProperty(
+            '--qrasa-brand-primary-foreground',
+            readableForegroundColor(normalizedBranding.primary_color),
+        );
+        root.classList.add('qrasa-brand-theme');
 
         syncLinkHref(
             'link[rel="icon"][type="image/svg+xml"]',
@@ -150,6 +157,8 @@ export function BrandHead({ branding }: Props) {
         return () => {
             root.style.removeProperty('--qrasa-brand-primary');
             root.style.removeProperty('--qrasa-brand-secondary');
+            root.style.removeProperty('--qrasa-brand-primary-foreground');
+            root.classList.remove('qrasa-brand-theme');
 
             if (themeMeta !== null) {
                 themeMeta.content = defaultBranchBranding.primary_color;

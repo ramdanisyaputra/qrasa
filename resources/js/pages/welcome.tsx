@@ -729,16 +729,18 @@ export default function Welcome({
                                     href="#hero"
                                     className="flex min-w-0 items-center gap-3"
                                 >
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#fef2f3] ring-1 ring-[#f4d5da] sm:h-11 sm:w-11">
-                                        <AppLogoIcon className="h-6 w-6 object-contain sm:h-7 sm:w-7" />
-                                    </div>
                                     <div className="min-w-0 leading-tight">
-                                        <p className="truncate font-[Plus_Jakarta_Sans] text-sm font-bold tracking-tight text-[#111827] sm:text-[15px]">
-                                            QRasa
-                                        </p>
-                                        <p className="hidden truncate text-xs text-[#6b7280] sm:block">
-                                            AI-powered QR menu + cashier
-                                        </p>
+                                        <picture>
+                                            <source
+                                                media="(min-width: 640px)"
+                                                srcSet="/img/logo-512.png"
+                                            />
+                                            <img
+                                                src="/img/logo-192.png"
+                                                alt="QRasa"
+                                                className="h-10 w-10 object-contain sm:h-11 sm:w-11"
+                                            />
+                                        </picture>
                                     </div>
                                 </a>
 

@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
-import type { AppLanguage, BranchBranding } from '@/types';
 import {
     defaultBranchBranding,
     normalizeBranchBranding,
 } from '@/lib/brand-theme';
+import type { AppLanguage, BranchBranding } from '@/types';
 
 type GuestTranslationKey =
     | 'common.name'
