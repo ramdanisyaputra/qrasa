@@ -214,7 +214,7 @@ class QrasaCrudTool implements Tool
             'valid_from' => $optional($schema->string())
                 ->description('Promo start date. Defaults to today when omitted.'),
             'valid_until' => $optional($schema->string())
-                ->description('Promo end date. Required for promo create/update when not already set.'),
+                ->description('Promo end date. Defaults to 30 days from today for new assistant-created promos when omitted.'),
             'channel_scopes' => $optional($schema->array()
                 ->items($schema->string()->enum(array_map(fn (OrderSource $source): string => $source->value, OrderSource::cases()))))
                 ->description('Optional order sources where promo is valid. Empty means all sources.'),
@@ -222,12 +222,17 @@ class QrasaCrudTool implements Tool
                 ->description('Promo priority. Lower number has higher priority.'),
             'required_items' => $optional($schema->array()
                 ->items($schema->object([
-                    'menu_item_id' => $schema->integer()->required(),
+                    'menu_item_id' => $optional($schema->integer())
+                        ->description('Menu item id from the provided menu context when known. Use null when only the exact menu item name is known.'),
+                    'menu_item_name' => $optional($schema->string())
+                        ->description('Exact menu item name from the branch menu context when menu_item_id is unknown. Never ask the owner for raw ids.'),
                     'quantity' => $schema->integer()->required(),
                 ])))
-                ->description('Required menu items for bundle_price or buy_x_get_y promos.'),
+                ->description('Required menu items for bundle_price or buy_x_get_y promos. Prefer menu_item_id from context; otherwise use menu_item_name.'),
             'bundle_price' => $optional($schema->number())
                 ->description('Bundle final price for bundle_price promos.'),
+            'bundle_discount_percent' => $optional($schema->number())
+                ->description('Optional discount percent used to calculate bundle_price from required item prices when the owner gives a percentage instead of a final bundle price.'),
             'reward_menu_item_id' => $optional($schema->integer())
                 ->description('Reward menu item id for buy_x_get_y promos.'),
             'reward_quantity' => $optional($schema->integer())

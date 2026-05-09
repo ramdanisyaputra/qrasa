@@ -187,3 +187,51 @@ test('owner assistant can stream response chunks and save the exchange', functio
 
     expect(OwnerAssistantMessage::query()->count())->toBe(2);
 });
+
+test('owner assistant accepts single-letter choice replies over streaming requests', function () {
+    Event::fake([OwnerAssistantResponseReady::class]);
+    OwnerAssistant::fake(['Siap, saya lanjutkan paket A.']);
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'a',
+            'request_id' => $requestId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertOk()
+        ->assertHeader('content-type', 'text/event-stream; charset=UTF-8');
+
+    expect($response->streamedContent())
+        ->toContain('event: start')
+        ->toContain('Siap, saya lanjutkan paket A.')
+        ->toContain('event: done');
+});
+
+test('assistant prompt validation returns json for sse-preferring requests', function () {
+    /** @var User $user */
+    $user = User::factory()->create();
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => str_repeat('x', 2001),
+            'request_id' => (string) Str::uuid(),
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['prompt']);
+});

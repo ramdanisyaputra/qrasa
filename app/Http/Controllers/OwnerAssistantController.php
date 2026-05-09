@@ -413,6 +413,10 @@ class OwnerAssistantController extends Controller
             return $message."\n\nAction plan:\n1. Review the Menu page for categories and starter prices.\n2. Upload menu images when they are ready.";
         }
 
+        if (($result['resource'] ?? null) === 'promo') {
+            return $message."\n\nAction plan:\n1. Review the Promos page for package details and validity.\n2. Make sure the bundled menu items are available before customers use the promo.";
+        }
+
         if (($result['resource'] ?? null) !== 'dining_table') {
             return $message;
         }
@@ -440,6 +444,12 @@ class OwnerAssistantController extends Controller
 
         if (($result['resource'] ?? null) === 'menu_item') {
             return $this->menuItemToolResultMessageInIndonesian($result);
+        }
+
+        if (($result['resource'] ?? null) === 'promo') {
+            $name = (string) ($result['name'] ?? 'Promo');
+
+            return "{$name} berhasil disimpan.\n\nRencana aksi:\n1. Cek halaman Promos untuk detail paket dan masa berlaku.\n2. Pastikan menu paket tersedia sebelum promo dipakai pelanggan.";
         }
 
         if (($result['resource'] ?? null) !== 'dining_table') {

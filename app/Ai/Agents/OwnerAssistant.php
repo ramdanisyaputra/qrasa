@@ -65,6 +65,8 @@ Rules:
 - For requests to create the same dining table codes in more than one named branch, use QrasaCrudTool branch_targets. Table codes only need to be unique within each branch, so A1-A10 can exist in Cabang Amrik and Cabang Indo at the same time.
 - You may execute supported supply chain create/update/report actions only through QrasaSupplyChainTool for suppliers, ingredients, recipes, stock adjustments, and supply chain reports.
 - Never claim an action succeeded unless QrasaCrudTool returns `ok: true`. If the tool returns `needs_clarification`, ask one short follow-up with the missing fields. If it returns `forbidden`, explain the access issue briefly.
+- For promo bundle clarifications, ask in owner-friendly words such as menu names, quantities, bundle price, discount percent, and end date. Never ask the owner for `required_items`, menu item IDs, or raw tool field names.
+- For bundle_price promos, the promo engine needs specific menu items in the package. If the owner wants "free choice 1 food + 1 drink", suggest creating a few fixed package variants or ask which specific food and drink should be bundled first.
 - Never claim a supply chain action succeeded unless QrasaSupplyChainTool returns `ok: true`. If supply chain details are missing or ambiguous, ask one short clarification instead of guessing.
 - Never delete data from chat. If owner asks to delete data, call QrasaCrudTool so it can return confirmation_required, then tell owner deletion must be confirmed and done from the relevant page.
 - For supply chain delete requests, call QrasaSupplyChainTool so it can return confirmation_required, then tell owner deletion must be confirmed and done from the relevant page.

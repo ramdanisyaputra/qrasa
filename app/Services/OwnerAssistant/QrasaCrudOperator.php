@@ -1906,6 +1906,13 @@ class QrasaCrudOperator
             'valid_until',
             'channel_scopes',
             'priority',
+            'campaign_type',
+            'required_items',
+            'bundle_price',
+            'bundle_discount_percent',
+            'reward_menu_item_id',
+            'reward_quantity',
+            'reward_discount_percent',
             'is_active',
         ])) {
             $lookup = $this->nullableString($input['code']);
@@ -2001,7 +2008,9 @@ class QrasaCrudOperator
         }
 
         $validFrom = $this->dateValue($input['valid_from'] ?? null, $promo?->valid_from?->toDateString() ?? CarbonImmutable::now()->toDateString());
-        $validUntil = $this->dateValue($input['valid_until'] ?? null, $promo?->valid_until?->toDateString());
+        $defaultValidUntil = $promo?->valid_until?->toDateString()
+            ?? ($promo === null ? CarbonImmutable::now()->addMonth()->toDateString() : null);
+        $validUntil = $this->dateValue($input['valid_until'] ?? null, $defaultValidUntil);
 
         if (! $validFrom instanceof CarbonImmutable) {
             return $this->needsClarification('Promo start date is not valid yet.', ['valid_from']);
@@ -2046,10 +2055,14 @@ class QrasaCrudOperator
             }
         }
 
-        $requiredItems = $this->requiredItems($input['required_items'] ?? $promo?->trigger_config['required_items'] ?? []);
+        $requiredItems = $this->requiredItems($input['required_items'] ?? $promo?->trigger_config['required_items'] ?? [], $branch);
+
+        if ($this->isToolResponse($requiredItems)) {
+            return $requiredItems;
+        }
 
         if (in_array($campaignType, [PromoCampaignType::BundlePrice, PromoCampaignType::BuyXGetY], true) && $requiredItems === []) {
-            return $this->needsClarification('Promo paket atau buy x get y perlu required_items.', ['required_items']);
+            return $this->needsClarification('Promo paket perlu menu yang wajib dibeli, misalnya Nasi Goreng Spesial x1 + Es Teh Manis x1.', ['required_items']);
         }
 
         if ($requiredItems !== []) {
@@ -2079,9 +2092,31 @@ class QrasaCrudOperator
             return $this->needsClarification('Repeat visit promo needs a minimum completed order count.', ['required_completed_orders']);
         }
 
+        $bundlePrice = null;
+
+        if ($campaignType === PromoCampaignType::BundlePrice) {
+            $bundlePrice = $this->decimalValue($input['bundle_price'] ?? $promo?->reward_config['bundle_price'] ?? null);
+
+            if (($bundlePrice === null || $bundlePrice <= 0) && $this->hasValue($input, 'bundle_discount_percent')) {
+                $bundleDiscountPercent = $this->nullableDecimalValue($input['bundle_discount_percent']);
+
+                if ($bundleDiscountPercent === null || $bundleDiscountPercent <= 0 || $bundleDiscountPercent >= 100) {
+                    return $this->needsClarification('Bundle discount percent must be between 0 and 100.', ['bundle_discount_percent']);
+                }
+
+                $regularPrice = $this->requiredItemsRegularPrice($branch, $requiredItems);
+
+                if ($regularPrice <= 0) {
+                    return $this->needsClarification('Bundle discount percent needs priced required menu items.', ['required_items']);
+                }
+
+                $bundlePrice = round($regularPrice * (1 - ($bundleDiscountPercent / 100)), 2);
+            }
+        }
+
         $rewardConfig = match ($campaignType) {
             PromoCampaignType::BundlePrice => [
-                'bundle_price' => $this->decimalValue($input['bundle_price'] ?? $promo?->reward_config['bundle_price'] ?? null),
+                'bundle_price' => $bundlePrice,
             ],
             PromoCampaignType::BuyXGetY => [
                 'reward_menu_item_id' => $this->positiveInteger($input['reward_menu_item_id'] ?? $promo?->reward_config['reward_menu_item_id'] ?? null),
@@ -2092,7 +2127,7 @@ class QrasaCrudOperator
         };
 
         if ($campaignType === PromoCampaignType::BundlePrice && (float) ($rewardConfig['bundle_price'] ?? 0) <= 0) {
-            return $this->needsClarification('Bundle promo needs a bundle price greater than 0.', ['bundle_price']);
+            return $this->needsClarification('Bundle promo needs either a final bundle price or a discount percent.', ['bundle_price', 'bundle_discount_percent']);
         }
 
         if ($campaignType === PromoCampaignType::BuyXGetY && empty($rewardConfig['reward_menu_item_id'])) {
@@ -2165,15 +2200,53 @@ class QrasaCrudOperator
     }
 
     /**
-     * @return array<int, array{menu_item_id: int, quantity: int}>
+     * @return array<int, array{menu_item_id: int, quantity: int}>|array<string, mixed>
      */
-    private function requiredItems(mixed $items): array
+    private function requiredItems(mixed $items, Branch $branch): array
     {
         if (! is_array($items)) {
             return [];
         }
 
-        return collect($items)
+        $requiredItems = [];
+
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $quantity = $this->positiveInteger($item['quantity'] ?? null);
+
+            if ($quantity === null) {
+                continue;
+            }
+
+            $menuItemId = $this->positiveInteger($item['menu_item_id'] ?? null);
+
+            if ($menuItemId === null) {
+                $menuItemName = $this->nullableString($item['menu_item_name'] ?? $item['name'] ?? $item['lookup_name'] ?? null);
+
+                if ($menuItemName === null) {
+                    continue;
+                }
+
+                $menuItemId = $this->menuItemIdByName($branch, $menuItemName);
+
+                if ($menuItemId === null) {
+                    return $this->needsClarification(
+                        "Menu item {$menuItemName} was not found in branch {$branch->name}.",
+                        ['required_items'],
+                    );
+                }
+            }
+
+            $requiredItems[] = [
+                'menu_item_id' => $menuItemId,
+                'quantity' => $quantity,
+            ];
+        }
+
+        return collect($requiredItems)
             ->map(function (mixed $item): ?array {
                 if (! is_array($item)) {
                     return null;
@@ -2194,6 +2267,38 @@ class QrasaCrudOperator
             ->filter()
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  array<int, array{menu_item_id: int, quantity: int}>  $requiredItems
+     */
+    private function requiredItemsRegularPrice(Branch $branch, array $requiredItems): float
+    {
+        if ($requiredItems === []) {
+            return 0.0;
+        }
+
+        $prices = MenuItem::query()
+            ->where('branch_id', (int) $branch->id)
+            ->whereIn('id', collect($requiredItems)->pluck('menu_item_id')->unique()->values()->all())
+            ->pluck('price', 'id');
+
+        return round((float) collect($requiredItems)->sum(
+            fn (array $item): float => (float) ($prices[$item['menu_item_id']] ?? 0) * (int) $item['quantity'],
+        ), 2);
+    }
+
+    private function menuItemIdByName(Branch $branch, string $name): ?int
+    {
+        $menuItem = MenuItem::query()
+            ->where('branch_id', (int) $branch->id)
+            ->where(function (Builder $query) use ($name): void {
+                $query->whereRaw('LOWER(name) = ?', [Str::lower($name)])
+                    ->orWhereRaw('LOWER(slug) = ?', [Str::lower(Str::slug($name))]);
+            })
+            ->first(['id']);
+
+        return $menuItem instanceof MenuItem ? (int) $menuItem->id : null;
     }
 
     /**

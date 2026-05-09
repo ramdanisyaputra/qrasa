@@ -4,6 +4,7 @@ use App\Ai\Tools\QrasaCrudTool;
 use App\Ai\Tools\QrasaReportTool;
 use App\Ai\Tools\QrasaSupplyChainTool;
 use App\Enums\OrderStatus;
+use App\Enums\PromoCampaignType;
 use App\Enums\StockTransactionType;
 use App\Models\Branch;
 use App\Models\DiningTable;
@@ -255,6 +256,49 @@ test('owner assistant can create supported operational data with tenant permissi
         'branch_id' => $branch->id,
         'code' => 'AI10',
     ]);
+});
+
+test('owner assistant can create bundle promos from menu names and discount percent', function () {
+    $owner = User::factory()->create();
+    $branch = $owner->branches()->firstOrFail();
+    $category = MenuCategory::factory()->create(['branch_id' => $branch->id]);
+    $food = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'name' => 'Nasi Goreng Spesial',
+        'slug' => 'nasi-goreng-spesial',
+        'price' => 12,
+    ]);
+    $drink = MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'name' => 'Es Teh Manis',
+        'slug' => 'es-teh-manis',
+        'price' => 7,
+    ]);
+    $operator = new QrasaCrudOperator($owner);
+
+    $result = $operator->handle([
+        'action' => 'create',
+        'resource' => 'promo',
+        'branch_id' => $branch->id,
+        'name' => 'Paket Hemat Nasi Teh',
+        'campaign_type' => PromoCampaignType::BundlePrice->value,
+        'required_items' => [
+            ['menu_item_name' => 'Nasi Goreng Spesial', 'quantity' => 1],
+            ['menu_item_name' => 'Es Teh Manis', 'quantity' => 1],
+        ],
+        'bundle_discount_percent' => 10,
+    ]);
+
+    expect($result['ok'])->toBeTrue();
+
+    $promo = PromoVoucher::query()->where('name', 'Paket Hemat Nasi Teh')->firstOrFail();
+
+    expect((float) data_get($promo->reward_config, 'bundle_price'))->toBe(17.1)
+        ->and(data_get($promo->trigger_config, 'required_items.0.menu_item_id'))->toBe($food->id)
+        ->and(data_get($promo->trigger_config, 'required_items.1.menu_item_id'))->toBe($drink->id)
+        ->and($promo->valid_until)->not->toBeNull();
 });
 
 test('owner assistant creates dining table ranges through the fast path without timing out', function () {
