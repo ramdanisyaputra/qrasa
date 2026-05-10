@@ -235,7 +235,7 @@ export const guestText = (
     guestTranslations.en[key];
 
 export const guestHeroStyle = (branding: BranchBranding): CSSProperties => ({
-    background: `linear-gradient(140deg, ${branding.primary_color} 0%, ${branding.secondary_color} 72%, ${branding.secondary_color} 100%)`,
+    backgroundColor: branding.primary_color,
     borderColor: branding.primary_color ?? defaultBranchBranding.primary_color,
 });
 
@@ -249,4 +249,8 @@ export const guestBrandTextStyle = (
     branding: BranchBranding,
 ): CSSProperties => ({
     color: branding.primary_color,
+});
+
+export const guestBrandBorderStyle = (): CSSProperties => ({
+    borderColor: 'var(--qrasa-brand-border)',
 });

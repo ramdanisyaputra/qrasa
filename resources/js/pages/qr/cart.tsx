@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { branchBrandThemeStyle } from '@/lib/brand-theme';
 import { getCurrencyFormatter } from '@/lib/currency';
 import {
+    guestBrandBorderStyle,
     guestBrandTextStyle,
     guestHeroStyle,
     guestPrimaryButtonStyle,
@@ -484,10 +485,13 @@ export default function QrCart({
                                                                     1,
                                                             )
                                                         }
-                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
-                                                        style={guestBrandTextStyle(
-                                                            guestBranding,
-                                                        )}
+                                                        className="rounded-lg border border-input bg-white p-2"
+                                                        style={{
+                                                            ...guestBrandBorderStyle(),
+                                                            ...guestBrandTextStyle(
+                                                                guestBranding,
+                                                            ),
+                                                        }}
                                                     >
                                                         <Minus className="size-4" />
                                                     </button>
@@ -503,10 +507,13 @@ export default function QrCart({
                                                                     1,
                                                             )
                                                         }
-                                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
-                                                        style={guestBrandTextStyle(
-                                                            guestBranding,
-                                                        )}
+                                                        className="rounded-lg border border-input bg-white p-2"
+                                                        style={{
+                                                            ...guestBrandBorderStyle(),
+                                                            ...guestBrandTextStyle(
+                                                                guestBranding,
+                                                            ),
+                                                        }}
                                                     >
                                                         <Plus className="size-4" />
                                                     </button>
@@ -566,7 +573,7 @@ export default function QrCart({
                                             setOrderNotes(event.target.value)
                                         }
                                         rows={3}
-                                        className="w-full rounded-md border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-[#1f2937] transition outline-none focus-visible:border-[#b11226] focus-visible:ring-3 focus-visible:ring-[#b11226]/20"
+                                        className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm text-[#1f2937] transition outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                                         placeholder="Optional"
                                     />
                                     <InputError message={errors.notes} />

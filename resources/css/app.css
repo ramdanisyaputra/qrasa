@@ -690,6 +690,16 @@
         ) !important;
     }
 
+    :where(.qrasa-guest-theme)[class*='linear-gradient'][class*='#b11226'],
+    :where(.qrasa-guest-theme) [class*='linear-gradient'][class*='#b11226'] {
+        background: var(--qrasa-brand-primary) !important;
+    }
+
+    :where(.qrasa-guest-theme)[class*='linear-gradient'][class*='#fff'],
+    :where(.qrasa-guest-theme) [class*='linear-gradient'][class*='#fff'] {
+        background: var(--qrasa-brand-page) !important;
+    }
+
     html.qrasa-page-scrollbar {
         scrollbar-color: transparent transparent;
         scrollbar-width: thin;

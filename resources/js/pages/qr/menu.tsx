@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { branchBrandThemeStyle } from '@/lib/brand-theme';
 import { getCurrencyFormatter } from '@/lib/currency';
 import {
+    guestBrandBorderStyle,
     guestBrandTextStyle,
     guestHeroStyle,
     guestPrimaryButtonStyle,
@@ -27,7 +28,7 @@ import type { BranchBranding } from '@/types';
 
 type MenuItem = {
     id: number;
-    name: string;
+    name: string;   
     description: string | null;
     price: number;
     image_url: string | null;
@@ -549,8 +550,7 @@ export default function QrMenu({ table, branch, branding, categories }: Props) {
                                                                   color: '#ffffff',
                                                               }
                                                             : {
-                                                                  borderColor:
-                                                                      '#e7c3ca',
+                                                                  ...guestBrandBorderStyle(),
                                                                   color: guestBranding.primary_color,
                                                               }
                                                     }
@@ -579,8 +579,7 @@ export default function QrMenu({ table, branch, branding, categories }: Props) {
                                                                       color: '#ffffff',
                                                                   }
                                                                 : {
-                                                                      borderColor:
-                                                                          '#e7c3ca',
+                                                                      ...guestBrandBorderStyle(),
                                                                       color: guestBranding.primary_color,
                                                                   }
                                                         }
@@ -804,10 +803,13 @@ export default function QrMenu({ table, branch, branding, categories }: Props) {
                                                 Math.max(1, previous - 1),
                                             )
                                         }
-                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
-                                        style={guestBrandTextStyle(
-                                            guestBranding,
-                                        )}
+                                        className="rounded-lg border border-input bg-white p-2"
+                                        style={{
+                                            ...guestBrandBorderStyle(),
+                                            ...guestBrandTextStyle(
+                                                guestBranding,
+                                            ),
+                                        }}
                                         aria-label={`Decrease ${activeItem.name}`}
                                     >
                                         <Minus className="size-4" />
@@ -822,10 +824,13 @@ export default function QrMenu({ table, branch, branding, categories }: Props) {
                                                 (previous) => previous + 1,
                                             )
                                         }
-                                        className="rounded-lg border border-[#e7c3ca] bg-white p-2"
-                                        style={guestBrandTextStyle(
-                                            guestBranding,
-                                        )}
+                                        className="rounded-lg border border-input bg-white p-2"
+                                        style={{
+                                            ...guestBrandBorderStyle(),
+                                            ...guestBrandTextStyle(
+                                                guestBranding,
+                                            ),
+                                        }}
                                         aria-label={`Add ${activeItem.name}`}
                                     >
                                         <Plus className="size-4" />
@@ -867,7 +872,7 @@ export default function QrMenu({ table, branch, branding, categories }: Props) {
                                                             }),
                                                         );
                                                     }}
-                                                    className="h-10 rounded-md border border-[#ebd5d9] bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-[#b11226] focus-visible:ring-2 focus-visible:ring-[#b11226]/20"
+                                                    className="h-10 rounded-md border border-input bg-white px-3 text-sm text-[#1f2937] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                                                 >
                                                     {option.values.map(
                                                         (value) => (
