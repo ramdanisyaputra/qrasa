@@ -88,6 +88,13 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
                 if (! OwnerAssistantProviderErrors::happenedAfterToolExecution($exception) && $this->attempts() < $this->tries) {
                     $delay = OwnerAssistantProviderErrors::rateLimitReleaseDelay($exception, $this->attempts());
 
+                    $chatHistory->touchPendingExchange(
+                        user: $user,
+                        requestId: $this->requestId,
+                        branchId: $this->branchId,
+                        includeAllBranches: $this->includeAllBranches,
+                    );
+
                     Log::warning('Owner assistant provider rate limited; queued prompt will retry.', [
                         'request_id' => $this->requestId,
                         'conversation_id' => $this->conversationId,
@@ -173,5 +180,39 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
     public function backoff(): array
     {
         return OwnerAssistantProviderErrors::RATE_LIMIT_BACKOFF_SECONDS;
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $user = User::query()->find($this->userId);
+
+        if (! $user instanceof User) {
+            return;
+        }
+
+        $prompt = (string) ($this->payload['prompt'] ?? '');
+        $period = (string) ($this->payload['period'] ?? '7d');
+        $responseLanguage = OwnerAssistantLanguage::normalize($this->payload['response_language'] ?? null);
+        $message = $exception !== null && OwnerAssistantProviderErrors::isRateLimit($exception)
+            ? OwnerAssistantProviderErrors::rateLimitMessage($responseLanguage, $prompt)
+            : OwnerAssistantProviderErrors::unavailableMessage($responseLanguage, $prompt);
+
+        app(OwnerAssistantChatHistory::class)->completePendingExchange(
+            user: $user,
+            conversationId: $this->conversationId,
+            requestId: $this->requestId,
+            branchId: $this->branchId,
+            includeAllBranches: $this->includeAllBranches,
+            period: $period,
+            prompt: $prompt,
+            response: $message,
+        );
+
+        $this->broadcastAssistantResponseSafely(new OwnerAssistantResponseReady(
+            userId: (int) $user->id,
+            requestId: $this->requestId,
+            message: $message,
+            conversationId: $this->conversationId,
+        ));
     }
 }

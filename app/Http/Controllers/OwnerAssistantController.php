@@ -93,6 +93,17 @@ class OwnerAssistantController extends Controller
         }
 
         if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
+            $chatHistory->expireStalePendingResponses(
+                user: $user,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                conversationId: $conversationId,
+                message: $this->expiredAssistantMessage(
+                    responseLanguage: $responseLanguage,
+                    prompt: (string) $payload['prompt'],
+                ),
+            );
+
             if ($chatHistory->hasPendingAssistantResponse(
                 user: $user,
                 branchId: $branchId,
@@ -410,6 +421,15 @@ class OwnerAssistantController extends Controller
         }
 
         return 'The AI assistant is still processing the previous message. Please wait for that reply before sending the next instruction.';
+    }
+
+    private function expiredAssistantMessage(string $responseLanguage, string $prompt): string
+    {
+        if (OwnerAssistantLanguage::useIndonesianForDirectReply($responseLanguage, $prompt)) {
+            return 'Proses AI sebelumnya tidak selesai. Silakan kirim ulang instruksinya kalau masih ingin dilanjutkan.';
+        }
+
+        return 'The previous AI request did not finish. Please send the instruction again if you still want to continue.';
     }
 
     /**

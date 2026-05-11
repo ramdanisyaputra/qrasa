@@ -294,6 +294,57 @@ test('owner assistant rejects another queued prompt while the previous reply is 
     Queue::assertPushed(ProcessOwnerAssistantPrompt::class, 1);
 });
 
+test('stale pending assistant replies expire instead of blocking the next prompt', function () {
+    Queue::fake();
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $conversationId = (string) Str::uuid();
+    $oldRequestId = (string) Str::uuid();
+
+    app(OwnerAssistantChatHistory::class)->storePendingExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: $oldRequestId,
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: 'lanjut buat recipe',
+    );
+
+    OwnerAssistantMessage::query()
+        ->where('request_id', $oldRequestId)
+        ->where('role', 'assistant')
+        ->update(['updated_at' => now()->subMinutes(OwnerAssistantChatHistory::PENDING_RESPONSE_STALE_MINUTES + 1)]);
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'halo',
+            'request_id' => (string) Str::uuid(),
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true);
+
+    $this->assertDatabaseHas('owner_assistant_messages', [
+        'request_id' => $oldRequestId,
+        'role' => 'assistant',
+        'content' => 'Proses AI sebelumnya tidak selesai. Silakan kirim ulang instruksinya kalau masih ingin dilanjutkan.',
+    ]);
+
+    Queue::assertPushed(ProcessOwnerAssistantPrompt::class, 1);
+});
+
 test('owner assistant accepts single-letter choice replies over queued chat requests', function () {
     Event::fake([OwnerAssistantResponseReady::class]);
     OwnerAssistant::fake(['Siap, saya lanjutkan paket A.']);
@@ -483,6 +534,53 @@ test('queued assistant completes visibly when provider rate limit happens after 
         'request_id' => $requestId,
         'role' => 'assistant',
         'content' => 'AI sedang kena rate limit dari provider. Jika tadi ada aksi data, sebagian mungkin sudah tersimpan; cek data terbaru lalu kirim "lanjut" untuk meneruskan batch berikutnya.',
+    ]);
+
+    Event::assertDispatched(OwnerAssistantResponseReady::class);
+});
+
+test('failed queued assistant job completes its pending placeholder', function () {
+    Event::fake([OwnerAssistantResponseReady::class]);
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+    $conversationId = (string) Str::uuid();
+    $prompt = 'lanjut buat recipe';
+
+    app(OwnerAssistantChatHistory::class)->storePendingExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: $requestId,
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: $prompt,
+    );
+
+    (new ProcessOwnerAssistantPrompt(
+        userId: (int) $user->id,
+        payload: [
+            'prompt' => $prompt,
+            'request_id' => $requestId,
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ],
+        requestId: $requestId,
+        conversationId: $conversationId,
+        branchId: (int) $branch->id,
+        includeAllBranches: false,
+    ))->failed(new RuntimeException('Provider unavailable'));
+
+    $this->assertDatabaseHas('owner_assistant_messages', [
+        'request_id' => $requestId,
+        'role' => 'assistant',
+        'content' => 'AI assistant sedang tidak tersedia sementara. Coba lagi sebentar lagi, atau kirim "lanjut" untuk meneruskan proses terakhir.',
     ]);
 
     Event::assertDispatched(OwnerAssistantResponseReady::class);

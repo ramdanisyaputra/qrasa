@@ -11,6 +11,10 @@ class OwnerAssistantChatHistory
 {
     public const MESSAGE_LIMIT = 10;
 
+    public const PENDING_RESPONSE_STALE_MINUTES = 15;
+
+    private const EXPIRED_PENDING_RESPONSE = 'The AI assistant did not finish this request. Please send it again when you are ready.';
+
     /**
      * Store the user prompt and assistant response shown in the dashboard chat.
      */
@@ -155,6 +159,51 @@ class OwnerAssistantChatHistory
         );
     }
 
+    public function touchPendingExchange(
+        User $user,
+        string $requestId,
+        ?int $branchId,
+        bool $includeAllBranches,
+    ): void {
+        $scopeBranchId = $includeAllBranches ? null : $branchId;
+
+        OwnerAssistantMessage::query()
+            ->where('user_id', $user->id)
+            ->where('branch_id', $scopeBranchId)
+            ->where('include_all_branches', $includeAllBranches)
+            ->where('request_id', $requestId)
+            ->where('role', 'assistant')
+            ->where('content', '')
+            ->update(['updated_at' => now()]);
+    }
+
+    public function expireStalePendingResponses(
+        User $user,
+        ?int $branchId,
+        bool $includeAllBranches,
+        ?string $conversationId = null,
+        ?string $requestId = null,
+        ?string $message = null,
+    ): int {
+        $query = $this->scopeQuery($user, $branchId, $includeAllBranches)
+            ->where('role', 'assistant')
+            ->where('content', '')
+            ->where('updated_at', '<', now()->subMinutes(self::PENDING_RESPONSE_STALE_MINUTES));
+
+        if ($conversationId !== null) {
+            $query->where('conversation_id', $conversationId);
+        }
+
+        if ($requestId !== null) {
+            $query->where('request_id', $requestId);
+        }
+
+        return $query->update([
+            'content' => $message ?? self::EXPIRED_PENDING_RESPONSE,
+            'updated_at' => now(),
+        ]);
+    }
+
     /**
      * Load a page of messages for the latest or requested conversation in a dashboard scope.
      *
@@ -183,6 +232,13 @@ class OwnerAssistantChatHistory
                 'next_before_id' => null,
             ];
         }
+
+        $this->expireStalePendingResponses(
+            user: $user,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            conversationId: $conversationId,
+        );
 
         $messageQuery = $this->scopeQuery($user, $branchId, $includeAllBranches)
             ->where('conversation_id', $conversationId)
@@ -259,6 +315,13 @@ class OwnerAssistantChatHistory
         bool $includeAllBranches,
         ?string $conversationId = null,
     ): bool {
+        $this->expireStalePendingResponses(
+            user: $user,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            conversationId: $conversationId,
+        );
+
         $query = $this->scopeQuery($user, $branchId, $includeAllBranches)
             ->where('role', 'assistant')
             ->where('content', '');
@@ -281,6 +344,13 @@ class OwnerAssistantChatHistory
         ?int $branchId,
         bool $includeAllBranches,
     ): ?array {
+        $this->expireStalePendingResponses(
+            user: $user,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            requestId: $requestId,
+        );
+
         $message = $this->scopeQuery($user, $branchId, $includeAllBranches)
             ->where('request_id', $requestId)
             ->where('role', 'assistant')
