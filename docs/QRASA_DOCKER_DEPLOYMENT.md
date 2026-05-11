@@ -52,6 +52,8 @@ DB_CONNECTION=mysql
 DB_HOST=db
 REDIS_HOST=redis
 BROADCAST_CONNECTION=reverb
+QUEUE_CONNECTION=database
+DB_QUEUE_RETRY_AFTER=300
 REVERB_HOST=reverb
 REVERB_PORT=8080
 REVERB_SCHEME=http
@@ -69,12 +71,12 @@ docker compose exec app php artisan migrate --force
 docker compose exec app php artisan optimize
 ```
 
-When deploying application or frontend changes later, rebuild both the PHP app
-image and the Nginx web image so Laravel's Vite manifest and Nginx's
-`public/build` files stay in sync:
+When deploying application, queue job, or frontend changes later, rebuild the
+PHP app image, the queue worker, and the Nginx web image so Laravel code,
+queued jobs, Vite manifest, and Nginx's `public/build` files stay in sync:
 
 ```bash
-docker compose up -d --build app nginx
+docker compose up -d --build app queue nginx
 docker compose exec app php artisan optimize:clear
 docker compose exec app php artisan optimize
 ```

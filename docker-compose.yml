@@ -64,11 +64,13 @@ services:
     image: qrasa-app
     container_name: qrasa-queue
     restart: unless-stopped
-    command: php artisan queue:work --tries=3 --timeout=90
+    command: php artisan queue:work --tries=3 --timeout=240
     volumes:
       - ./storage:/var/www/html/qrasa/storage
     env_file:
       - .env
+    environment:
+      DB_QUEUE_RETRY_AFTER: ${DB_QUEUE_RETRY_AFTER:-300}
     networks:
       - qrasa-network
     depends_on:

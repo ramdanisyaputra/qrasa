@@ -141,6 +141,35 @@ class OwnerAssistantChatHistory
     }
 
     /**
+     * Return the assistant response for a queued request in the same dashboard scope.
+     *
+     * @return array{request_id: string, conversation_id: ?string, message: string, generated_at: ?string}|null
+     */
+    public function assistantResponseForRequest(
+        User $user,
+        string $requestId,
+        ?int $branchId,
+        bool $includeAllBranches,
+    ): ?array {
+        $message = $this->scopeQuery($user, $branchId, $includeAllBranches)
+            ->where('request_id', $requestId)
+            ->where('role', 'assistant')
+            ->latest('id')
+            ->first(['request_id', 'conversation_id', 'content', 'created_at']);
+
+        if (! $message instanceof OwnerAssistantMessage) {
+            return null;
+        }
+
+        return [
+            'request_id' => (string) $message->request_id,
+            'conversation_id' => $message->conversation_id,
+            'message' => $message->content,
+            'generated_at' => $message->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
      * @return Builder<OwnerAssistantMessage>
      */
     private function scopeQuery(User $user, ?int $branchId, bool $includeAllBranches): Builder

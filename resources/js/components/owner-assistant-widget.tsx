@@ -38,12 +38,15 @@ type BranchOption = {
     slug: string | null;
 };
 
+type AssistantProgressStep = 'received' | 'queued' | 'processing' | 'replying';
+
 type ChatMessage = {
     id: string;
     role: 'user' | 'assistant';
     content: string;
     pending?: boolean;
     streaming?: boolean;
+    progressStep?: AssistantProgressStep;
 };
 
 type AssistantChartDatum = {
@@ -90,6 +93,16 @@ type StreamPayload = {
     conversation_id?: string | null;
 };
 
+type QueuedAssistantResponse = {
+    queued?: boolean;
+    done?: boolean;
+    request_id?: string;
+    message?: string;
+    conversation_id?: string | null;
+    poll_after_ms?: number;
+    generated_at?: string;
+};
+
 type SseEvent = {
     event: string;
     data: StreamPayload;
@@ -124,6 +137,30 @@ const assistantLanguageOptions: {
     { value: 'en', label: 'English' },
     { value: 'id', label: 'Bahasa Indonesia' },
 ];
+
+const assistantProgressSteps: {
+    key: AssistantProgressStep;
+    label: string;
+}[] = [
+    { key: 'received', label: 'Input received' },
+    { key: 'queued', label: 'Queued for worker' },
+    { key: 'processing', label: 'Processing tools' },
+    { key: 'replying', label: 'Preparing reply' },
+];
+
+const progressStepForPollingAttempt = (
+    attempt: number,
+): AssistantProgressStep => {
+    if (attempt <= 0) {
+        return 'queued';
+    }
+
+    if (attempt < 8) {
+        return 'processing';
+    }
+
+    return 'replying';
+};
 
 const branchScopeKey = (branchId: number): string => `branch-${branchId}`;
 
@@ -574,23 +611,74 @@ function AssistantMessageContent({ content }: { content: string }) {
     );
 }
 
-function ThinkingDots() {
+function ThinkingDots({
+    progressStep = 'received',
+}: {
+    progressStep?: AssistantProgressStep;
+}) {
+    const activeIndex = Math.max(
+        0,
+        assistantProgressSteps.findIndex((step) => step.key === progressStep),
+    );
+
     return (
-        <div className="flex items-center gap-2 text-sm text-neutral-500">
-            <span className="flex size-6 items-center justify-center rounded-full bg-[#fff1f4] text-[#b11226]">
-                <Sparkles className="size-3" />
-            </span>
-            <span className="inline-flex items-center gap-1">
-                Thinking
-                {[0, 1, 2].map((index) => (
-                    <span
-                        key={index}
-                        className="size-1.5 animate-pulse rounded-full bg-[#b11226]"
-                        style={{ animationDelay: `${index * 160}ms` }}
-                    />
-                ))}
-            </span>
+        <div className="min-w-[14rem] space-y-2 text-sm text-neutral-500">
+            <div className="flex items-center gap-2 font-medium text-neutral-600">
+                <span className="flex size-6 items-center justify-center rounded-full bg-[#fff1f4] text-[#b11226]">
+                    <Sparkles className="size-3" />
+                </span>
+                <span className="inline-flex items-center gap-1">
+                    Progress
+                    <InlineThinkingDots />
+                </span>
+            </div>
+
+            <div className="space-y-1.5 pl-1">
+                {assistantProgressSteps.map((step, index) => {
+                    const isComplete = index < activeIndex;
+                    const isActive = index === activeIndex;
+
+                    return (
+                        <div
+                            key={step.key}
+                            className={cn(
+                                'flex items-center gap-2 text-xs',
+                                isActive
+                                    ? 'font-semibold text-[#7d1120]'
+                                    : 'text-neutral-500',
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    'size-2.5 shrink-0 rounded-full',
+                                    isComplete
+                                        ? 'bg-[#b11226]'
+                                        : isActive
+                                          ? 'bg-[#b11226] ring-4 ring-[#b11226]/10'
+                                          : 'border border-[#e6c5cb] bg-white',
+                                    isActive && 'animate-pulse',
+                                )}
+                            />
+                            <span>{step.label}</span>
+                        </div>
+                    );
+                })}
+            </div>
         </div>
+    );
+}
+
+function InlineThinkingDots() {
+    return (
+        <span className="inline-flex items-center gap-1">
+            {[0, 1, 2].map((index) => (
+                <span
+                    key={index}
+                    className="size-1.5 animate-pulse rounded-full bg-[#b11226]"
+                    style={{ animationDelay: `${index * 160}ms` }}
+                />
+            ))}
+        </span>
     );
 }
 
@@ -796,6 +884,15 @@ const parseSseBlock = (block: string): SseEvent | null => {
 
 const AI_ASSISTANT_UNAVAILABLE_MESSAGE =
     'AI assistant is not available right now. Please try again in a moment.';
+
+const AI_ASSISTANT_EMPTY_RESPONSE_MESSAGE =
+    'The AI assistant finished without a visible response. Please try again.';
+
+const AI_ASSISTANT_STREAM_INTERRUPTED_MESSAGE =
+    'The AI assistant response was interrupted. Please try again.';
+
+const AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE =
+    'The AI assistant is still processing. Please check chat history in a moment.';
 
 const CHAT_HISTORY_UNAVAILABLE_MESSAGE =
     'Chat history could not be loaded yet.';
@@ -1058,6 +1155,25 @@ export function OwnerAssistantWidget() {
         [scope.branchId, scope.includeAllBranches],
     );
 
+    const buildAssistantResponseUrl = useCallback(
+        (requestId: string): URL => {
+            const url = new URL(
+                `/assistant/responses/${encodeURIComponent(requestId)}`,
+                window.location.origin,
+            );
+
+            if (scope.includeAllBranches) {
+                url.searchParams.set('include_all_branches', '1');
+                url.searchParams.set('branch_id', 'all');
+            } else if (scope.branchId !== null) {
+                url.searchParams.set('branch_id', String(scope.branchId));
+            }
+
+            return url;
+        },
+        [scope.branchId, scope.includeAllBranches],
+    );
+
     const loadHistory = useCallback(async () => {
         if (!userId || isLoadingHistory) {
             return;
@@ -1271,6 +1387,7 @@ export function OwnerAssistantWidget() {
                               content: payload.message,
                               pending: false,
                               streaming: false,
+                              progressStep: undefined,
                           }
                         : message,
                 );
@@ -1287,6 +1404,27 @@ export function OwnerAssistantWidget() {
         };
     }, [userId]);
 
+    const updateAssistantProgress = useCallback(
+        (
+            assistantMessageId: string,
+            progressStep: AssistantProgressStep,
+        ): void => {
+            setChatMessages((previousMessages) =>
+                previousMessages.map((message) =>
+                    message.id === assistantMessageId &&
+                    message.role === 'assistant' &&
+                    message.pending
+                        ? {
+                              ...message,
+                              progressStep,
+                          }
+                        : message,
+                ),
+            );
+        },
+        [],
+    );
+
     const applyStreamEvent = useCallback(
         (event: SseEvent, assistantMessageId: string): void => {
             if (event.event === 'delta' && event.data.delta) {
@@ -1298,13 +1436,14 @@ export function OwnerAssistantWidget() {
                                   content: `${message.content}${event.data.delta}`,
                                   pending: true,
                                   streaming: true,
+                                  progressStep: 'replying',
                               }
                             : message,
                     ),
                 );
             }
 
-            if (event.event === 'done' && event.data.message) {
+            if (event.event === 'done') {
                 setConversationId(
                     (previousConversationId) =>
                         event.data.conversation_id ?? previousConversationId,
@@ -1316,10 +1455,13 @@ export function OwnerAssistantWidget() {
                                   ...message,
                                   content:
                                       message.content.trim() === ''
-                                          ? (event.data.message ?? '')
+                                          ? event.data.message?.trim()
+                                              ? event.data.message
+                                              : AI_ASSISTANT_EMPTY_RESPONSE_MESSAGE
                                           : message.content,
                                   pending: false,
                                   streaming: false,
+                                  progressStep: undefined,
                               }
                             : message,
                     ),
@@ -1340,6 +1482,7 @@ export function OwnerAssistantWidget() {
                                   content: message,
                                   pending: false,
                                   streaming: false,
+                                  progressStep: undefined,
                               }
                             : chatMessage,
                     ),
@@ -1347,6 +1490,140 @@ export function OwnerAssistantWidget() {
             }
         },
         [],
+    );
+
+    const markAssistantMessageFailed = useCallback(
+        (
+            assistantMessageId: string,
+            message: string = AI_ASSISTANT_STREAM_INTERRUPTED_MESSAGE,
+        ): void => {
+            setAssistantError(message);
+            setChatMessages((previousMessages) =>
+                previousMessages.map((chatMessage) =>
+                    chatMessage.id === assistantMessageId
+                        ? {
+                              ...chatMessage,
+                              content:
+                                  chatMessage.content.trim() === ''
+                                      ? message
+                                      : chatMessage.content,
+                              pending: false,
+                              streaming: false,
+                              progressStep: undefined,
+                          }
+                        : chatMessage,
+                ),
+            );
+        },
+        [],
+    );
+
+    const pollQueuedAssistantResponse = useCallback(
+        async ({
+            requestId,
+            assistantMessageId,
+            pollAfterMs,
+        }: {
+            requestId: string;
+            assistantMessageId: string;
+            pollAfterMs?: number;
+        }): Promise<void> => {
+            const initialDelayMs =
+                typeof pollAfterMs === 'number' && pollAfterMs > 0
+                    ? pollAfterMs
+                    : 1200;
+            const maxAttempts = 180;
+
+            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                updateAssistantProgress(
+                    assistantMessageId,
+                    progressStepForPollingAttempt(attempt),
+                );
+
+                await new Promise<void>((resolve) => {
+                    window.setTimeout(
+                        resolve,
+                        attempt === 0 ? initialDelayMs : 1500,
+                    );
+                });
+
+                try {
+                    const response = await fetch(
+                        buildAssistantResponseUrl(requestId),
+                        {
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        },
+                    );
+
+                    if (!response.ok) {
+                        throw new Error(
+                            await readResponseError(
+                                response,
+                                AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                            ),
+                        );
+                    }
+
+                    const payload =
+                        await parseJsonResponse<QueuedAssistantResponse>(
+                            response,
+                            AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                        );
+
+                    if (!payload.done) {
+                        continue;
+                    }
+
+                    setConversationId(
+                        (previousConversationId) =>
+                            payload.conversation_id ?? previousConversationId,
+                    );
+                    setChatMessages((previousMessages) =>
+                        previousMessages.map((message) =>
+                            message.id === assistantMessageId
+                                ? {
+                                      ...message,
+                                      content: payload.message?.trim()
+                                          ? payload.message
+                                          : AI_ASSISTANT_EMPTY_RESPONSE_MESSAGE,
+                                      pending: false,
+                                      streaming: false,
+                                      progressStep: undefined,
+                                  }
+                                : message,
+                        ),
+                    );
+
+                    return;
+                } catch (error) {
+                    if (attempt < maxAttempts - 1) {
+                        continue;
+                    }
+
+                    const message =
+                        error instanceof Error
+                            ? error.message
+                            : AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE;
+
+                    markAssistantMessageFailed(assistantMessageId, message);
+
+                    return;
+                }
+            }
+
+            markAssistantMessageFailed(
+                assistantMessageId,
+                AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE,
+            );
+        },
+        [
+            buildAssistantResponseUrl,
+            markAssistantMessageFailed,
+            updateAssistantProgress,
+        ],
     );
 
     const submitAssistantPrompt = async (event: FormEvent<HTMLFormElement>) => {
@@ -1377,6 +1654,7 @@ export function OwnerAssistantWidget() {
             content: '',
             pending: true,
             streaming: true,
+            progressStep: 'received',
         };
 
         setChatMessages((previousMessages) => [
@@ -1423,10 +1701,26 @@ export function OwnerAssistantWidget() {
             const contentType = response.headers.get('content-type') ?? '';
 
             if (!response.body || !contentType.includes('text/event-stream')) {
-                const payload = await parseJsonResponse<{
-                    message?: string;
-                    conversation_id?: string | null;
-                }>(response, AI_ASSISTANT_UNAVAILABLE_MESSAGE);
+                const payload =
+                    await parseJsonResponse<QueuedAssistantResponse>(
+                        response,
+                        AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                    );
+
+                if (payload.queued) {
+                    updateAssistantProgress(assistantMessageId, 'queued');
+                    setConversationId(
+                        (previousConversationId) =>
+                            payload.conversation_id ?? previousConversationId,
+                    );
+                    void pollQueuedAssistantResponse({
+                        requestId: payload.request_id ?? requestId,
+                        assistantMessageId,
+                        pollAfterMs: payload.poll_after_ms,
+                    });
+
+                    return;
+                }
 
                 if (!payload.message) {
                     throw new Error(AI_ASSISTANT_UNAVAILABLE_MESSAGE);
@@ -1444,6 +1738,7 @@ export function OwnerAssistantWidget() {
                                   content: payload.message ?? message.content,
                                   pending: false,
                                   streaming: false,
+                                  progressStep: undefined,
                               }
                             : message,
                     ),
@@ -1455,6 +1750,17 @@ export function OwnerAssistantWidget() {
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
+            let receivedTerminalEvent = false;
+            const handleStreamEvent = (streamEvent: SseEvent): void => {
+                if (
+                    streamEvent.event === 'done' ||
+                    streamEvent.event === 'error'
+                ) {
+                    receivedTerminalEvent = true;
+                }
+
+                applyStreamEvent(streamEvent, assistantMessageId);
+            };
 
             while (true) {
                 const { done, value } = await reader.read();
@@ -1473,15 +1779,17 @@ export function OwnerAssistantWidget() {
                     .filter((streamEvent): streamEvent is SseEvent => {
                         return streamEvent !== null;
                     })
-                    .forEach((streamEvent) => {
-                        applyStreamEvent(streamEvent, assistantMessageId);
-                    });
+                    .forEach(handleStreamEvent);
             }
 
             const finalEvent = parseSseBlock(buffer);
 
             if (finalEvent !== null) {
-                applyStreamEvent(finalEvent, assistantMessageId);
+                handleStreamEvent(finalEvent);
+            }
+
+            if (!receivedTerminalEvent) {
+                markAssistantMessageFailed(assistantMessageId);
             }
         } catch (error) {
             const message =
@@ -1498,6 +1806,7 @@ export function OwnerAssistantWidget() {
                               content: message,
                               pending: false,
                               streaming: false,
+                              progressStep: undefined,
                           }
                         : chatMessage,
                 ),
@@ -1729,7 +2038,11 @@ export function OwnerAssistantWidget() {
                                             {message.role === 'assistant' ? (
                                                 message.content.trim() === '' &&
                                                 message.pending ? (
-                                                    <ThinkingDots />
+                                                    <ThinkingDots
+                                                        progressStep={
+                                                            message.progressStep
+                                                        }
+                                                    />
                                                 ) : (
                                                     <AssistantMessageContent
                                                         content={

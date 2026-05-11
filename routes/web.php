@@ -36,6 +36,7 @@ Route::get('qr/{dining_table:qr_token}/orders/{order:public_token}', [QrOrdering
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('assistant/history', [OwnerAssistantController::class, 'history'])->name('assistant.history');
+    Route::get('assistant/responses/{requestId}', [OwnerAssistantController::class, 'response'])->name('assistant.response');
     Route::post('assistant', OwnerAssistantController::class)->name('assistant.ask');
     Route::post('branch-preference', BranchPreferenceController::class)->name('branch-preference.update');
 

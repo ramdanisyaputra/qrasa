@@ -153,9 +153,9 @@ test('assistant history endpoint paginates older messages for the requested conv
         ->assertJsonPath('next_before_id', null);
 });
 
-test('owner assistant can stream response chunks and save the exchange', function () {
+test('owner assistant queues sse-preferring requests and saves the exchange', function () {
     Event::fake([OwnerAssistantResponseReady::class]);
-    OwnerAssistant::fake(['Jawaban streaming operasional']);
+    OwnerAssistant::fake(['Jawaban async operasional']);
 
     /** @var User $user */
     $user = User::factory()->create();
@@ -174,21 +174,25 @@ test('owner assistant can stream response chunks and save the exchange', functio
         ], [
             'Accept' => 'text/event-stream',
         ])
-        ->assertOk()
-        ->assertHeader('content-type', 'text/event-stream; charset=UTF-8');
-
-    $stream = $response->streamedContent();
-
-    expect($stream)
-        ->toContain('event: start')
-        ->toContain('event: delta')
-        ->toContain('Jawaban')
-        ->toContain('event: done');
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true)
+        ->assertJsonPath('request_id', $requestId);
 
     expect(OwnerAssistantMessage::query()->count())->toBe(2);
+
+    $this
+        ->actingAs($user)
+        ->getJson(route('assistant.response', [
+            'requestId' => $requestId,
+            'branch_id' => $branch->id,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('done', true)
+        ->assertJsonPath('request_id', $requestId)
+        ->assertJsonPath('message', 'Jawaban async operasional');
 });
 
-test('owner assistant accepts single-letter choice replies over streaming requests', function () {
+test('owner assistant accepts single-letter choice replies over queued chat requests', function () {
     Event::fake([OwnerAssistantResponseReady::class]);
     OwnerAssistant::fake(['Siap, saya lanjutkan paket A.']);
 
@@ -210,13 +214,19 @@ test('owner assistant accepts single-letter choice replies over streaming reques
             'Accept' => 'text/event-stream, application/json',
             'X-Requested-With' => 'XMLHttpRequest',
         ])
-        ->assertOk()
-        ->assertHeader('content-type', 'text/event-stream; charset=UTF-8');
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true)
+        ->assertJsonPath('request_id', $requestId);
 
-    expect($response->streamedContent())
-        ->toContain('event: start')
-        ->toContain('Siap, saya lanjutkan paket A.')
-        ->toContain('event: done');
+    $this
+        ->actingAs($user)
+        ->getJson(route('assistant.response', [
+            'requestId' => $requestId,
+            'branch_id' => $branch->id,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('done', true)
+        ->assertJsonPath('message', 'Siap, saya lanjutkan paket A.');
 });
 
 test('assistant prompt validation returns json for sse-preferring requests', function () {

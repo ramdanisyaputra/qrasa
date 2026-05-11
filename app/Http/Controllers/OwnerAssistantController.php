@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Ai\Agents\OwnerAssistant;
 use App\Events\OwnerAssistantResponseReady;
 use App\Http\Requests\OwnerAssistantPromptRequest;
+use App\Jobs\ProcessOwnerAssistantPrompt;
 use App\Models\User;
 use App\Services\OwnerAssistant\BulkDiningTablePromptParser;
 use App\Services\OwnerAssistant\BulkMenuPromptParser;
@@ -12,12 +13,10 @@ use App\Services\OwnerAssistant\QrasaCrudOperator;
 use App\Services\OwnerAssistantChatHistory;
 use App\Support\OwnerAssistantContextBuilder;
 use App\Support\OwnerAssistantLanguage;
+use App\Support\OwnerAssistantPromptComposer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Laravel\Ai\Responses\StreamedAgentResponse;
-use Laravel\Ai\Streaming\Events\TextDelta;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class OwnerAssistantController extends Controller
@@ -31,7 +30,7 @@ class OwnerAssistantController extends Controller
         BulkMenuPromptParser $bulkMenuPromptParser,
         OwnerAssistantContextBuilder $contextBuilder,
         OwnerAssistantChatHistory $chatHistory,
-    ): JsonResponse|StreamedResponse {
+    ): JsonResponse {
         $user = $request->user();
 
         abort_if($user === null, 401);
@@ -91,6 +90,25 @@ class OwnerAssistantController extends Controller
             ]);
         }
 
+        if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
+            ProcessOwnerAssistantPrompt::dispatch(
+                userId: (int) $user->id,
+                payload: $payload,
+                requestId: $requestId,
+                conversationId: $conversationId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+            );
+
+            return response()->json([
+                'queued' => true,
+                'message' => 'AI assistant is processing this request.',
+                'conversation_id' => $conversationId,
+                'request_id' => $requestId,
+                'poll_after_ms' => 1200,
+            ], 202);
+        }
+
         $context = $contextBuilder->build(
             user: $user,
             period: $payload['period'] ?? '7d',
@@ -104,19 +122,6 @@ class OwnerAssistantController extends Controller
             $agent->continue($payload['conversation_id'], as: $user);
         } else {
             $agent->forUser($user);
-        }
-
-        if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
-            return $this->streamResponse(
-                agent: $agent,
-                user: $user,
-                payload: $payload,
-                context: $context,
-                requestId: $requestId,
-                branchId: $branchId,
-                includeAllBranches: $includeAllBranches,
-                chatHistory: $chatHistory,
-            );
         }
 
         try {
@@ -142,7 +147,7 @@ class OwnerAssistantController extends Controller
                 );
             }
 
-            broadcast(new OwnerAssistantResponseReady(
+            $this->broadcastAssistantResponseSafely(new OwnerAssistantResponseReady(
                 userId: (int) $user->id,
                 requestId: $requestId,
                 message: $response->text,
@@ -249,124 +254,55 @@ class OwnerAssistantController extends Controller
     }
 
     /**
-     * Stream an owner assistant answer over SSE while still persisting the full exchange.
-     *
-     * @param  array<string, mixed>  $payload
-     * @param  array<string, mixed>  $context
+     * Return the response for a queued assistant request when it is ready.
      */
-    private function streamResponse(
-        OwnerAssistant $agent,
-        User $user,
-        array $payload,
-        array $context,
-        string $requestId,
-        ?int $branchId,
-        bool $includeAllBranches,
-        OwnerAssistantChatHistory $chatHistory,
-    ): StreamedResponse {
-        return response()->stream(function () use (
-            $agent,
-            $user,
-            $payload,
-            $context,
-            $requestId,
-            $branchId,
-            $includeAllBranches,
-            $chatHistory,
-        ): void {
-            $send = function (string $event, array $data): void {
-                echo "event: {$event}\n";
-                echo 'data: '.json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n\n";
+    public function response(Request $request, OwnerAssistantChatHistory $chatHistory, string $requestId): JsonResponse
+    {
+        $user = $request->user();
 
-                if (ob_get_level() > 0) {
-                    @ob_flush();
-                }
+        abort_if($user === null, 401);
+        abort_unless(Str::isUuid($requestId), 404);
 
-                flush();
-            };
-
-            $fullResponse = '';
-            $conversationId = $payload['conversation_id'] ?? null;
-
-            $send('start', [
-                'request_id' => $requestId,
-                'conversation_id' => $conversationId,
-            ]);
-
-            try {
-                $stream = $agent->stream(
-                    $this->composePrompt(
-                        question: (string) $payload['prompt'],
-                        context: $context,
-                        responseLanguage: OwnerAssistantLanguage::normalize($payload['response_language'] ?? null),
-                    )
-                );
-
-                $stream->then(function (StreamedAgentResponse $response) use (
-                    $user,
-                    $payload,
-                    $requestId,
-                    $branchId,
-                    $includeAllBranches,
-                    $chatHistory,
-                    &$conversationId,
-                ): void {
-                    $conversationId = $response->conversationId ?? ($payload['conversation_id'] ?? null);
-
-                    if ($conversationId !== null) {
-                        $chatHistory->storeExchange(
-                            user: $user,
-                            conversationId: $conversationId,
-                            requestId: $requestId,
-                            branchId: $branchId,
-                            includeAllBranches: $includeAllBranches,
-                            period: $payload['period'] ?? '7d',
-                            prompt: (string) $payload['prompt'],
-                            response: $response->text,
-                        );
-
-                        broadcast(new OwnerAssistantResponseReady(
-                            userId: (int) $user->id,
-                            requestId: $requestId,
-                            message: $response->text,
-                            conversationId: $conversationId,
-                        ));
-                    }
-                });
-
-                foreach ($stream as $event) {
-                    if (! $event instanceof TextDelta) {
-                        continue;
-                    }
-
-                    $fullResponse .= $event->delta;
-
-                    $send('delta', [
-                        'request_id' => $requestId,
-                        'delta' => $event->delta,
-                    ]);
-                }
-
-                $send('done', [
-                    'request_id' => $requestId,
-                    'message' => $fullResponse,
-                    'conversation_id' => $conversationId,
-                    'generated_at' => now()->toIso8601String(),
-                ]);
-            } catch (Throwable $exception) {
-                report($exception);
-
-                $send('error', [
-                    'request_id' => $requestId,
-                    'message' => 'AI assistant is not available right now. Make sure the provider configuration is correct.',
-                ]);
-            }
-        }, 200, [
-            'Content-Type' => 'text/event-stream',
-            'Cache-Control' => 'no-cache, no-transform',
-            'Connection' => 'keep-alive',
-            'X-Accel-Buffering' => 'no',
+        $payload = $request->validate([
+            'branch_id' => ['nullable'],
+            'include_all_branches' => ['nullable', 'boolean'],
         ]);
+
+        $requestedBranch = $payload['branch_id'] ?? null;
+        $includeAllBranches = (bool) ($payload['include_all_branches'] ?? false)
+            || (is_string($requestedBranch) && strcasecmp(trim($requestedBranch), 'all') === 0);
+
+        [$branchId, $includeAllBranches] = $this->resolveScope(
+            user: $user,
+            branchId: is_numeric($requestedBranch) ? (int) $requestedBranch : null,
+            includeAllBranches: $includeAllBranches,
+        );
+
+        $response = $chatHistory->assistantResponseForRequest(
+            user: $user,
+            requestId: $requestId,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+        );
+
+        return response()->json($response === null
+            ? [
+                'done' => false,
+                'request_id' => $requestId,
+            ]
+            : [
+                'done' => true,
+                ...$response,
+            ]);
+    }
+
+    private function broadcastAssistantResponseSafely(OwnerAssistantResponseReady $event): void
+    {
+        try {
+            broadcast($event);
+        } catch (Throwable $exception) {
+            report($exception);
+        }
     }
 
     /**
@@ -582,28 +518,6 @@ class OwnerAssistantController extends Controller
      */
     private function composePrompt(string $question, array $context, string $responseLanguage): string
     {
-        $contextJson = json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $languageInstruction = OwnerAssistantLanguage::promptInstruction($responseLanguage);
-
-        return <<<PROMPT
-Use the JSON below as the only source of truth.
-- `feature_catalog` contains the QRasa features that are actually available right now.
-- `scope` contains the active branch or all branches currently selected by the user in the dashboard.
-- If the user asks to create/update branches, tables, menu, or promos, use the available tool and do not claim success until the tool returns success.
-- If `scope.mode` is `all_accessible_branches`, combine data for report/chart/insight questions and pass `include_all_branches: true` to report tools.
-- If `scope.mode` is `all_accessible_branches` and the user asks to create/update branch-scoped data, ask which branch first. Do not guess a branch.
-- For delete requests, do not execute directly; ask for confirmation/manual action according to the tool result.
-- Response language: {$languageInstruction}
-- Use natural operational terms for the response language, such as branch/table/report in English or cabang/meja/laporan in Bahasa Indonesia. Preserve real saved branch/menu/supplier/item names exactly.
-- Reply in practical restaurant-owner language. Do not mention raw JSON field names unless the user asks for technical detail.
-- Distinguish paid revenue from unpaid order value.
-- Use each branch's `currency_code` when discussing money. If all-branch scope contains multiple currencies, do not imply currency conversion; explain totals as combined nominal amounts by branch currency when needed.
-
-QRasa operational context (JSON):
-{$contextJson}
-
-User question:
-{$question}
-PROMPT;
+        return app(OwnerAssistantPromptComposer::class)->compose($question, $context, $responseLanguage);
     }
 }
