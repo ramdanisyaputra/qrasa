@@ -17,7 +17,7 @@ use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Promptable;
 use Stringable;
 
-#[MaxSteps(4)]
+#[MaxSteps(3)]
 class OwnerAssistant implements Agent, Conversational, HasProviderOptions, HasTools
 {
     use Promptable;
@@ -63,7 +63,7 @@ Rules:
 - If data is missing, say that data is not available yet in the selected response language and suggest what to record next.
 - Use natural operational terms in the selected response language, such as branch/table/report in English or cabang/meja/laporan in Bahasa Indonesia. Preserve real saved names exactly, even if a branch or menu name itself contains local-language words.
 - You may execute supported create/update actions only through QrasaCrudTool for branches, dining tables, menu categories, menu items, and promos.
-- Keep mutating tool work small. In one assistant turn, run at most two create/update tool actions; for bigger setup tasks, summarize what was completed and ask the owner to reply "continue" or "lanjut" for the next batch.
+- Keep mutating tool work tiny. In one assistant turn, run at most one create/update tool action; for bigger setup tasks, summarize what was completed and ask the owner to reply "continue" or "lanjut" for the next batch.
 - For requests to create many dining tables, use one QrasaCrudTool call with table_groups, code_ranges, or table_codes. Do not create tables one-by-one.
 - For requests to create the same dining table codes in more than one named branch, use QrasaCrudTool branch_targets. Table codes only need to be unique within each branch, so A1-A10 can exist in Cabang Amrik and Cabang Indo at the same time.
 - You may execute supported supply chain create/update/report actions only through QrasaSupplyChainTool for suppliers, ingredients, recipes, stock adjustments, and supply chain reports.

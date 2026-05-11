@@ -898,6 +898,12 @@ const AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE =
 const CHAT_HISTORY_UNAVAILABLE_MESSAGE =
     'Chat history could not be loaded yet.';
 
+const CHAT_SCROLL_BOTTOM_THRESHOLD_PX = 96;
+
+const isNearScrollBottom = (element: HTMLElement): boolean =>
+    element.scrollHeight - element.scrollTop - element.clientHeight <=
+    CHAT_SCROLL_BOTTOM_THRESHOLD_PX;
+
 const mergeChatMessagePages = (
     olderMessages: ChatMessage[],
     currentMessages: ChatMessage[],
@@ -1084,6 +1090,8 @@ export function OwnerAssistantWidget() {
         previousHeight: number;
         previousTop: number;
     } | null>(null);
+    const pendingScrollToBottomRef = useRef(false);
+    const shouldStickToLatestMessageRef = useRef(true);
     const [chatOpen, setChatOpen] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const [assistantPrompt, setAssistantPrompt] = useState('');
@@ -1205,6 +1213,8 @@ export function OwnerAssistantWidget() {
                 CHAT_HISTORY_UNAVAILABLE_MESSAGE,
             );
 
+            pendingScrollToBottomRef.current = true;
+            shouldStickToLatestMessageRef.current = true;
             setConversationId(history.conversation_id);
             setChatMessages(history.messages ?? emptyHistory.messages);
             setHasOlderMessages(Boolean(history.has_more));
@@ -1310,6 +1320,8 @@ export function OwnerAssistantWidget() {
         setNextHistoryBeforeId(null);
         pendingPollingRequestIdsRef.current.clear();
         pendingHistoryScrollRestoreRef.current = null;
+        pendingScrollToBottomRef.current = true;
+        shouldStickToLatestMessageRef.current = true;
         setLoadedScopeKey(null);
     }, [scope.key]);
 
@@ -1338,15 +1350,35 @@ export function OwnerAssistantWidget() {
                 pendingRestore.previousHeight +
                 pendingRestore.previousTop;
             pendingHistoryScrollRestoreRef.current = null;
+            shouldStickToLatestMessageRef.current =
+                isNearScrollBottom(scrollElement);
 
             return;
         }
 
-        scrollElement.scrollTo({
-            top: scrollElement.scrollHeight,
-            behavior: 'auto',
-        });
+        if (
+            pendingScrollToBottomRef.current ||
+            shouldStickToLatestMessageRef.current
+        ) {
+            scrollElement.scrollTo({
+                top: scrollElement.scrollHeight,
+                behavior: 'auto',
+            });
+            pendingScrollToBottomRef.current = false;
+            shouldStickToLatestMessageRef.current = true;
+        }
     }, [chatMessages, chatOpen]);
+
+    const handleChatScroll = useCallback(() => {
+        const scrollElement = scrollRef.current;
+
+        if (scrollElement === null) {
+            return;
+        }
+
+        shouldStickToLatestMessageRef.current =
+            isNearScrollBottom(scrollElement);
+    }, []);
 
     useEffect(() => {
         if (typeof userId !== 'number') {
@@ -1691,6 +1723,9 @@ export function OwnerAssistantWidget() {
             progressStep: 'received',
         };
 
+        pendingScrollToBottomRef.current = true;
+        shouldStickToLatestMessageRef.current = true;
+
         setChatMessages((previousMessages) => [
             ...previousMessages,
             userMessage,
@@ -1895,7 +1930,11 @@ export function OwnerAssistantWidget() {
         <>
             <motion.button
                 type="button"
-                onClick={() => setChatOpen(true)}
+                onClick={() => {
+                    pendingScrollToBottomRef.current = true;
+                    shouldStickToLatestMessageRef.current = true;
+                    setChatOpen(true);
+                }}
                 className="fixed right-5 bottom-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#b11226] px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_-18px_rgba(177,18,38,0.95)] transition hover:bg-[#920f1f]"
                 whileHover={{ y: -2, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
@@ -2002,6 +2041,7 @@ export function OwnerAssistantWidget() {
 
                             <div
                                 ref={scrollRef}
+                                onScroll={handleChatScroll}
                                 className={cn(
                                     'flex-1 overflow-y-auto bg-[#fff9fa]',
                                     isExpanded ? 'px-4 py-5 sm:px-6' : 'p-4',
