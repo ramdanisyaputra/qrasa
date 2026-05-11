@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Str;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Throwable;
 
@@ -93,6 +94,30 @@ final class OwnerAssistantProviderErrors
         }
 
         return 'The AI assistant is temporarily unavailable. Please try again in a moment, or send "continue" to resume the last step.';
+    }
+
+    public static function visibleInterruptionType(string $content): ?string
+    {
+        $content = Str::of($content)->lower()->squish()->toString();
+
+        if (Str::contains($content, [
+            'kena rate limit',
+            'provider is rate limited',
+            'rate-limited',
+            'rate limit',
+        ])) {
+            return 'rate_limit';
+        }
+
+        if (Str::contains($content, [
+            'ai assistant sedang tidak tersedia',
+            'ai assistant is temporarily unavailable',
+            'ai assistant is not available',
+        ])) {
+            return 'unavailable';
+        }
+
+        return null;
     }
 
     /**

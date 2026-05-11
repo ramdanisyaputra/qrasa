@@ -34,6 +34,7 @@ return [
     'owner_assistant' => [
         'provider' => env('OWNER_ASSISTANT_PROVIDER') ?: (env('AI_PROVIDER') ?: 'openai'),
         'model' => env('OWNER_ASSISTANT_MODEL') ?: ((env('AI_MODEL') ?: env('OPENAI_MODEL')) ?: 'gpt-5.4'),
+        'rate_limit_cooldown_seconds' => (int) env('OWNER_ASSISTANT_RATE_LIMIT_COOLDOWN_SECONDS', 300),
     ],
 
     /*

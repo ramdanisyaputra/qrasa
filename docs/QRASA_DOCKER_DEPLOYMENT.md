@@ -56,6 +56,7 @@ QUEUE_CONNECTION=database
 DB_QUEUE_RETRY_AFTER=300
 OWNER_ASSISTANT_PROVIDER=openai
 OWNER_ASSISTANT_MODEL=gpt-5.4
+OWNER_ASSISTANT_RATE_LIMIT_COOLDOWN_SECONDS=300
 REVERB_HOST=reverb
 REVERB_PORT=8080
 REVERB_SCHEME=http
@@ -99,7 +100,10 @@ If owner assistant logs show OpenAI `429 Rate limit reached`, the queued chat
 job now retries safe pre-tool rate limits with backoff. When the rate limit
 happens after a tool action already ran, QRasa completes the chat with a visible
 rate-limit message instead of replaying the whole action and risking duplicate
-stock or recipe mutations. Use an `OWNER_ASSISTANT_MODEL` with enough quota for
+stock or recipe mutations. During the local cooldown window, repeated prompts
+are answered from chat memory instead of dispatching another AI job. Tune
+`OWNER_ASSISTANT_RATE_LIMIT_COOLDOWN_SECONDS` if your provider quota recovers
+faster or slower, and use an `OWNER_ASSISTANT_MODEL` with enough quota for
 production traffic.
 
 `APP_URL` and `ASSET_URL` are also passed as Docker build arguments because

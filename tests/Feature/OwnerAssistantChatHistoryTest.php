@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\OwnerAssistantChatHistory;
 use App\Support\OwnerAssistantContextBuilder;
 use App\Support\OwnerAssistantPromptComposer;
+use App\Support\OwnerAssistantProviderErrors;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -322,7 +323,7 @@ test('stale pending assistant replies expire instead of blocking the next prompt
     $this
         ->actingAs($user)
         ->post(route('assistant.ask'), [
-            'prompt' => 'halo',
+            'prompt' => 'cek operasional hari ini',
             'request_id' => (string) Str::uuid(),
             'conversation_id' => $conversationId,
             'period' => '7d',
@@ -341,6 +342,140 @@ test('stale pending assistant replies expire instead of blocking the next prompt
         'role' => 'assistant',
         'content' => 'Proses AI sebelumnya tidak selesai. Silakan kirim ulang instruksinya kalau masih ingin dilanjutkan.',
     ]);
+
+    Queue::assertPushed(ProcessOwnerAssistantPrompt::class, 1);
+});
+
+test('owner assistant answers pure greetings from local memory without queueing provider', function () {
+    Queue::fake();
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'halo',
+            'request_id' => $requestId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertOk()
+        ->assertJsonPath('memory_hit', true)
+        ->assertJsonPath('request_id', $requestId);
+
+    expect($response->json('message'))->toContain('Halo, saya siap bantu');
+
+    Queue::assertNothingPushed();
+});
+
+test('owner assistant uses recent provider interruption memory instead of queueing another prompt', function () {
+    Queue::fake();
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $conversationId = (string) Str::uuid();
+    $requestId = (string) Str::uuid();
+
+    app(OwnerAssistantChatHistory::class)->storeExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: (string) Str::uuid(),
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: 'lanjut buat recipe',
+        response: OwnerAssistantProviderErrors::rateLimitMessage('id', 'lanjut buat recipe'),
+    );
+
+    $response = $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'cek operasional hari ini',
+            'request_id' => $requestId,
+            'conversation_id' => $conversationId,
+            'period' => 'today',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertOk()
+        ->assertJsonPath('memory_hit', true)
+        ->assertJsonPath('request_id', $requestId)
+        ->assertJsonPath('conversation_id', $conversationId);
+
+    expect($response->json('message'))
+        ->toContain('tidak mengirim request baru')
+        ->toContain('rate limit provider');
+
+    $this->assertDatabaseHas('owner_assistant_messages', [
+        'request_id' => $requestId,
+        'role' => 'assistant',
+        'content' => $response->json('message'),
+    ]);
+
+    Queue::assertNothingPushed();
+});
+
+test('provider interruption memory expires and allows queued prompts again', function () {
+    Queue::fake();
+    config(['ai.owner_assistant.rate_limit_cooldown_seconds' => 60]);
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $conversationId = (string) Str::uuid();
+    $oldRequestId = (string) Str::uuid();
+
+    app(OwnerAssistantChatHistory::class)->storeExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: $oldRequestId,
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: 'lanjut buat recipe',
+        response: OwnerAssistantProviderErrors::rateLimitMessage('id', 'lanjut buat recipe'),
+    );
+
+    OwnerAssistantMessage::query()
+        ->where('request_id', $oldRequestId)
+        ->where('role', 'assistant')
+        ->update([
+            'created_at' => now()->subSeconds(61),
+            'updated_at' => now()->subSeconds(61),
+        ]);
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'cek operasional hari ini',
+            'request_id' => (string) Str::uuid(),
+            'conversation_id' => $conversationId,
+            'period' => 'today',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true);
 
     Queue::assertPushed(ProcessOwnerAssistantPrompt::class, 1);
 });

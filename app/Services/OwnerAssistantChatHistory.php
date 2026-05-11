@@ -309,6 +309,38 @@ class OwnerAssistantChatHistory
             ->all();
     }
 
+    /**
+     * Return recent completed assistant replies from a scoped conversation.
+     *
+     * @return array<int, array{content: string, conversation_id: ?string, created_at: mixed}>
+     */
+    public function latestAssistantRepliesForConversation(
+        User $user,
+        ?string $conversationId,
+        ?int $branchId,
+        bool $includeAllBranches,
+        int $limit = 8,
+    ): array {
+        $query = $this->scopeQuery($user, $branchId, $includeAllBranches)
+            ->where('role', 'assistant')
+            ->where('content', '!=', '');
+
+        if ($conversationId !== null) {
+            $query->where('conversation_id', $conversationId);
+        }
+
+        return $query
+            ->latest('id')
+            ->limit(max(1, min($limit, 20)))
+            ->get(['content', 'conversation_id', 'created_at'])
+            ->map(fn (OwnerAssistantMessage $message): array => [
+                'content' => $message->content,
+                'conversation_id' => $message->conversation_id,
+                'created_at' => $message->created_at,
+            ])
+            ->all();
+    }
+
     public function hasPendingAssistantResponse(
         User $user,
         ?int $branchId,

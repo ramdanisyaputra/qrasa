@@ -15,6 +15,7 @@ use App\Support\OwnerAssistantContextBuilder;
 use App\Support\OwnerAssistantLanguage;
 use App\Support\OwnerAssistantPromptComposer;
 use App\Support\OwnerAssistantProviderErrors;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -46,6 +47,37 @@ class OwnerAssistantController extends Controller
         $requestId = $payload['request_id'] ?? (string) Str::uuid();
         $conversationId = $payload['conversation_id'] ?? (string) Str::uuid();
         $responseLanguage = OwnerAssistantLanguage::normalize($payload['response_language'] ?? null);
+        $providerCooldownMemory = $this->recentProviderInterruptionMemory(
+            chatHistory: $chatHistory,
+            user: $user,
+            conversationId: is_string($payload['conversation_id'] ?? null) ? $payload['conversation_id'] : null,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+        );
+
+        if ($providerCooldownMemory !== null && $this->isLowInformationFollowUp((string) $payload['prompt'])) {
+            $conversationId = $providerCooldownMemory['conversation_id'] ?? $conversationId;
+            $message = $this->providerCooldownMemoryMessage(
+                responseLanguage: $responseLanguage,
+                prompt: (string) $payload['prompt'],
+                type: $providerCooldownMemory['type'],
+                retryAfterMs: $providerCooldownMemory['retry_after_ms'],
+            );
+
+            return $this->storeLocalAssistantReply(
+                chatHistory: $chatHistory,
+                user: $user,
+                conversationId: $conversationId,
+                requestId: $requestId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                period: $payload['period'] ?? '7d',
+                prompt: (string) $payload['prompt'],
+                message: $message,
+                retryAfterMs: $providerCooldownMemory['retry_after_ms'],
+            );
+        }
+
         $promptForFastCrud = $this->promptForFastCrud(
             chatHistory: $chatHistory,
             user: $user,
@@ -90,6 +122,48 @@ class OwnerAssistantController extends Controller
                 'request_id' => $requestId,
                 'tool_result' => $result,
             ]);
+        }
+
+        if ($providerCooldownMemory !== null) {
+            $conversationId = $providerCooldownMemory['conversation_id'] ?? $conversationId;
+            $message = $this->providerCooldownMemoryMessage(
+                responseLanguage: $responseLanguage,
+                prompt: (string) $payload['prompt'],
+                type: $providerCooldownMemory['type'],
+                retryAfterMs: $providerCooldownMemory['retry_after_ms'],
+            );
+
+            return $this->storeLocalAssistantReply(
+                chatHistory: $chatHistory,
+                user: $user,
+                conversationId: $conversationId,
+                requestId: $requestId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                period: $payload['period'] ?? '7d',
+                prompt: (string) $payload['prompt'],
+                message: $message,
+                retryAfterMs: $providerCooldownMemory['retry_after_ms'],
+            );
+        }
+
+        $greetingMessage = $this->simpleGreetingMemoryMessage(
+            responseLanguage: $responseLanguage,
+            prompt: (string) $payload['prompt'],
+        );
+
+        if ($greetingMessage !== null) {
+            return $this->storeLocalAssistantReply(
+                chatHistory: $chatHistory,
+                user: $user,
+                conversationId: $conversationId,
+                requestId: $requestId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                period: $payload['period'] ?? '7d',
+                prompt: (string) $payload['prompt'],
+                message: $greetingMessage,
+            );
         }
 
         if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
@@ -220,6 +294,200 @@ class OwnerAssistantController extends Controller
                 'message' => OwnerAssistantProviderErrors::unavailableMessage($responseLanguage, (string) $payload['prompt']),
             ], 503);
         }
+    }
+
+    /**
+     * @return array{type: string, retry_after_ms: int, conversation_id: ?string}|null
+     */
+    private function recentProviderInterruptionMemory(
+        OwnerAssistantChatHistory $chatHistory,
+        User $user,
+        ?string $conversationId,
+        ?int $branchId,
+        bool $includeAllBranches,
+    ): ?array {
+        $cooldownSeconds = max(0, (int) config('ai.owner_assistant.rate_limit_cooldown_seconds', 300));
+
+        if ($cooldownSeconds === 0) {
+            return null;
+        }
+
+        $replies = $chatHistory->latestAssistantRepliesForConversation(
+            user: $user,
+            conversationId: $conversationId,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            limit: 20,
+        );
+
+        foreach ($replies as $reply) {
+            $content = (string) ($reply['content'] ?? '');
+
+            if ($this->isProviderCooldownMemoryMessage($content)) {
+                continue;
+            }
+
+            $type = OwnerAssistantProviderErrors::visibleInterruptionType($content);
+
+            if ($type === null) {
+                return null;
+            }
+
+            $createdAt = $reply['created_at'] ?? null;
+
+            if (! $createdAt instanceof CarbonInterface) {
+                return null;
+            }
+
+            $elapsedSeconds = max(0, (int) floor($createdAt->diffInSeconds(now())));
+
+            if ($elapsedSeconds >= $cooldownSeconds) {
+                return null;
+            }
+
+            return [
+                'type' => $type,
+                'retry_after_ms' => max(1000, ($cooldownSeconds - $elapsedSeconds) * 1000),
+                'conversation_id' => is_string($reply['conversation_id'] ?? null)
+                    ? $reply['conversation_id']
+                    : null,
+            ];
+        }
+
+        return null;
+    }
+
+    private function isProviderCooldownMemoryMessage(string $content): bool
+    {
+        $content = Str::of($content)->lower()->squish()->toString();
+
+        return Str::contains($content, [
+            'tidak mengirim request baru',
+            'did not send a new ai request',
+        ]);
+    }
+
+    private function isLowInformationFollowUp(string $prompt): bool
+    {
+        $normalizedPrompt = Str::of($prompt)
+            ->lower()
+            ->replaceMatches('/[^\pL\pN]+/u', ' ')
+            ->squish()
+            ->toString();
+
+        return preg_match('/^(halo|hai|hi|hello|hey|ok|oke|okai|okay|sip|siap|ya|iya|yes|y|lanjut|lanjutkan|continue|cont|gas|sudah|done|next)$/u', $normalizedPrompt) === 1;
+    }
+
+    private function providerCooldownMemoryMessage(
+        string $responseLanguage,
+        string $prompt,
+        string $type,
+        int $retryAfterMs,
+    ): string {
+        $retryAfterText = $this->cooldownDurationText(
+            responseLanguage: $responseLanguage,
+            prompt: $prompt,
+            retryAfterMs: $retryAfterMs,
+        );
+
+        if (OwnerAssistantLanguage::useIndonesianForDirectReply($responseLanguage, $prompt)) {
+            $reason = $type === 'rate_limit'
+                ? 'jeda setelah rate limit provider'
+                : 'jeda pemulihan provider';
+
+            return "AI masih dalam {$reason}, jadi saya tidak mengirim request baru dulu. Tunggu sekitar {$retryAfterText}, lalu kirim instruksi yang sama. Data yang sudah tersimpan tetap bisa dicek di halaman terkait.";
+        }
+
+        $reason = $type === 'rate_limit'
+            ? 'a provider rate-limit cooldown'
+            : 'a provider recovery cooldown';
+
+        return "The AI is still in {$reason}, so I did not send a new AI request. Please wait about {$retryAfterText}, then send the same instruction again. Any saved data can still be checked on the relevant page.";
+    }
+
+    private function cooldownDurationText(string $responseLanguage, string $prompt, int $retryAfterMs): string
+    {
+        $seconds = max(1, (int) ceil($retryAfterMs / 1000));
+        $useIndonesian = OwnerAssistantLanguage::useIndonesianForDirectReply($responseLanguage, $prompt);
+
+        if ($seconds < 60) {
+            return $useIndonesian
+                ? "{$seconds} detik"
+                : $seconds.' '.Str::plural('second', $seconds);
+        }
+
+        $minutes = (int) ceil($seconds / 60);
+
+        return $useIndonesian
+            ? "{$minutes} menit"
+            : $minutes.' '.Str::plural('minute', $minutes);
+    }
+
+    private function simpleGreetingMemoryMessage(string $responseLanguage, string $prompt): ?string
+    {
+        if (! $this->isPureGreeting($prompt)) {
+            return null;
+        }
+
+        $language = OwnerAssistantLanguage::normalize($responseLanguage);
+        $useIndonesian = $language === OwnerAssistantLanguage::INDONESIAN
+            || ($language === OwnerAssistantLanguage::AUTO && $this->looksLikeIndonesianGreeting($prompt));
+
+        if ($useIndonesian) {
+            return 'Halo, saya siap bantu. Tanyakan operasional hari ini, stok, menu, supplier, atau kirim instruksi yang spesifik untuk proses terakhir.';
+        }
+
+        return 'Hello, I am ready to help. Ask about today\'s operations, stock, menu, suppliers, or send a specific instruction for the last process.';
+    }
+
+    private function isPureGreeting(string $prompt): bool
+    {
+        $normalizedPrompt = Str::of($prompt)
+            ->lower()
+            ->replaceMatches('/[^\pL\pN]+/u', ' ')
+            ->squish()
+            ->toString();
+
+        return preg_match('/^(halo|hai|hi|hello|hey|pagi|siang|sore|malam|selamat pagi|selamat siang|selamat sore|selamat malam)$/u', $normalizedPrompt) === 1;
+    }
+
+    private function looksLikeIndonesianGreeting(string $prompt): bool
+    {
+        $normalizedPrompt = Str::of($prompt)->lower()->squish()->toString();
+
+        return preg_match('/\b(halo|hai|pagi|siang|sore|malam|selamat)\b/u', $normalizedPrompt) === 1;
+    }
+
+    private function storeLocalAssistantReply(
+        OwnerAssistantChatHistory $chatHistory,
+        User $user,
+        string $conversationId,
+        string $requestId,
+        ?int $branchId,
+        bool $includeAllBranches,
+        string $period,
+        string $prompt,
+        string $message,
+        ?int $retryAfterMs = null,
+    ): JsonResponse {
+        $chatHistory->storeExchange(
+            user: $user,
+            conversationId: $conversationId,
+            requestId: $requestId,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            period: $period,
+            prompt: $prompt,
+            response: $message,
+        );
+
+        return response()->json([
+            'message' => $message,
+            'conversation_id' => $conversationId,
+            'request_id' => $requestId,
+            'memory_hit' => true,
+            ...($retryAfterMs !== null ? ['retry_after_ms' => $retryAfterMs] : []),
+        ]);
     }
 
     private function promptForFastCrud(
