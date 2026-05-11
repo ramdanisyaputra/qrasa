@@ -93,6 +93,22 @@ class OwnerAssistantController extends Controller
         }
 
         if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
+            if ($chatHistory->hasPendingAssistantResponse(
+                user: $user,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                conversationId: $conversationId,
+            )) {
+                return response()->json([
+                    'message' => $this->pendingAssistantMessage(
+                        responseLanguage: $responseLanguage,
+                        prompt: (string) $payload['prompt'],
+                    ),
+                    'conversation_id' => $conversationId,
+                    'request_id' => $requestId,
+                ], 409);
+            }
+
             $chatHistory->storePendingExchange(
                 user: $user,
                 conversationId: $conversationId,
@@ -385,6 +401,15 @@ class OwnerAssistantController extends Controller
         }
 
         return $message."\n\nAction plan:\n1. Review the Tables page for the new QR codes.\n2. Print or download the QR codes when the tables are ready.";
+    }
+
+    private function pendingAssistantMessage(string $responseLanguage, string $prompt): string
+    {
+        if (OwnerAssistantLanguage::useIndonesianForDirectReply($responseLanguage, $prompt)) {
+            return 'AI masih memproses pesan sebelumnya. Tunggu sampai jawabannya selesai dulu, lalu kirim instruksi berikutnya.';
+        }
+
+        return 'The AI assistant is still processing the previous message. Please wait for that reply before sending the next instruction.';
     }
 
     /**

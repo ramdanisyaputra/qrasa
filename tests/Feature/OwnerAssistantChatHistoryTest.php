@@ -248,6 +248,52 @@ test('queued assistant progress remains visible after reload while job is pendin
         ->assertJsonPath('request_id', $requestId);
 });
 
+test('owner assistant rejects another queued prompt while the previous reply is pending', function () {
+    Queue::fake();
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $conversationId = (string) Str::uuid();
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'lanjut buat recipe',
+            'request_id' => (string) Str::uuid(),
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true);
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'lanjut lagi',
+            'request_id' => (string) Str::uuid(),
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(409)
+        ->assertJsonPath('message', 'AI masih memproses pesan sebelumnya. Tunggu sampai jawabannya selesai dulu, lalu kirim instruksi berikutnya.');
+
+    Queue::assertPushed(ProcessOwnerAssistantPrompt::class, 1);
+});
+
 test('owner assistant accepts single-letter choice replies over queued chat requests', function () {
     Event::fake([OwnerAssistantResponseReady::class]);
     OwnerAssistant::fake(['Siap, saya lanjutkan paket A.']);

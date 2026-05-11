@@ -104,6 +104,14 @@ type QueuedAssistantResponse = {
     generated_at?: string;
 };
 
+const QUEUED_ASSISTANT_FAST_POLL_ATTEMPTS = 120;
+
+const QUEUED_ASSISTANT_MAX_POLL_ATTEMPTS = 360;
+
+const QUEUED_ASSISTANT_FAST_POLL_MS = 1500;
+
+const QUEUED_ASSISTANT_SLOW_POLL_MS = 5000;
+
 type SseEvent = {
     event: string;
     data: StreamPayload;
@@ -1117,6 +1125,15 @@ export function OwnerAssistantWidget() {
                     appLanguage,
             );
         });
+    const hasPendingAssistantMessage = useMemo(
+        () =>
+            chatMessages.some(
+                (message) => message.role === 'assistant' && message.pending,
+            ),
+        [chatMessages],
+    );
+    const assistantInputDisabled =
+        isAskingAssistant || hasPendingAssistantMessage;
 
     useEffect(() => {
         if (
@@ -1567,20 +1584,27 @@ export function OwnerAssistantWidget() {
                 typeof pollAfterMs === 'number' && pollAfterMs > 0
                     ? pollAfterMs
                     : 1200;
-            const maxAttempts = 180;
 
             try {
-                for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                for (
+                    let attempt = 0;
+                    attempt < QUEUED_ASSISTANT_MAX_POLL_ATTEMPTS;
+                    attempt += 1
+                ) {
                     updateAssistantProgress(
                         assistantMessageId,
                         progressStepForPollingAttempt(attempt),
                     );
 
+                    const delayMs =
+                        attempt === 0
+                            ? initialDelayMs
+                            : attempt < QUEUED_ASSISTANT_FAST_POLL_ATTEMPTS
+                              ? QUEUED_ASSISTANT_FAST_POLL_MS
+                              : QUEUED_ASSISTANT_SLOW_POLL_MS;
+
                     await new Promise<void>((resolve) => {
-                        window.setTimeout(
-                            resolve,
-                            attempt === 0 ? initialDelayMs : 1500,
-                        );
+                        window.setTimeout(resolve, delayMs);
                     });
 
                     try {
@@ -1636,7 +1660,10 @@ export function OwnerAssistantWidget() {
 
                         return;
                     } catch (error) {
-                        if (attempt < maxAttempts - 1) {
+                        if (
+                            attempt <
+                            QUEUED_ASSISTANT_MAX_POLL_ATTEMPTS - 1
+                        ) {
                             continue;
                         }
 
@@ -1696,7 +1723,7 @@ export function OwnerAssistantWidget() {
 
         const prompt = assistantPrompt.trim();
 
-        if (!prompt || isAskingAssistant) {
+        if (!prompt || assistantInputDisabled) {
             return;
         }
 
@@ -2171,7 +2198,8 @@ export function OwnerAssistantWidget() {
                                         onKeyDown={submitOnEnter}
                                         placeholder="Ask about today's operations, the last 7 days, or the last 30 days..."
                                         rows={isExpanded ? 4 : 3}
-                                        className="w-full resize-none rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10"
+                                        disabled={assistantInputDisabled}
+                                        className="w-full resize-none rounded-xl border border-[#ebd5d9] bg-white px-3 py-2 text-sm text-neutral-800 transition outline-none focus:border-[#b11226] focus:ring-3 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-500"
                                     />
 
                                     {assistantError ? (
@@ -2199,7 +2227,7 @@ export function OwnerAssistantWidget() {
                                                             handleScopeChange
                                                         }
                                                         disabled={
-                                                            isAskingAssistant ||
+                                                            assistantInputDisabled ||
                                                             scopeOptions.length <=
                                                                 1
                                                         }
@@ -2241,7 +2269,9 @@ export function OwnerAssistantWidget() {
                                                     onChange={
                                                         handleResponseLanguageChange
                                                     }
-                                                    disabled={isAskingAssistant}
+                                                    disabled={
+                                                        assistantInputDisabled
+                                                    }
                                                     className="h-9 max-w-[12rem] rounded-lg border border-[#ebd5d9] bg-white px-2.5 text-xs font-semibold text-[#7d1120] transition outline-none focus:border-[#b11226] focus:ring-2 focus:ring-[#b11226]/10 disabled:cursor-not-allowed disabled:opacity-70"
                                                 >
                                                     {assistantLanguageOptions.map(
@@ -2263,16 +2293,16 @@ export function OwnerAssistantWidget() {
                                         </div>
                                         <button
                                             type="submit"
-                                            disabled={isAskingAssistant}
+                                            disabled={assistantInputDisabled}
                                             className="inline-flex items-center gap-2 rounded-xl bg-[#b11226] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#920f1f] disabled:cursor-not-allowed disabled:opacity-60"
                                         >
-                                            {isAskingAssistant ? (
+                                            {assistantInputDisabled ? (
                                                 <LoaderCircle className="size-4 animate-spin" />
                                             ) : (
                                                 <SendHorizontal className="size-4" />
                                             )}
-                                            {isAskingAssistant
-                                                ? 'Streaming...'
+                                            {assistantInputDisabled
+                                                ? 'Waiting...'
                                                 : 'Send'}
                                         </button>
                                     </div>

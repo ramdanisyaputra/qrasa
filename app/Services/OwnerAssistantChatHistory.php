@@ -253,6 +253,23 @@ class OwnerAssistantChatHistory
             ->all();
     }
 
+    public function hasPendingAssistantResponse(
+        User $user,
+        ?int $branchId,
+        bool $includeAllBranches,
+        ?string $conversationId = null,
+    ): bool {
+        $query = $this->scopeQuery($user, $branchId, $includeAllBranches)
+            ->where('role', 'assistant')
+            ->where('content', '');
+
+        if ($conversationId !== null) {
+            $query->where('conversation_id', $conversationId);
+        }
+
+        return $query->exists();
+    }
+
     /**
      * Return the assistant response for a queued request in the same dashboard scope.
      *
