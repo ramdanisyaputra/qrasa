@@ -9,9 +9,11 @@ use App\Services\OwnerAssistantChatHistory;
 use App\Support\OwnerAssistantContextBuilder;
 use App\Support\OwnerAssistantLanguage;
 use App\Support\OwnerAssistantPromptComposer;
+use App\Support\OwnerAssistantProviderErrors;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -21,7 +23,7 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
 
     public int $timeout = 240;
 
-    public int $tries = 1;
+    public int $tries = 5;
 
     /**
      * @param  array<string, mixed>  $payload
@@ -78,10 +80,39 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
             $conversationId = $response->conversationId ?? $this->conversationId;
             $message = $response->text;
         } catch (Throwable $exception) {
-            report($exception);
-
             $conversationId = $this->conversationId;
-            $message = 'AI assistant is not available right now. Make sure the provider configuration is correct.';
+
+            $responseLanguage = OwnerAssistantLanguage::normalize($this->payload['response_language'] ?? null);
+
+            if (OwnerAssistantProviderErrors::isRateLimit($exception)) {
+                if (! OwnerAssistantProviderErrors::happenedAfterToolExecution($exception) && $this->attempts() < $this->tries) {
+                    $delay = OwnerAssistantProviderErrors::rateLimitReleaseDelay($exception, $this->attempts());
+
+                    Log::warning('Owner assistant provider rate limited; queued prompt will retry.', [
+                        'request_id' => $this->requestId,
+                        'conversation_id' => $this->conversationId,
+                        'attempt' => $this->attempts(),
+                        'delay_seconds' => $delay,
+                    ]);
+
+                    $this->release($delay);
+
+                    return;
+                }
+
+                Log::warning('Owner assistant provider rate limited; completing queued prompt with a visible message.', [
+                    'request_id' => $this->requestId,
+                    'conversation_id' => $this->conversationId,
+                    'attempt' => $this->attempts(),
+                    'after_tool_execution' => OwnerAssistantProviderErrors::happenedAfterToolExecution($exception),
+                ]);
+
+                $message = OwnerAssistantProviderErrors::rateLimitMessage($responseLanguage, $prompt);
+            } else {
+                report($exception);
+
+                $message = OwnerAssistantProviderErrors::unavailableMessage($responseLanguage, $prompt);
+            }
         }
 
         $chatHistory->completePendingExchange(
@@ -134,5 +165,13 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
         } catch (Throwable $exception) {
             report($exception);
         }
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function backoff(): array
+    {
+        return OwnerAssistantProviderErrors::RATE_LIMIT_BACKOFF_SECONDS;
     }
 }

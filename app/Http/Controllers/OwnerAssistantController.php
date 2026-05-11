@@ -14,8 +14,10 @@ use App\Services\OwnerAssistantChatHistory;
 use App\Support\OwnerAssistantContextBuilder;
 use App\Support\OwnerAssistantLanguage;
 use App\Support\OwnerAssistantPromptComposer;
+use App\Support\OwnerAssistantProviderErrors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -170,10 +172,25 @@ class OwnerAssistantController extends Controller
                 'request_id' => $requestId,
             ]);
         } catch (Throwable $exception) {
+            if (OwnerAssistantProviderErrors::isRateLimit($exception)) {
+                $retryAfterSeconds = OwnerAssistantProviderErrors::retryAfterSeconds($exception);
+
+                Log::warning('Owner assistant provider rate limited on synchronous prompt.', [
+                    'request_id' => $requestId,
+                    'conversation_id' => $payload['conversation_id'] ?? null,
+                    'retry_after_seconds' => $retryAfterSeconds,
+                ]);
+
+                return response()->json([
+                    'message' => OwnerAssistantProviderErrors::rateLimitMessage($responseLanguage, (string) $payload['prompt']),
+                    'retry_after_ms' => $retryAfterSeconds !== null ? $retryAfterSeconds * 1000 : null,
+                ], 429);
+            }
+
             report($exception);
 
             return response()->json([
-                'message' => 'AI assistant is not available right now. Make sure the provider configuration is correct.',
+                'message' => OwnerAssistantProviderErrors::unavailableMessage($responseLanguage, (string) $payload['prompt']),
             ], 503);
         }
     }

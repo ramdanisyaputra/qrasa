@@ -54,6 +54,8 @@ REDIS_HOST=redis
 BROADCAST_CONNECTION=reverb
 QUEUE_CONNECTION=database
 DB_QUEUE_RETRY_AFTER=300
+OWNER_ASSISTANT_PROVIDER=openai
+OWNER_ASSISTANT_MODEL=gpt-5.4
 REVERB_HOST=reverb
 REVERB_PORT=8080
 REVERB_SCHEME=http
@@ -92,6 +94,13 @@ can finish:
 docker compose exec app php artisan queue:failed
 docker compose exec app php artisan queue:retry all
 ```
+
+If owner assistant logs show OpenAI `429 Rate limit reached`, the queued chat
+job now retries safe pre-tool rate limits with backoff. When the rate limit
+happens after a tool action already ran, QRasa completes the chat with a visible
+rate-limit message instead of replaying the whole action and risking duplicate
+stock or recipe mutations. Use an `OWNER_ASSISTANT_MODEL` with enough quota for
+production traffic.
 
 `APP_URL` and `ASSET_URL` are also passed as Docker build arguments because
 Wayfinder route helpers are generated during the image build. Keep them set in

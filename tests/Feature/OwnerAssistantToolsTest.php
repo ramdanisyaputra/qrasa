@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\Agents\OwnerAssistant;
 use App\Ai\Tools\QrasaCrudTool;
 use App\Ai\Tools\QrasaReportTool;
 use App\Ai\Tools\QrasaSupplyChainTool;
@@ -21,6 +22,7 @@ use App\Services\OwnerAssistant\QrasaSupplyChainOperator;
 use App\Services\OwnerAssistantChatHistory;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Str;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request as ToolRequest;
 
@@ -38,6 +40,16 @@ test('owner assistant tool schemas are compatible with openai strict tools', fun
             'additionalProperties' => false,
         ]);
     }
+});
+
+test('owner assistant asks openai to execute tools sequentially', function () {
+    $assistant = OwnerAssistant::make(user: User::factory()->create());
+
+    expect($assistant->providerOptions(Lab::OpenAI))->toBe([
+        'parallel_tool_calls' => false,
+    ])->and($assistant->providerOptions('openai'))->toBe([
+        'parallel_tool_calls' => false,
+    ])->and($assistant->providerOptions(Lab::Gemini))->toBe([]);
 });
 
 test('owner assistant can manage supply chain data with clarification-safe tool actions', function () {

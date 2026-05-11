@@ -7,10 +7,13 @@ use App\Models\Branch;
 use App\Models\OwnerAssistantMessage;
 use App\Models\User;
 use App\Services\OwnerAssistantChatHistory;
+use App\Support\OwnerAssistantContextBuilder;
+use App\Support\OwnerAssistantPromptComposer;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Ai\Exceptions\RateLimitedException;
 
 test('owner assistant saves raw chat messages after a response', function () {
     Event::fake([OwnerAssistantResponseReady::class]);
@@ -297,4 +300,144 @@ test('assistant prompt validation returns json for sse-preferring requests', fun
         ])
         ->assertStatus(422)
         ->assertJsonValidationErrors(['prompt']);
+});
+
+test('synchronous assistant returns a visible localized rate limit message', function () {
+    OwnerAssistant::fake(fn () => throw RateLimitedException::forProvider('openai'));
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+
+    $this
+        ->actingAs($user)
+        ->postJson(route('assistant.ask'), [
+            'prompt' => 'lanjut buat recipe',
+            'request_id' => (string) Str::uuid(),
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ])
+        ->assertStatus(429)
+        ->assertJsonPath('message', 'AI sedang kena rate limit dari provider. Jika tadi ada aksi data, sebagian mungkin sudah tersimpan; cek data terbaru lalu kirim "lanjut" untuk meneruskan batch berikutnya.');
+});
+
+test('queued assistant retries safely when provider rate limit happens before tools run', function () {
+    OwnerAssistant::fake(fn () => throw RateLimitedException::forProvider('openai'));
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+    $conversationId = (string) Str::uuid();
+    $prompt = 'cek stock hari ini';
+
+    app(OwnerAssistantChatHistory::class)->storePendingExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: $requestId,
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: $prompt,
+    );
+
+    $job = (new ProcessOwnerAssistantPrompt(
+        userId: (int) $user->id,
+        payload: [
+            'prompt' => $prompt,
+            'request_id' => $requestId,
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ],
+        requestId: $requestId,
+        conversationId: $conversationId,
+        branchId: (int) $branch->id,
+        includeAllBranches: false,
+    ))->withFakeQueueInteractions();
+
+    $job->handle(
+        app(OwnerAssistantContextBuilder::class),
+        app(OwnerAssistantPromptComposer::class),
+        app(OwnerAssistantChatHistory::class),
+    );
+
+    $job->assertReleased(60);
+
+    $this->assertDatabaseHas('owner_assistant_messages', [
+        'request_id' => $requestId,
+        'role' => 'assistant',
+        'content' => '',
+    ]);
+});
+
+test('queued assistant completes visibly when provider rate limit happens after tools run', function () {
+    Event::fake([OwnerAssistantResponseReady::class]);
+
+    $thrower = new class
+    {
+        public function continueWithToolResults(): never
+        {
+            throw RateLimitedException::forProvider('openai');
+        }
+    };
+
+    OwnerAssistant::fake(fn () => $thrower->continueWithToolResults());
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+    $conversationId = (string) Str::uuid();
+    $prompt = 'lanjut buat recipe';
+
+    app(OwnerAssistantChatHistory::class)->storePendingExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: $requestId,
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: $prompt,
+    );
+
+    $job = (new ProcessOwnerAssistantPrompt(
+        userId: (int) $user->id,
+        payload: [
+            'prompt' => $prompt,
+            'request_id' => $requestId,
+            'conversation_id' => $conversationId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+            'response_language' => 'id',
+        ],
+        requestId: $requestId,
+        conversationId: $conversationId,
+        branchId: (int) $branch->id,
+        includeAllBranches: false,
+    ))->withFakeQueueInteractions();
+
+    $job->handle(
+        app(OwnerAssistantContextBuilder::class),
+        app(OwnerAssistantPromptComposer::class),
+        app(OwnerAssistantChatHistory::class),
+    );
+
+    $job->assertNotReleased();
+
+    $this->assertDatabaseHas('owner_assistant_messages', [
+        'request_id' => $requestId,
+        'role' => 'assistant',
+        'content' => 'AI sedang kena rate limit dari provider. Jika tadi ada aksi data, sebagian mungkin sudah tersimpan; cek data terbaru lalu kirim "lanjut" untuk meneruskan batch berikutnya.',
+    ]);
+
+    Event::assertDispatched(OwnerAssistantResponseReady::class);
 });
