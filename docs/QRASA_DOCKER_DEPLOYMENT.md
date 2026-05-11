@@ -96,12 +96,10 @@ docker compose exec app php artisan queue:failed
 docker compose exec app php artisan queue:retry all
 ```
 
-If owner assistant logs show OpenAI `429 Rate limit reached`, the queued chat
-job now retries safe pre-tool rate limits with backoff. When the rate limit
-happens after a tool action already ran, QRasa completes the chat with a visible
-rate-limit message instead of replaying the whole action and risking duplicate
-stock or recipe mutations. During the local cooldown window, repeated prompts
-are answered from chat memory instead of dispatching another AI job. Tune
+If owner assistant logs show OpenAI `429 Rate limit reached`, QRasa completes
+the queued chat with a visible rate-limit message instead of leaving the chat in
+a long progress state. During the local cooldown window, repeated prompts are
+answered from chat memory instead of dispatching another AI job. Tune
 `OWNER_ASSISTANT_RATE_LIMIT_COOLDOWN_SECONDS` if your provider quota recovers
 faster or slower, and use an `OWNER_ASSISTANT_MODEL` with enough quota for
 production traffic.

@@ -104,9 +104,9 @@ type QueuedAssistantResponse = {
     generated_at?: string;
 };
 
-const QUEUED_ASSISTANT_FAST_POLL_ATTEMPTS = 120;
+const QUEUED_ASSISTANT_FAST_POLL_ATTEMPTS = 160;
 
-const QUEUED_ASSISTANT_MAX_POLL_ATTEMPTS = 360;
+const QUEUED_ASSISTANT_MAX_POLL_ATTEMPTS = 160;
 
 const QUEUED_ASSISTANT_FAST_POLL_MS = 1500;
 
@@ -145,16 +145,6 @@ const assistantLanguageOptions: {
     { value: 'auto', label: 'Auto language' },
     { value: 'en', label: 'English' },
     { value: 'id', label: 'Bahasa Indonesia' },
-];
-
-const assistantProgressSteps: {
-    key: AssistantProgressStep;
-    label: string;
-}[] = [
-    { key: 'received', label: 'Input received' },
-    { key: 'queued', label: 'Queued for worker' },
-    { key: 'processing', label: 'Processing tools' },
-    { key: 'replying', label: 'Preparing reply' },
 ];
 
 const progressStepForPollingAttempt = (
@@ -620,58 +610,17 @@ function AssistantMessageContent({ content }: { content: string }) {
     );
 }
 
-function ThinkingDots({
-    progressStep = 'received',
-}: {
-    progressStep?: AssistantProgressStep;
-}) {
-    const activeIndex = Math.max(
-        0,
-        assistantProgressSteps.findIndex((step) => step.key === progressStep),
-    );
-
+function ThinkingDots() {
     return (
-        <div className="min-w-[14rem] space-y-2 text-sm text-neutral-500">
+        <div className="flex min-w-[8rem] items-center gap-2 text-sm text-neutral-500">
             <div className="flex items-center gap-2 font-medium text-neutral-600">
                 <span className="flex size-6 items-center justify-center rounded-full bg-[#fff1f4] text-[#b11226]">
                     <Sparkles className="size-3" />
                 </span>
                 <span className="inline-flex items-center gap-1">
-                    Progress
+                    Thinking
                     <InlineThinkingDots />
                 </span>
-            </div>
-
-            <div className="space-y-1.5 pl-1">
-                {assistantProgressSteps.map((step, index) => {
-                    const isComplete = index < activeIndex;
-                    const isActive = index === activeIndex;
-
-                    return (
-                        <div
-                            key={step.key}
-                            className={cn(
-                                'flex items-center gap-2 text-xs',
-                                isActive
-                                    ? 'font-semibold text-[#7d1120]'
-                                    : 'text-neutral-500',
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    'size-2.5 shrink-0 rounded-full',
-                                    isComplete
-                                        ? 'bg-[#b11226]'
-                                        : isActive
-                                          ? 'bg-[#b11226] ring-4 ring-[#b11226]/10'
-                                          : 'border border-[#e6c5cb] bg-white',
-                                    isActive && 'animate-pulse',
-                                )}
-                            />
-                            <span>{step.label}</span>
-                        </div>
-                    );
-                })}
             </div>
         </div>
     );
@@ -901,7 +850,7 @@ const AI_ASSISTANT_STREAM_INTERRUPTED_MESSAGE =
     'The AI assistant response was interrupted. Please try again.';
 
 const AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE =
-    'The AI assistant is still processing. Please check chat history in a moment.';
+    'The AI assistant took too long to respond. Please try again in a moment.';
 
 const CHAT_HISTORY_UNAVAILABLE_MESSAGE =
     'Chat history could not be loaded yet.';
@@ -2151,11 +2100,7 @@ export function OwnerAssistantWidget() {
                                             {message.role === 'assistant' ? (
                                                 message.content.trim() === '' &&
                                                 message.pending ? (
-                                                    <ThinkingDots
-                                                        progressStep={
-                                                            message.progressStep
-                                                        }
-                                                    />
+                                                    <ThinkingDots />
                                                 ) : (
                                                     <AssistantMessageContent
                                                         content={

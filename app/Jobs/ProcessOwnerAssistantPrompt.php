@@ -85,28 +85,6 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
             $responseLanguage = OwnerAssistantLanguage::normalize($this->payload['response_language'] ?? null);
 
             if (OwnerAssistantProviderErrors::isRateLimit($exception)) {
-                if (! OwnerAssistantProviderErrors::happenedAfterToolExecution($exception) && $this->attempts() < $this->tries) {
-                    $delay = OwnerAssistantProviderErrors::rateLimitReleaseDelay($exception, $this->attempts());
-
-                    $chatHistory->touchPendingExchange(
-                        user: $user,
-                        requestId: $this->requestId,
-                        branchId: $this->branchId,
-                        includeAllBranches: $this->includeAllBranches,
-                    );
-
-                    Log::warning('Owner assistant provider rate limited; queued prompt will retry.', [
-                        'request_id' => $this->requestId,
-                        'conversation_id' => $this->conversationId,
-                        'attempt' => $this->attempts(),
-                        'delay_seconds' => $delay,
-                    ]);
-
-                    $this->release($delay);
-
-                    return;
-                }
-
                 Log::warning('Owner assistant provider rate limited; completing queued prompt with a visible message.', [
                     'request_id' => $this->requestId,
                     'conversation_id' => $this->conversationId,

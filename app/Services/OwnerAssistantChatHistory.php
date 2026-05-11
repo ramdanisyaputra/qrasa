@@ -11,7 +11,7 @@ class OwnerAssistantChatHistory
 {
     public const MESSAGE_LIMIT = 10;
 
-    public const PENDING_RESPONSE_STALE_MINUTES = 15;
+    public const PENDING_RESPONSE_STALE_MINUTES = 5;
 
     private const EXPIRED_PENDING_RESPONSE = 'The AI assistant did not finish this request. Please send it again when you are ready.';
 

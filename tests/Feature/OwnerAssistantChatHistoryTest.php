@@ -398,6 +398,17 @@ test('owner assistant uses recent provider interruption memory instead of queuei
         response: OwnerAssistantProviderErrors::rateLimitMessage('id', 'lanjut buat recipe'),
     );
 
+    app(OwnerAssistantChatHistory::class)->storeExchange(
+        user: $user,
+        conversationId: $conversationId,
+        requestId: (string) Str::uuid(),
+        branchId: $branch->id,
+        includeAllBranches: false,
+        period: '7d',
+        prompt: 'halo',
+        response: 'Halo, saya siap bantu. Tanyakan operasional hari ini, stok, menu, supplier, atau kirim instruksi yang spesifik untuk proses terakhir.',
+    );
+
     $response = $this
         ->actingAs($user)
         ->post(route('assistant.ask'), [
@@ -556,7 +567,8 @@ test('synchronous assistant returns a visible localized rate limit message', fun
         ->assertJsonPath('message', 'AI sedang kena rate limit dari provider. Jika tadi ada aksi data, sebagian mungkin sudah tersimpan; cek data terbaru lalu kirim "lanjut" untuk meneruskan batch berikutnya.');
 });
 
-test('queued assistant retries safely when provider rate limit happens before tools run', function () {
+test('queued assistant completes visibly when provider rate limit happens before tools run', function () {
+    Event::fake([OwnerAssistantResponseReady::class]);
     OwnerAssistant::fake(fn () => throw RateLimitedException::forProvider('openai'));
 
     /** @var User $user */
@@ -600,13 +612,15 @@ test('queued assistant retries safely when provider rate limit happens before to
         app(OwnerAssistantChatHistory::class),
     );
 
-    $job->assertReleased(60);
+    $job->assertNotReleased();
 
     $this->assertDatabaseHas('owner_assistant_messages', [
         'request_id' => $requestId,
         'role' => 'assistant',
-        'content' => '',
+        'content' => 'AI sedang kena rate limit dari provider. Jika tadi ada aksi data, sebagian mungkin sudah tersimpan; cek data terbaru lalu kirim "lanjut" untuk meneruskan batch berikutnya.',
     ]);
+
+    Event::assertDispatched(OwnerAssistantResponseReady::class);
 });
 
 test('queued assistant completes visibly when provider rate limit happens after tools run', function () {

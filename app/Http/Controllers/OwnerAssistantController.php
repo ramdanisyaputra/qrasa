@@ -323,7 +323,7 @@ class OwnerAssistantController extends Controller
         foreach ($replies as $reply) {
             $content = (string) ($reply['content'] ?? '');
 
-            if ($this->isProviderCooldownMemoryMessage($content)) {
+            if ($this->isLocalAssistantMemoryMessage($content)) {
                 continue;
             }
 
@@ -357,13 +357,15 @@ class OwnerAssistantController extends Controller
         return null;
     }
 
-    private function isProviderCooldownMemoryMessage(string $content): bool
+    private function isLocalAssistantMemoryMessage(string $content): bool
     {
         $content = Str::of($content)->lower()->squish()->toString();
 
         return Str::contains($content, [
             'tidak mengirim request baru',
             'did not send a new ai request',
+            'halo, saya siap bantu',
+            'hello, i am ready to help',
         ]);
     }
 
