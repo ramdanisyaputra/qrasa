@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\OwnerAssistantMessage;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class OwnerAssistantChatHistory
 {
@@ -55,9 +56,109 @@ class OwnerAssistantChatHistory
     }
 
     /**
+     * Store a visible queued prompt with an empty assistant placeholder.
+     */
+    public function storePendingExchange(
+        User $user,
+        string $conversationId,
+        string $requestId,
+        ?int $branchId,
+        bool $includeAllBranches,
+        string $period,
+        string $prompt,
+    ): void {
+        $scopeBranchId = $includeAllBranches ? null : $branchId;
+        $timestamp = now();
+
+        DB::transaction(function () use ($user, $conversationId, $requestId, $scopeBranchId, $includeAllBranches, $period, $prompt, $timestamp): void {
+            $exists = OwnerAssistantMessage::query()
+                ->where('user_id', $user->id)
+                ->where('request_id', $requestId)
+                ->whereIn('role', ['user', 'assistant'])
+                ->exists();
+
+            if ($exists) {
+                return;
+            }
+
+            OwnerAssistantMessage::query()->insert([
+                [
+                    'user_id' => $user->id,
+                    'branch_id' => $scopeBranchId,
+                    'conversation_id' => $conversationId,
+                    'request_id' => $requestId,
+                    'include_all_branches' => $includeAllBranches,
+                    'period' => $period,
+                    'role' => 'user',
+                    'content' => $prompt,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ],
+                [
+                    'user_id' => $user->id,
+                    'branch_id' => $scopeBranchId,
+                    'conversation_id' => $conversationId,
+                    'request_id' => $requestId,
+                    'include_all_branches' => $includeAllBranches,
+                    'period' => $period,
+                    'role' => 'assistant',
+                    'content' => '',
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ],
+            ]);
+        });
+    }
+
+    /**
+     * Fill the assistant placeholder for a queued prompt, falling back to a normal exchange if needed.
+     */
+    public function completePendingExchange(
+        User $user,
+        string $conversationId,
+        string $requestId,
+        ?int $branchId,
+        bool $includeAllBranches,
+        string $period,
+        string $prompt,
+        string $response,
+    ): void {
+        $scopeBranchId = $includeAllBranches ? null : $branchId;
+        $timestamp = now();
+
+        $updated = OwnerAssistantMessage::query()
+            ->where('user_id', $user->id)
+            ->where('branch_id', $scopeBranchId)
+            ->where('include_all_branches', $includeAllBranches)
+            ->where('request_id', $requestId)
+            ->where('role', 'assistant')
+            ->update([
+                'conversation_id' => $conversationId,
+                'period' => $period,
+                'content' => $response,
+                'updated_at' => $timestamp,
+            ]);
+
+        if ($updated > 0) {
+            return;
+        }
+
+        $this->storeExchange(
+            user: $user,
+            conversationId: $conversationId,
+            requestId: $requestId,
+            branchId: $branchId,
+            includeAllBranches: $includeAllBranches,
+            period: $period,
+            prompt: $prompt,
+            response: $response,
+        );
+    }
+
+    /**
      * Load a page of messages for the latest or requested conversation in a dashboard scope.
      *
-     * @return array{conversation_id: ?string, messages: array<int, array{id: string, role: string, content: string}>, has_more: bool, next_before_id: ?int}
+     * @return array{conversation_id: ?string, messages: array<int, array{id: string, role: string, content: string, pending?: bool, streaming?: bool, progressStep?: string, requestId?: string|null}>, has_more: bool, next_before_id: ?int}
      */
     public function latestForScope(
         User $user,
@@ -94,7 +195,7 @@ class OwnerAssistantChatHistory
         $records = $messageQuery
             ->latest('id')
             ->limit($limit + 1)
-            ->get(['id', 'role', 'content']);
+            ->get(['id', 'role', 'content', 'request_id']);
 
         $hasMore = $records->count() > $limit;
         $pageRecords = $records->take($limit);
@@ -102,11 +203,23 @@ class OwnerAssistantChatHistory
         $messages = $pageRecords
             ->reverse()
             ->values()
-            ->map(fn (OwnerAssistantMessage $message): array => [
-                'id' => 'history-'.$message->id,
-                'role' => $message->role,
-                'content' => $message->content,
-            ])
+            ->map(function (OwnerAssistantMessage $message): array {
+                $isPendingAssistant = $message->role === 'assistant' && $message->content === '';
+                $payload = [
+                    'id' => 'history-'.$message->id,
+                    'role' => $message->role,
+                    'content' => $message->content,
+                ];
+
+                if ($isPendingAssistant) {
+                    $payload['pending'] = true;
+                    $payload['streaming'] = true;
+                    $payload['progressStep'] = 'processing';
+                    $payload['requestId'] = $message->request_id;
+                }
+
+                return $payload;
+            })
             ->all();
 
         return [
@@ -154,6 +267,7 @@ class OwnerAssistantChatHistory
         $message = $this->scopeQuery($user, $branchId, $includeAllBranches)
             ->where('request_id', $requestId)
             ->where('role', 'assistant')
+            ->where('content', '!=', '')
             ->latest('id')
             ->first(['request_id', 'conversation_id', 'content', 'created_at']);
 

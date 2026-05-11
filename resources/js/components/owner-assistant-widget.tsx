@@ -44,6 +44,7 @@ type ChatMessage = {
     id: string;
     role: 'user' | 'assistant';
     content: string;
+    requestId?: string | null;
     pending?: boolean;
     streaming?: boolean;
     progressStep?: AssistantProgressStep;
@@ -1078,6 +1079,7 @@ export function OwnerAssistantWidget() {
         [pageScope, scopeOptions, selectedScopeKey],
     );
     const scrollRef = useRef<HTMLDivElement | null>(null);
+    const pendingPollingRequestIdsRef = useRef<Set<string>>(new Set());
     const pendingHistoryScrollRestoreRef = useRef<{
         previousHeight: number;
         previousTop: number;
@@ -1306,6 +1308,7 @@ export function OwnerAssistantWidget() {
         setAssistantError('');
         setHasOlderMessages(false);
         setNextHistoryBeforeId(null);
+        pendingPollingRequestIdsRef.current.clear();
         pendingHistoryScrollRestoreRef.current = null;
         setLoadedScopeKey(null);
     }, [scope.key]);
@@ -1534,90 +1537,95 @@ export function OwnerAssistantWidget() {
                     : 1200;
             const maxAttempts = 180;
 
-            for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-                updateAssistantProgress(
-                    assistantMessageId,
-                    progressStepForPollingAttempt(attempt),
-                );
-
-                await new Promise<void>((resolve) => {
-                    window.setTimeout(
-                        resolve,
-                        attempt === 0 ? initialDelayMs : 1500,
+            try {
+                for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+                    updateAssistantProgress(
+                        assistantMessageId,
+                        progressStepForPollingAttempt(attempt),
                     );
-                });
 
-                try {
-                    const response = await fetch(
-                        buildAssistantResponseUrl(requestId),
-                        {
-                            headers: {
-                                Accept: 'application/json',
-                                'X-Requested-With': 'XMLHttpRequest',
+                    await new Promise<void>((resolve) => {
+                        window.setTimeout(
+                            resolve,
+                            attempt === 0 ? initialDelayMs : 1500,
+                        );
+                    });
+
+                    try {
+                        const response = await fetch(
+                            buildAssistantResponseUrl(requestId),
+                            {
+                                headers: {
+                                    Accept: 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
                             },
-                        },
-                    );
+                        );
 
-                    if (!response.ok) {
-                        throw new Error(
-                            await readResponseError(
+                        if (!response.ok) {
+                            throw new Error(
+                                await readResponseError(
+                                    response,
+                                    AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                                ),
+                            );
+                        }
+
+                        const payload =
+                            await parseJsonResponse<QueuedAssistantResponse>(
                                 response,
                                 AI_ASSISTANT_UNAVAILABLE_MESSAGE,
+                            );
+
+                        if (!payload.done) {
+                            continue;
+                        }
+
+                        setConversationId(
+                            (previousConversationId) =>
+                                payload.conversation_id ??
+                                previousConversationId,
+                        );
+                        setChatMessages((previousMessages) =>
+                            previousMessages.map((message) =>
+                                message.id === assistantMessageId
+                                    ? {
+                                          ...message,
+                                          content: payload.message?.trim()
+                                              ? payload.message
+                                              : AI_ASSISTANT_EMPTY_RESPONSE_MESSAGE,
+                                          pending: false,
+                                          streaming: false,
+                                          progressStep: undefined,
+                                      }
+                                    : message,
                             ),
                         );
+
+                        return;
+                    } catch (error) {
+                        if (attempt < maxAttempts - 1) {
+                            continue;
+                        }
+
+                        const message =
+                            error instanceof Error
+                                ? error.message
+                                : AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE;
+
+                        markAssistantMessageFailed(assistantMessageId, message);
+
+                        return;
                     }
-
-                    const payload =
-                        await parseJsonResponse<QueuedAssistantResponse>(
-                            response,
-                            AI_ASSISTANT_UNAVAILABLE_MESSAGE,
-                        );
-
-                    if (!payload.done) {
-                        continue;
-                    }
-
-                    setConversationId(
-                        (previousConversationId) =>
-                            payload.conversation_id ?? previousConversationId,
-                    );
-                    setChatMessages((previousMessages) =>
-                        previousMessages.map((message) =>
-                            message.id === assistantMessageId
-                                ? {
-                                      ...message,
-                                      content: payload.message?.trim()
-                                          ? payload.message
-                                          : AI_ASSISTANT_EMPTY_RESPONSE_MESSAGE,
-                                      pending: false,
-                                      streaming: false,
-                                      progressStep: undefined,
-                                  }
-                                : message,
-                        ),
-                    );
-
-                    return;
-                } catch (error) {
-                    if (attempt < maxAttempts - 1) {
-                        continue;
-                    }
-
-                    const message =
-                        error instanceof Error
-                            ? error.message
-                            : AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE;
-
-                    markAssistantMessageFailed(assistantMessageId, message);
-
-                    return;
                 }
-            }
 
-            markAssistantMessageFailed(
-                assistantMessageId,
-                AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE,
-            );
+                markAssistantMessageFailed(
+                    assistantMessageId,
+                    AI_ASSISTANT_QUEUED_TIMEOUT_MESSAGE,
+                );
+            } finally {
+                pendingPollingRequestIdsRef.current.delete(requestId);
+            }
         },
         [
             buildAssistantResponseUrl,
@@ -1625,6 +1633,31 @@ export function OwnerAssistantWidget() {
             updateAssistantProgress,
         ],
     );
+
+    useEffect(() => {
+        chatMessages.forEach((message) => {
+            const requestId =
+                typeof message.requestId === 'string' &&
+                message.requestId.trim() !== ''
+                    ? message.requestId
+                    : null;
+
+            if (
+                message.role !== 'assistant' ||
+                !message.pending ||
+                requestId === null ||
+                pendingPollingRequestIdsRef.current.has(requestId)
+            ) {
+                return;
+            }
+
+            pendingPollingRequestIdsRef.current.add(requestId);
+            void pollQueuedAssistantResponse({
+                requestId,
+                assistantMessageId: message.id,
+            });
+        });
+    }, [chatMessages, pollQueuedAssistantResponse]);
 
     const submitAssistantPrompt = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -1652,6 +1685,7 @@ export function OwnerAssistantWidget() {
             id: assistantMessageId,
             role: 'assistant',
             content: '',
+            requestId,
             pending: true,
             streaming: true,
             progressStep: 'received',
@@ -1708,16 +1742,28 @@ export function OwnerAssistantWidget() {
                     );
 
                 if (payload.queued) {
+                    const queuedRequestId = payload.request_id ?? requestId;
+
                     updateAssistantProgress(assistantMessageId, 'queued');
                     setConversationId(
                         (previousConversationId) =>
                             payload.conversation_id ?? previousConversationId,
                     );
-                    void pollQueuedAssistantResponse({
-                        requestId: payload.request_id ?? requestId,
-                        assistantMessageId,
-                        pollAfterMs: payload.poll_after_ms,
-                    });
+
+                    if (
+                        !pendingPollingRequestIdsRef.current.has(
+                            queuedRequestId,
+                        )
+                    ) {
+                        pendingPollingRequestIdsRef.current.add(
+                            queuedRequestId,
+                        );
+                        void pollQueuedAssistantResponse({
+                            requestId: queuedRequestId,
+                            assistantMessageId,
+                            pollAfterMs: payload.poll_after_ms,
+                        });
+                    }
 
                     return;
                 }

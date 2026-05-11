@@ -84,7 +84,7 @@ class ProcessOwnerAssistantPrompt implements ShouldQueue
             $message = 'AI assistant is not available right now. Make sure the provider configuration is correct.';
         }
 
-        $chatHistory->storeExchange(
+        $chatHistory->completePendingExchange(
             user: $user,
             conversationId: $conversationId,
             requestId: $this->requestId,

@@ -2,11 +2,13 @@
 
 use App\Ai\Agents\OwnerAssistant;
 use App\Events\OwnerAssistantResponseReady;
+use App\Jobs\ProcessOwnerAssistantPrompt;
 use App\Models\Branch;
 use App\Models\OwnerAssistantMessage;
 use App\Models\User;
 use App\Services\OwnerAssistantChatHistory;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
@@ -190,6 +192,57 @@ test('owner assistant queues sse-preferring requests and saves the exchange', fu
         ->assertJsonPath('done', true)
         ->assertJsonPath('request_id', $requestId)
         ->assertJsonPath('message', 'Jawaban async operasional');
+});
+
+test('queued assistant progress remains visible after reload while job is pending', function () {
+    Queue::fake();
+
+    /** @var User $user */
+    $user = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $user->id]);
+    $requestId = (string) Str::uuid();
+
+    $this
+        ->actingAs($user)
+        ->post(route('assistant.ask'), [
+            'prompt' => 'lanjut buat recipe',
+            'request_id' => $requestId,
+            'period' => '7d',
+            'branch_id' => $branch->id,
+            'include_all_branches' => false,
+        ], [
+            'Accept' => 'text/event-stream, application/json',
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true)
+        ->assertJsonPath('request_id', $requestId);
+
+    Queue::assertPushed(ProcessOwnerAssistantPrompt::class);
+
+    $this
+        ->actingAs($user)
+        ->getJson(route('assistant.history', ['branch_id' => $branch->id]))
+        ->assertOk()
+        ->assertJsonPath('messages.0.role', 'user')
+        ->assertJsonPath('messages.0.content', 'lanjut buat recipe')
+        ->assertJsonPath('messages.1.role', 'assistant')
+        ->assertJsonPath('messages.1.content', '')
+        ->assertJsonPath('messages.1.pending', true)
+        ->assertJsonPath('messages.1.streaming', true)
+        ->assertJsonPath('messages.1.progressStep', 'processing')
+        ->assertJsonPath('messages.1.requestId', $requestId);
+
+    $this
+        ->actingAs($user)
+        ->getJson(route('assistant.response', [
+            'requestId' => $requestId,
+            'branch_id' => $branch->id,
+        ]))
+        ->assertOk()
+        ->assertJsonPath('done', false)
+        ->assertJsonPath('request_id', $requestId);
 });
 
 test('owner assistant accepts single-letter choice replies over queued chat requests', function () {

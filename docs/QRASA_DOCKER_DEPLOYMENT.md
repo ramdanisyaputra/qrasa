@@ -79,6 +79,18 @@ queued jobs, Vite manifest, and Nginx's `public/build` files stay in sync:
 docker compose up -d --build app queue nginx
 docker compose exec app php artisan optimize:clear
 docker compose exec app php artisan optimize
+docker compose exec app php artisan queue:restart
+docker compose restart queue
+```
+
+If a deployment added or renamed queued job classes, old queue workers may log
+`Job is incomplete class` until the `queue` container is rebuilt and restarted.
+After the new queue image is running, retry failed jobs so pending chat actions
+can finish:
+
+```bash
+docker compose exec app php artisan queue:failed
+docker compose exec app php artisan queue:retry all
 ```
 
 `APP_URL` and `ASSET_URL` are also passed as Docker build arguments because

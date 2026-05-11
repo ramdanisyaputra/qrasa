@@ -91,6 +91,16 @@ class OwnerAssistantController extends Controller
         }
 
         if ($request->prefers(['text/event-stream', 'application/json']) === 'text/event-stream') {
+            $chatHistory->storePendingExchange(
+                user: $user,
+                conversationId: $conversationId,
+                requestId: $requestId,
+                branchId: $branchId,
+                includeAllBranches: $includeAllBranches,
+                period: $payload['period'] ?? '7d',
+                prompt: (string) $payload['prompt'],
+            );
+
             ProcessOwnerAssistantPrompt::dispatch(
                 userId: (int) $user->id,
                 payload: $payload,
