@@ -392,7 +392,7 @@ class IngredientsImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
     private function value(array $row, array $keys): mixed
     {
         foreach ($keys as $key) {
-            if (array_key_exists($key, $row) && $row[$key] !== null && trim((string) $row[$key]) !== '') {
+            if (array_key_exists($key, $row) && $row[$key] !== null && (is_bool($row[$key]) || trim((string) $row[$key]) !== '')) {
                 return $row[$key];
             }
         }
@@ -469,12 +469,12 @@ class IngredientsImport implements SkipsEmptyRows, ToCollection, WithHeadingRow
 
     private function booleanValue(mixed $value): ?bool
     {
-        if ($value === null || trim((string) $value) === '') {
-            return null;
-        }
-
         if (is_bool($value)) {
             return $value;
+        }
+
+        if ($value === null || trim((string) $value) === '') {
+            return null;
         }
 
         $normalizedValue = Str::lower(trim((string) $value));

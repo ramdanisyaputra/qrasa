@@ -1,5 +1,5 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
+import { FileSpreadsheet, Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import Heading from '@/components/heading';
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     destroy as destroySupplier,
+    importMethod as importSuppliers,
     store as storeSupplier,
     update as updateSupplier,
 } from '@/routes/supply-chain/suppliers';
@@ -58,6 +59,11 @@ type SupplierForm = {
     notes: string;
 };
 
+type ImportForm = {
+    branch_id: number;
+    file: File | null;
+};
+
 const paymentTermOptions = [
     { value: 'cod', label: 'COD' },
     { value: 'net_7', label: 'Tempo 7 Hari' },
@@ -91,10 +97,82 @@ export default function SuppliersIndex({
     const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
     const form = useForm<SupplierForm>(createBlankForm(selectedBranchId));
     const formRef = useRef(form);
+    const importForm = useForm<ImportForm>({
+        branch_id: selectedBranchId,
+        file: null,
+    });
+    const importFormRef = useRef(importForm);
+    const importFileInputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
         formRef.current = form;
     }, [form]);
+
+    useEffect(() => {
+        importFormRef.current = importForm;
+    }, [importForm]);
+
+    useEffect(() => {
+        importFormRef.current.clearErrors();
+        importFormRef.current.setData({
+            branch_id: selectedBranchId,
+            file: null,
+        });
+
+        if (importFileInputRef.current !== null) {
+            importFileInputRef.current.value = '';
+        }
+    }, [selectedBranchId]);
+
+    const submitImport = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        importForm.post(importSuppliers.url(), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                importForm.clearErrors();
+                importForm.setData('file', null);
+
+                if (importFileInputRef.current !== null) {
+                    importFileInputRef.current.value = '';
+                }
+            },
+        });
+    };
+
+    const handleDownloadTemplate = () => {
+        const headers = [
+            'name',
+            'contact_person',
+            'phone',
+            'email',
+            'address',
+            'payment_terms',
+            'is_active',
+            'notes'
+        ];
+        const sample = [
+            'PT Sumber Segar Nusantara',
+            'Dina Putri',
+            '081234567890',
+            'sales@segar.test',
+            'Bekasi',
+            'net_14',
+            'true',
+            'Deliveries in the morning'
+        ];
+        const csvContent = [headers.join(','), sample.join(',')].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'suppliers_template.csv');
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     useEffect(() => {
         if (editingSupplier !== null) {
@@ -271,7 +349,86 @@ export default function SuppliersIndex({
                         </div>
                     </article>
 
-                    <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
+                    <div className="space-y-6">
+                        <article className="rounded-2xl border border-[#d7e4ff] bg-white p-5 md:p-6">
+                            <div className="flex items-start gap-3">
+                                <FileSpreadsheet className="mt-1 size-5 text-[#2754c5]" />
+                                <div>
+                                    <h2 className="text-lg font-semibold text-[#1d1d1d]">
+                                        Import Excel / CSV
+                                    </h2>
+                                    <p className="mt-1 text-sm text-neutral-500">
+                                        Upload to the active branch. Match
+                                        existing suppliers by name.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form
+                                onSubmit={submitImport}
+                                className="mt-5 space-y-4"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="branch_id"
+                                    value={importForm.data.branch_id}
+                                />
+
+                                <div className="grid gap-2">
+                                    <div className="flex items-center justify-between">
+                                        <Label htmlFor="supplier_import_file">
+                                            Spreadsheet file
+                                        </Label>
+                                        <button
+                                            type="button"
+                                            onClick={handleDownloadTemplate}
+                                            className="flex items-center gap-1 text-xs font-medium text-[#2754c5] hover:text-[#1f46a8] hover:underline"
+                                        >
+                                            <FileSpreadsheet className="size-3" />
+                                            Download Template (CSV)
+                                        </button>
+                                    </div>
+                                    <Input
+                                        ref={importFileInputRef}
+                                        id="supplier_import_file"
+                                        type="file"
+                                        accept=".xlsx,.xls,.csv,.txt"
+                                        disabled={importForm.processing}
+                                        onChange={(event) =>
+                                            importForm.setData(
+                                                'file',
+                                                event.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                    />
+                                    <p className="text-xs leading-5 text-neutral-500">
+                                        Required columns: name.
+                                        Optional: contact_person, phone, email,
+                                        address, payment_terms (cod / net_7 / net_14 / net_30), is_active, notes.
+                                    </p>
+                                    <InputError
+                                        message={importForm.errors.file}
+                                    />
+                                    <InputError
+                                        message={importForm.errors.branch_id}
+                                    />
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    disabled={
+                                        importForm.processing ||
+                                        importForm.data.file === null
+                                    }
+                                    className="w-full bg-[#2754c5] text-white hover:bg-[#1f46a8]"
+                                >
+                                    <Upload className="size-4" />
+                                    Import File
+                                </Button>
+                            </form>
+                        </article>
+
+                        <article className="rounded-2xl border border-[#efd3d8] bg-white p-5 md:p-6">
                         <div className="flex items-center justify-between gap-3">
                             <div>
                                 <h2 className="text-lg font-semibold text-[#1d1d1d]">
@@ -412,6 +569,7 @@ export default function SuppliersIndex({
                             </Button>
                         </form>
                     </article>
+                    </div>
                 </section>
             </div>
         </>
