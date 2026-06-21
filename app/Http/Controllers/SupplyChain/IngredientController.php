@@ -4,7 +4,9 @@ namespace App\Http\Controllers\SupplyChain;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SupplyChain\AdjustIngredientStockRequest;
+use App\Http\Requests\SupplyChain\ImportIngredientsRequest;
 use App\Http\Requests\SupplyChain\SaveIngredientRequest;
+use App\Imports\SupplyChain\IngredientsImport;
 use App\Models\Branch;
 use App\Models\Ingredient;
 use App\Models\Supplier;
@@ -17,6 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Throwable;
 
 class IngredientController extends Controller
 {
@@ -152,6 +156,63 @@ class IngredientController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Ingredient created.'),
+        ]);
+
+        return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
+    }
+
+    /**
+     * Import ingredients from a spreadsheet into the selected branch.
+     */
+    public function import(
+        ImportIngredientsRequest $request,
+        InventoryLedgerService $inventoryLedgerService,
+    ): RedirectResponse {
+        $payload = $request->validated();
+        $branch = Branch::query()->findOrFail((int) $payload['branch_id']);
+
+        abort_unless($request->user()?->hasBranchPermission($branch, 'manage-supply-chain'), 403);
+
+        $import = new IngredientsImport(
+            branch: $branch,
+            inventoryLedgerService: $inventoryLedgerService,
+            createdByUserId: $request->user()?->id,
+        );
+
+        try {
+            Excel::import($import, $request->file('file'));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Ingredient import failed. Check the file format and try again.'),
+            ]);
+
+            return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
+        }
+
+        $result = $import->result();
+        $processedRows = $result['created'] + $result['updated'];
+        $message = __('Imported :count ingredient row(s). Created :created, updated :updated.', [
+            'count' => $processedRows,
+            'created' => $result['created'],
+            'updated' => $result['updated'],
+        ]);
+
+        if ($result['skipped'] > 0) {
+            $message .= ' '.__('Skipped :count row(s).', [
+                'count' => $result['skipped'],
+            ]);
+
+            if ($result['errors'] !== []) {
+                $message .= ' '.implode(' ', array_slice($result['errors'], 0, 3));
+            }
+        }
+
+        Inertia::flash('toast', [
+            'type' => $result['skipped'] > 0 ? 'warning' : 'success',
+            'message' => $message,
         ]);
 
         return to_route('supply-chain.ingredients.index', BranchUrlScope::query($branch));
