@@ -707,6 +707,7 @@ export default function Welcome({
             </Head>
 
             <div className="relative min-h-screen overflow-x-clip bg-[#fcfbfc] text-[#111827]">
+                {/* ── Scroll progress bar ── */}
                 <div
                     aria-hidden="true"
                     className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-1 bg-white/40 backdrop-blur-sm"
@@ -723,7 +724,46 @@ export default function Welcome({
 
                 <header className="sticky top-0 z-40 px-4 pt-3 sm:px-6 sm:pt-4 lg:px-10">
                     <div className="mx-auto max-w-7xl">
-                        <nav className="rounded-[1.75rem] border border-white/80 bg-white/88 px-3 py-3 shadow-[0_24px_55px_-38px_rgba(17,24,39,0.45)] backdrop-blur-xl sm:px-4 lg:px-5">
+                        {/* Liquid Glass Navbar — macOS Tahoe style */}
+                        <nav
+                            className="relative rounded-[1.75rem] px-3 py-3 sm:px-4 lg:px-5"
+                            style={{
+                                background:
+                                    'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.52) 40%, rgba(245,240,255,0.48) 70%, rgba(255,255,255,0.60) 100%)',
+                                backdropFilter: 'blur(32px) saturate(1.8)',
+                                WebkitBackdropFilter: 'blur(32px) saturate(1.8)',
+                                boxShadow:
+                                    '0 0 0 1px rgba(255,255,255,0.55) inset, 0 0 0 1.5px rgba(177,18,38,0.08) inset, 0 8px 32px -8px rgba(17,24,39,0.18), 0 2px 8px -2px rgba(177,18,38,0.10), 0 24px 55px -38px rgba(17,24,39,0.32)',
+                                border: '1px solid transparent',
+                                backgroundClip: 'padding-box',
+                            }}
+                        >
+                            {/* Iridescent shimmer border (pseudo-element via absolute div) */}
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 rounded-[1.75rem]"
+                                style={{
+                                    background:
+                                        'linear-gradient(120deg, rgba(255,200,200,0.55) 0%, rgba(200,180,255,0.38) 25%, rgba(180,220,255,0.35) 50%, rgba(255,220,180,0.38) 75%, rgba(255,200,220,0.50) 100%)',
+                                    mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                                    WebkitMask:
+                                        'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                                    maskComposite: 'exclude',
+                                    WebkitMaskComposite: 'xor',
+                                    padding: '1.5px',
+                                    zIndex: 0,
+                                }}
+                            />
+                            {/* Specular highlight strip at the top */}
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-x-6 top-0 h-[1px] rounded-full"
+                                style={{
+                                    background:
+                                        'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.9) 30%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.9) 70%, transparent 100%)',
+                                    zIndex: 1,
+                                }}
+                            />
                             <div className="flex items-center justify-between gap-3">
                                 <a
                                     href="#hero"
@@ -744,12 +784,38 @@ export default function Welcome({
                                     </div>
                                 </a>
 
-                                <div className="hidden items-center rounded-full border border-[#edf1f5] bg-[#fbfdff] p-1 lg:flex">
+                                <div
+                                    className="relative hidden items-center rounded-full p-1 lg:flex"
+                                    style={{
+                                        background:
+                                            'linear-gradient(135deg, rgba(255,255,255,0.55) 0%, rgba(245,242,255,0.40) 100%)',
+                                        backdropFilter: 'blur(12px)',
+                                        WebkitBackdropFilter: 'blur(12px)',
+                                        boxShadow:
+                                            '0 0 0 1px rgba(255,255,255,0.70) inset, 0 0 0 1px rgba(177,18,38,0.07)',
+                                    }}
+                                >
                                     {navLinks.map((item) => (
                                         <a
                                             key={item.label}
                                             href={item.href}
-                                            className="rounded-full px-3 py-2 text-sm font-medium text-[#4b5563] transition hover:bg-white hover:text-[#b11226] xl:px-4"
+                                            className="relative rounded-full px-3 py-2 text-sm font-medium text-[#374151] transition-all duration-200 hover:text-[#b11226] xl:px-4"
+                                            style={{
+                                                // subtle glass pill on hover handled via onMouseEnter inline for purity,
+                                                // but we rely on group/class approach
+                                            }}
+                                            onMouseEnter={(e) => {
+                                                const el = e.currentTarget;
+                                                el.style.background =
+                                                    'linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(255,240,244,0.70) 100%)';
+                                                el.style.boxShadow =
+                                                    '0 0 0 1px rgba(255,255,255,0.9) inset, 0 2px 8px -2px rgba(177,18,38,0.12)';
+                                            }}
+                                            onMouseLeave={(e) => {
+                                                const el = e.currentTarget;
+                                                el.style.background = '';
+                                                el.style.boxShadow = '';
+                                            }}
                                         >
                                             {item.label}
                                         </a>
@@ -833,7 +899,15 @@ export default function Welcome({
                                         }
                                         aria-expanded={mobileNavOpen}
                                         aria-controls="mobile-nav"
-                                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#e7ebf0] bg-[#fbfdff] text-[#111827] transition hover:border-[#f0d4d9] hover:text-[#b11226] lg:hidden"
+                                        className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#374151] transition-all duration-200 hover:text-[#b11226] lg:hidden"
+                                        style={{
+                                            background:
+                                                'linear-gradient(135deg, rgba(255,255,255,0.72) 0%, rgba(245,242,255,0.55) 100%)',
+                                            backdropFilter: 'blur(12px)',
+                                            WebkitBackdropFilter: 'blur(12px)',
+                                            boxShadow:
+                                                '0 0 0 1px rgba(255,255,255,0.80) inset, 0 0 0 1px rgba(17,24,39,0.08)',
+                                        }}
                                     >
                                         {mobileNavOpen ? (
                                             <X className="h-4 w-4" />
@@ -865,7 +939,13 @@ export default function Welcome({
                                         }}
                                         className="overflow-hidden lg:hidden"
                                     >
-                                        <div className="mt-3 border-t border-[#edf1f5] pt-3">
+                                        <div
+                                            className="mt-3 pt-3"
+                                            style={{
+                                                borderTop:
+                                                    '1px solid rgba(255,255,255,0.55)',
+                                            }}
+                                        >
                                             <div className="grid gap-2">
                                                 {navLinks.map((item) => (
                                                     <a
@@ -876,7 +956,16 @@ export default function Welcome({
                                                                 false,
                                                             )
                                                         }
-                                                        className="flex items-center justify-between rounded-2xl border border-[#edf1f5] bg-[#fbfdff] px-4 py-3 text-sm font-medium text-[#374151] transition hover:border-[#f0d4d9] hover:text-[#b11226]"
+                                                        className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium text-[#374151] transition-all duration-200 hover:text-[#b11226]"
+                                                        style={{
+                                                            background:
+                                                                'linear-gradient(135deg, rgba(255,255,255,0.65) 0%, rgba(245,242,255,0.48) 100%)',
+                                                            backdropFilter: 'blur(12px)',
+                                                            WebkitBackdropFilter:
+                                                                'blur(12px)',
+                                                            boxShadow:
+                                                                '0 0 0 1px rgba(255,255,255,0.75) inset, 0 0 0 1px rgba(17,24,39,0.06)',
+                                                        }}
                                                     >
                                                         <span>
                                                             {item.label}
@@ -890,7 +979,17 @@ export default function Welcome({
                                                 <div className="mt-3 grid gap-2 md:hidden">
                                                     <Link
                                                         href={login()}
-                                                        className="inline-flex items-center justify-center rounded-2xl border border-[#e7ebf0] bg-white px-4 py-3 text-sm font-semibold text-[#111827] transition hover:border-[#f0d4d9] hover:text-[#b11226]"
+                                                        className="inline-flex items-center justify-center rounded-2xl px-4 py-3 text-sm font-semibold text-[#374151] transition-all duration-200 hover:text-[#b11226]"
+                                                        style={{
+                                                            background:
+                                                                'linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(245,242,255,0.55) 100%)',
+                                                            backdropFilter:
+                                                                'blur(12px)',
+                                                            WebkitBackdropFilter:
+                                                                'blur(12px)',
+                                                            boxShadow:
+                                                                '0 0 0 1px rgba(255,255,255,0.85) inset, 0 0 0 1px rgba(17,24,39,0.07)',
+                                                        }}
                                                     >
                                                         Log in
                                                     </Link>
