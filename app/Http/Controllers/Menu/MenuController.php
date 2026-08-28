@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Support\BranchUrlScope;
+use App\Support\MenuImageResolver;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -515,15 +516,7 @@ class MenuController extends Controller
      */
     private function resolveMenuImageUrl(?string $image): ?string
     {
-        if ($image === null) {
-            return null;
-        }
-
-        if (Str::startsWith($image, ['http://', 'https://', '/storage/'])) {
-            return $image;
-        }
-
-        return '/storage/'.ltrim($image, '/');
+        return MenuImageResolver::resolve($image);
     }
 
     /**
@@ -531,19 +524,9 @@ class MenuController extends Controller
      */
     private function deleteMenuImageFromPublicDisk(?string $image): void
     {
-        if ($image === null) {
-            return;
-        }
+        $path = MenuImageResolver::diskPath($image);
 
-        if (Str::startsWith($image, ['http://', 'https://'])) {
-            return;
-        }
-
-        $path = Str::startsWith($image, '/storage/')
-            ? Str::after($image, '/storage/')
-            : $image;
-
-        if ($path !== '') {
+        if ($path !== null) {
             Storage::disk('public')->delete($path);
         }
     }

@@ -18,6 +18,7 @@ use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
 use App\Support\BranchBranding;
 use App\Support\CustomerPhoneNormalizer;
+use App\Support\MenuImageResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -75,7 +76,7 @@ class QrOrderingController extends Controller
                             'name' => $item->name,
                             'description' => $item->description,
                             'price' => (float) $item->price,
-                            'image_url' => $item->image_url,
+                            'image_url' => MenuImageResolver::resolve($item->image_url),
                             'track_inventory' => $item->track_inventory,
                             'stock_quantity' => $item->stock_quantity,
                             'customization_options' => $customizationOptions,

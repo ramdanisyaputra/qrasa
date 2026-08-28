@@ -90,6 +90,13 @@ return [
         'deepseek' => [
             'driver' => 'deepseek',
             'key' => env('DEEPSEEK_API_KEY'),
+            'models' => [
+                'text' => [
+                    'default' => env('DEEPSEEK_MODEL', 'deepseek-v4-flash'),
+                    'cheapest' => 'deepseek-v4-flash',
+                    'smartest' => 'deepseek-v4-pro',
+                ],
+            ],
         ],
 
         'eleven' => [

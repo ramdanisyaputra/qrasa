@@ -19,6 +19,7 @@ use App\Services\PromoService;
 use App\Services\TaxServiceChargeService;
 use App\Support\BranchUrlScope;
 use App\Support\CustomerPhoneNormalizer;
+use App\Support\MenuImageResolver;
 use App\Support\PreferredBranchResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -480,14 +481,6 @@ class CashierOrderController extends Controller
      */
     private function resolveMenuImageUrl(?string $image): ?string
     {
-        if ($image === null) {
-            return null;
-        }
-
-        if (Str::startsWith($image, ['http://', 'https://', '/storage/'])) {
-            return $image;
-        }
-
-        return '/storage/'.ltrim($image, '/');
+        return MenuImageResolver::resolve($image);
     }
 }

@@ -34,6 +34,40 @@ test('owner can open cashier order page', function () {
         );
 });
 
+test('cashier order page resolves menu item image url correctly without double prefixing', function () {
+    /** @var User $owner */
+    $owner = User::factory()->create();
+    /** @var Branch $branch */
+    $branch = Branch::factory()->create(['user_id' => $owner->id]);
+    /** @var MenuCategory $category */
+    $category = MenuCategory::factory()->create(['branch_id' => $branch->id]);
+
+    MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'name' => 'Nasi Goreng',
+        'image_url' => 'storage/menu-items/nasi-goreng.jpg',
+        'is_available' => true,
+    ]);
+
+    MenuItem::factory()->create([
+        'branch_id' => $branch->id,
+        'menu_category_id' => $category->id,
+        'name' => 'Es Teh',
+        'image_url' => 'https://cdn.example.com/es-teh.jpg',
+        'is_available' => true,
+    ]);
+
+    $this->actingAs($owner)
+        ->get(route('cashier-orders.index', ['branch_id' => $branch->id]))
+        ->assertSuccessful()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('cashier-orders/index')
+            ->where('menuItems.0.image_url', 'https://cdn.example.com/es-teh.jpg')
+            ->where('menuItems.1.image_url', '/storage/menu-items/nasi-goreng.jpg')
+        );
+});
+
 test('owner can create cashier order without qr scan', function () {
     /** @var User $owner */
     $owner = User::factory()->create();
